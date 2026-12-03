@@ -1,26 +1,11 @@
 import React, { useState } from 'react';
 import { useStore, ROLE_PERSON, needsCeo } from '../store';
-import { PEOPLE, personById, COMPANY, Role } from '../data';
+import { personById, COMPANY, Role } from '../data';
 import { Avatar, PosStatus, ApprovalSteps, Modal, Field } from '../ui';
 import { fmtDate, addDays, diffDays, nextBusinessDay } from '../util';
+import { Mini, ALL, byId, hash } from '../team';
 
 // ---------- Personnes et profil ----------
-type Mini = { id: string; name: string; title: string; dept: string; location: string; hue: number; managerId?: string; birth?: string; hireDate?: string };
-// Collègues supplémentaires pour donner de la matière à l'accueil (fictifs)
-const COLLEAGUES: Mini[] = [
-  { id: 'paul', name: 'Paul Mercier', title: 'Product Owner', dept: 'Produit', location: 'Lyon', hue: 40, managerId: 'marc', birth: '12-15', hireDate: '2025-12-08' },
-  { id: 'elise', name: 'Élise Morel', title: 'UX researcher', dept: 'Produit', location: 'Nantes', hue: 320, managerId: 'marc', birth: '06-02', hireDate: '2024-01-15' },
-  { id: 'yanis', name: 'Yanis Haddou', title: 'Data analyst produit', dept: 'Produit', location: 'Lyon', hue: 200, managerId: 'marc', birth: '12-11', hireDate: '2022-12-05' },
-  { id: 'chloe', name: 'Chloé Garnier', title: 'Développeuse front', dept: 'Tech', location: 'Lyon', hue: 90, managerId: 'claire', birth: '12-07', hireDate: '2023-03-01' },
-  { id: 'ethan', name: 'Ethan Clarke', title: 'Account Executive UK', dept: 'Sales', location: 'Londres', hue: 15, managerId: 'julien', birth: '12-10', hireDate: '2024-12-09' },
-  { id: 'manon', name: 'Manon Faure', title: 'Chargée de communication', dept: 'Marketing', location: 'Paris', hue: 340, managerId: 'thomas', birth: '03-18', hireDate: '2023-06-12' },
-  { id: 'oscar', name: 'Oscar Lambert', title: 'Ingénieur DevOps', dept: 'Tech', location: 'Nantes', hue: 260, managerId: 'claire', birth: '12-04', hireDate: '2021-09-01' },
-  { id: 'jade', name: 'Jade Mercier', title: 'Customer Success Manager', dept: 'Customer Success', location: 'Nantes', hue: 170, managerId: 'thomas', birth: '01-22', hireDate: '2025-12-04' },
-];
-const ALL: Mini[] = [...PEOPLE, ...COLLEAGUES];
-const byId = (id?: string) => ALL.find(p => p.id === id);
-const hash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; };
-
 function meOf(role: Role, onbStart?: string): Mini {
   if (role === 'journeh') return { id: 'journeh', name: 'Journeh Karimi', title: 'Cheffe de produit', dept: 'Produit', location: 'Lyon', hue: 12, managerId: 'marc', hireDate: onbStart };
   return byId(ROLE_PERSON[role])!;

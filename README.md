@@ -8,6 +8,7 @@ Doc de cadrage : https://claude.ai/artifact/8CKuY4mrAQc7HvXf2Z2CVk
 ## Modules livrés
 
 - Accueil commun à tous les profils : actions à faire, congés, liens utiles, qui est où, anniversaires pro et perso, et un fil social personnalisé (comm interne, formations poussées, kudos, sondages, événements).
+- Mon équipe (manager) : organigramme cliquable avec filtre directs ou toute la ligne, postes vacants et arrivées à venir, at a glance, validations, soldes de congés et planning, fiche summary avec timeline de parcours.
 - Positions et organigramme : création, duplication, validation DRH puis CEO au-dessus d'un grade paramétrable, postes à recruter visibles dans l'organigramme.
 - Recrutement : annonce unique pour plusieurs positions, diffusion, sourcing LinkedIn, 20 candidatures notées, invitation avec créneaux d'agenda, fiche d'entretien dictée, point au hiring manager, embauche et refus en masse.
 - Onboarding automatisé : bienvenue et signature, collecte des informations, profil core HR en préboarding, checklist manager, liste IT, jour 1 et e-learnings, questionnaire à un mois.

@@ -4,12 +4,32 @@ import { PEOPLE, personById } from '../data';
 import { Avatar, Modal, Field, Empty } from '../ui';
 import { fmtDate, diffDays, addDays } from '../util';
 
-export function ManagerTeam() {
+export function ManagerTeam({ embedded }: { embedded?: boolean } = {}) {
   const { s, act } = useStore();
   const o = s.onboarding;
   const team = PEOPLE.filter(p => p.managerId === 'marc');
   const [evOpen, setEvOpen] = useState(false);
   const showOnb = o && o.sent.manager;
+  if (embedded) return o && showOnb ? (
+    <div className="grid2">
+      <div>
+        <div className="progress" style={{ marginBottom: 8 }}><i style={{ width: `${(o.checklist.filter(c => c.done).length / o.checklist.length) * 100}%` }} /></div>
+        {o.checklist.map((c, i) => (
+          <label key={i} className={'check' + (c.done ? ' done' : '')}>
+            <input type="checkbox" checked={c.done} onChange={() => act.updateOnb({ checklist: o.checklist.map((x, j) => j === i ? { ...x, done: !x.done } : x) })} />
+            <span>{c.label}</span>
+            {/accueil/i.test(c.label) && <button className="btn sm" style={{ marginLeft: 'auto' }} onClick={e => { e.preventDefault(); setEvOpen(true); }}>Créer l’événement</button>}
+          </label>
+        ))}
+      </div>
+      <div>
+        <div className="card-h" style={{ marginBottom: 6 }}><b>Événements d’accueil</b><button className="btn sm" onClick={() => setEvOpen(true)}>Nouvel événement</button></div>
+        {o.events.length === 0 ? <p className="faint">Aucun événement pour l’instant. Exemple : un petit-déjeuner d’accueil le premier jour.</p> :
+          o.events.map(e => <div key={e.id} className="row" style={{ justifyContent: 'space-between', borderTop: '1px solid var(--line)', padding: '8px 0' }}><div><b>{e.title}</b><div className="faint">{fmtDate(e.date, { day: true })} à {e.time} · {e.place}</div></div><span className="faint">{e.invitees.length} invités</span></div>)}
+      </div>
+      {evOpen && <EventModal start={o.startDate} onClose={() => setEvOpen(false)} />}
+    </div>
+  ) : null;
   return (
     <>
       <div className="page-h"><div><div className="eyebrow">Espace manager</div><h1>Mon équipe et arrivées</h1></div></div>

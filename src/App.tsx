@@ -8,7 +8,7 @@ import { Positions } from './pages/Positions';
 import { Recruiting } from './pages/Recruiting';
 import { OnboardingPage } from './pages/Onboarding';
 import { EmployeePage } from './pages/Employee';
-import { ManagerTeam } from './pages/Manager';
+import { MyTeam } from './pages/MyTeam';
 import { Portal } from './pages/Portal';
 import { Outbox } from './pages/Outbox';
 import { Settings } from './pages/Settings';
@@ -23,7 +23,7 @@ function navFor(role: Role, counts: Record<string, number>): { sec?: string; ite
   const soon = (id: string, label: string, ico: string): NavItem => ({ id: 'soon-' + id, label, ico, soon: true });
   if (role === 'journeh') return [{ items: [{ id: 'accueil', label: 'Accueil', ico: '⌂' }, { id: 'portail', label: 'Mon arrivée', ico: '➜', count: counts.journeh }, { id: 'mails', label: 'Mes messages', ico: '✉' }] }];
   if (role === 'manager') return [
-    { items: [{ id: 'accueil', label: 'Accueil', ico: '⌂' }, { id: 'equipe', label: 'Mon équipe et arrivées', ico: '◎', count: counts.manager }, { id: 'recrutement', label: 'Recrutements', ico: '◇' }, { id: 'reporting', label: 'Reporting de ma ligne', ico: '▤' }, { id: 'mails', label: 'Mes messages', ico: '✉' }] },
+    { items: [{ id: 'accueil', label: 'Accueil', ico: '⌂' }, { id: 'equipe', label: 'Mon équipe', ico: '◎', count: counts.manager }, { id: 'recrutement', label: 'Recrutements', ico: '◇' }, { id: 'reporting', label: 'Reporting de ma ligne', ico: '▤' }, { id: 'mails', label: 'Mes messages', ico: '✉' }] },
   ];
   if (role === 'recruteur') return [{ items: [{ id: 'accueil', label: 'Accueil', ico: '⌂' }, { id: 'recrutement', label: 'Mes recrutements', ico: '◇' }, { id: 'benchmark', label: 'Benchmark rému', ico: '€' }, { id: 'mails', label: "Boîte d'envoi", ico: '✉' }] }];
   if (role === 'ceo') return [{ items: [{ id: 'accueil', label: 'Accueil', ico: '⌂' }, { id: 'reporting', label: 'People dashboard', ico: '▤' }, { id: 'positions', label: 'Positions et organigramme', ico: '▦', count: counts.ceo }] }];
@@ -62,7 +62,7 @@ export function App() {
     case 'recrutement': page = <Recruiting />; break;
     case 'onboarding': page = <OnboardingPage />; break;
     case 'salarie': page = <EmployeePage />; break;
-    case 'equipe': page = <ManagerTeam />; break;
+    case 'equipe': page = <MyTeam />; break;
     case 'portail': page = <Portal />; break;
     case 'mails': page = <Outbox />; break;
     case 'parametrage': page = <Settings />; break;
@@ -119,7 +119,7 @@ export function App() {
       {aiOpen && <Assistant onClose={() => setAiOpen(false)} />}
       {!aiOpen && <button className="fab" onClick={() => setAiOpen(true)} aria-label="Parler à Vela"><span className="ai-orb" /><span className="lbl">Parler à Vela</span></button>}
       <nav className="bottom-nav" aria-label="Navigation">
-        {flat.slice(0, 4).map(it => <button key={it.id} className={s.page === it.id ? 'active' : ''} onClick={() => act.go(it.id)}><span className="ico" aria-hidden="true">{it.ico}</span>{it.label.split(' ')[0]}{!!it.count && <span className="dotc">{it.count}</span>}</button>)}
+        {flat.slice(0, 4).map(it => <button key={it.id} className={s.page === it.id ? 'active' : ''} onClick={() => act.go(it.id)}><span className="ico" aria-hidden="true">{it.ico}</span>{(it.label.startsWith('Mon ') || it.label.startsWith('Mes ') ? it.label.split(' ')[1] : it.label.split(' ')[0]).replace(/^./, c => c.toUpperCase())}{!!it.count && <span className="dotc">{it.count}</span>}</button>)}
         {flat.length > 4 && <button className={more ? 'active' : ''} onClick={() => setMore(true)}><span className="ico" aria-hidden="true">≡</span>Plus</button>}
       </nav>
       {more && (

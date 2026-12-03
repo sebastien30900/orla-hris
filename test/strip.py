@@ -1,0 +1,10 @@
+import re,sys
+s=open('dist/index.html',encoding='utf-8').read()
+s=re.sub(r'^\s*<!doctype html>\s*','',s,flags=re.I)
+s=re.sub(r'<html[^>]*>\s*<head>','',s,count=1)
+s=s.replace('</head>','',1)
+s=re.sub(r'<body>','',s,count=1)
+s=s.replace('</body>','').replace('</html>','')
+s=re.sub(r'<meta charset="utf-8">\s*<meta name="viewport"[^>]*>\s*','',s,count=1)
+open('/mnt/project-files/maquette/vela.html','w',encoding='utf-8').write(s)
+print(s[:400])

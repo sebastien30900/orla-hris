@@ -1,0 +1,53 @@
+import React, { useState } from 'react';
+import { useStore, Mail } from '../store';
+import { MailView, Empty } from '../ui';
+import { fmtDate } from '../util';
+
+export function Outbox() {
+  const { s, act } = useStore();
+  const mine = s.mails.filter(m => s.role === 'rh' || s.role === 'drh' || s.role === 'recruteur' ? true : s.role === 'manager' ? m.audience === 'manager' : s.role === 'journeh' ? m.audience === 'journeh' : false).slice().reverse();
+  // Regroupe les envois en masse
+  const items: { key: string; mails: Mail[] }[] = [];
+  for (const m of mine) {
+    const ex = m.batch && items.find(i => i.key === m.batch);
+    if (ex) ex.mails.push(m); else items.push({ key: m.batch || m.id, mails: [m] });
+  }
+  const [sel, setSel] = useState<string | null>(null);
+  const cur = items.find(i => i.key === sel) ?? items[0];
+  const [idx, setIdx] = useState(0);
+  const title = s.role === 'journeh' || s.role === 'manager' ? 'Mes messages' : "Boîte d'envoi";
+  const cta = (m: Mail) => {
+    if (s.role === 'journeh' && m.audience === 'journeh') return () => act.go('portail');
+    if (s.role === 'manager' && m.audience === 'manager' && m.cta) return () => act.go('equipe');
+    return undefined;
+  };
+  return (
+    <>
+      <div className="page-h"><div><div className="eyebrow">Communication</div><h1>{title}</h1><p className="muted">{s.role === 'rh' ? 'Tous les mails envoyés par Vela et par les automatisations. Les modèles se règlent dans le paramétrage.' : 'Les messages qu’Orféo t’a envoyés.'}</p></div></div>
+      {items.length === 0 ? <Empty>Aucun message pour le moment.</Empty> : (
+        <div className="grid-side" style={{ gridTemplateColumns: '340px minmax(0,1fr)' }}>
+          <div className="card" style={{ padding: 6 }}>
+            {items.map(it => {
+              const m = it.mails[0];
+              return (
+                <button key={it.key} onClick={() => { setSel(it.key); setIdx(0); }} className="col" style={{ gap: 2, width: '100%', textAlign: 'left', padding: 10, border: 0, borderRadius: 8, cursor: 'pointer', background: cur?.key === it.key ? 'var(--accent-soft)' : 'none' }}>
+                  <span className="row" style={{ justifyContent: 'space-between' }}><b style={{ fontSize: 13 }}>{it.mails.length > 1 ? `${it.mails.length} destinataires` : m.toLabel}</b><span className="faint">{fmtDate(m.date, { short: true, year: false })}</span></span>
+                  <span style={{ fontSize: 13 }}>{m.subject}</span>
+                  <span className="faint">{m.kind}</span>
+                </button>
+              );
+            })}
+          </div>
+          {cur && (
+            <div className="col">
+              {cur.mails.length > 1 && (
+                <div className="row">{cur.mails.slice(0, 30).map((m, i) => <button key={m.id} className="chip" style={i === idx ? { borderColor: 'var(--accent)', color: 'var(--ink)' } : {}} onClick={() => setIdx(i)}>{m.toLabel}{m.kind.startsWith('Refus') ? (m.kind.includes('entretien') ? ' · vu' : '') : ''}</button>)}</div>
+              )}
+              <MailView m={cur.mails[Math.min(idx, cur.mails.length - 1)]} onCta={cta(cur.mails[Math.min(idx, cur.mails.length - 1)])} />
+            </div>
+          )}
+        </div>
+      )}
+    </>
+  );
+}

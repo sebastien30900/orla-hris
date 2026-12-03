@@ -7,7 +7,7 @@ const { chromium } = require('playwright');
     p.on('pageerror', e => errs.push(name + ': ' + e.message));
     await p.goto('file:///home/user/hris/dist/index.html'); await p.waitForTimeout(3600);
     const W = async () => p.evaluate(() => document.documentElement.scrollWidth);
-    await p.selectOption('.rolepick select', 'ceo'); await p.waitForTimeout(600);
+    await p.selectOption('.rolepick select', 'ceo'); await p.waitForTimeout(300); await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find(x => /People dashboard/.test(x.textContent)); b && b.click(); }); await p.waitForTimeout(600);
     await p.screenshot({ path: `test/rep/${name}-ceo.png`, fullPage: true });
     console.log(name, 'ceo width', await W());
     await p.click('text=Filtres'); await p.waitForTimeout(300);

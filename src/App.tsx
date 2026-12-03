@@ -21,12 +21,12 @@ type NavItem = { id: string; label: string; ico: string; soon?: boolean; count?:
 
 function navFor(role: Role, counts: Record<string, number>): { sec?: string; items: NavItem[] }[] {
   const soon = (id: string, label: string, ico: string): NavItem => ({ id: 'soon-' + id, label, ico, soon: true });
-  if (role === 'journeh') return [{ items: [{ id: 'portail', label: 'Mon espace', ico: '⌂', count: counts.journeh }, { id: 'mails', label: 'Mes messages', ico: '✉' }] }];
+  if (role === 'journeh') return [{ items: [{ id: 'accueil', label: 'Accueil', ico: '⌂' }, { id: 'portail', label: 'Mon arrivée', ico: '➜', count: counts.journeh }, { id: 'mails', label: 'Mes messages', ico: '✉' }] }];
   if (role === 'manager') return [
     { items: [{ id: 'accueil', label: 'Accueil', ico: '⌂' }, { id: 'equipe', label: 'Mon équipe et arrivées', ico: '◎', count: counts.manager }, { id: 'recrutement', label: 'Recrutements', ico: '◇' }, { id: 'reporting', label: 'Reporting de ma ligne', ico: '▤' }, { id: 'mails', label: 'Mes messages', ico: '✉' }] },
   ];
   if (role === 'recruteur') return [{ items: [{ id: 'accueil', label: 'Accueil', ico: '⌂' }, { id: 'recrutement', label: 'Mes recrutements', ico: '◇' }, { id: 'benchmark', label: 'Benchmark rému', ico: '€' }, { id: 'mails', label: "Boîte d'envoi", ico: '✉' }] }];
-  if (role === 'ceo') return [{ items: [{ id: 'reporting', label: 'People dashboard', ico: '▤' }, { id: 'accueil', label: 'Accueil', ico: '⌂' }, { id: 'positions', label: 'Positions et organigramme', ico: '▦', count: counts.ceo }] }];
+  if (role === 'ceo') return [{ items: [{ id: 'accueil', label: 'Accueil', ico: '⌂' }, { id: 'reporting', label: 'People dashboard', ico: '▤' }, { id: 'positions', label: 'Positions et organigramme', ico: '▦', count: counts.ceo }] }];
   const base: { sec?: string; items: NavItem[] }[] = [
     { items: [{ id: 'accueil', label: 'Accueil', ico: '⌂' }] },
     { sec: 'Core HR', items: [{ id: 'positions', label: 'Positions et organigramme', ico: '▦', count: role === 'drh' ? counts.drh : undefined }, { id: 'salarie', label: 'Salariés', ico: '◉' }, { id: 'onboarding', label: 'Onboarding', ico: '➜' }, soon('absences', 'Absences', '◷')] },

@@ -198,7 +198,7 @@ export function Reporting() {
           <div className="col" style={{ marginTop: 12 }}>
             {p.y.map((y, i) => (
               <div key={y} className="stack-row"><span className="faint num">{y}</span>
-                <span className="stack">{p.dist[i].map((v, j) => <span key={j} style={{ width: `${v * 100}%`, background: ['var(--accent)', 'var(--line-strong)', 'var(--signal)'][j] }} title={pct(v, 0)} />)}</span>
+                <span className="pstack">{p.dist[i].map((v, j) => <span key={j} style={{ width: `${v * 100}%`, background: ['var(--accent)', 'var(--line-strong)', 'var(--signal)'][j] }} title={pct(v, 0)} />)}</span>
                 <span className="num faint">{pct(p.dist[i][0], 0)} au-dessus des attentes</span></div>
             ))}
             <div className="legend"><span><span className="sw" style={{ background: 'var(--accent)' }} />4 et 5</span><span><span className="sw" style={{ background: 'var(--line-strong)' }} />3</span><span><span className="sw" style={{ background: 'var(--signal)' }} />1 et 2</span></div>

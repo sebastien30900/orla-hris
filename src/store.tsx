@@ -157,7 +157,7 @@ function makeActions(set: (u: Updater) => void, get: () => State) {
   const a = {
     toast, log, notify,
     go: (page: string, pageArg?: string) => set(s => ({ ...s, page, pageArg })),
-    setRole: (role: Role) => set(s => ({ ...s, role, pageArg: undefined, page: role === 'journeh' ? 'portail' : role === 'ceo' ? 'reporting' : 'accueil' })),
+    setRole: (role: Role) => set(s => ({ ...s, role, pageArg: undefined, page: 'accueil' })),
     setDate: (d: string) => set(s => automate({ ...s, today: d })),
     reset: () => set(() => initial()),
     setConfig: (patch: Partial<Config>) => set(s => ({ ...s, config: { ...s.config, ...patch } })),

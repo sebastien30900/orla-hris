@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Recrée une base de test, applique les migrations, la seed et les tests SQL.
-# Usage : PGHOST=localhost PGPORT=5432 PGUSER=postgres ./db/run-tests.sh
+# Recreates a test database, applies the migrations, the seed and the SQL tests.
+# Usage: PGHOST=localhost PGPORT=5432 PGUSER=postgres ./db/run-tests.sh
 set -euo pipefail
 cd "$(dirname "$0")"
 export PGOPTIONS='-c client_min_messages=warning'

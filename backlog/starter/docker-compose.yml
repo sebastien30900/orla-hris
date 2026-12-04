@@ -1,4 +1,4 @@
-# Environnement local : PostgreSQL 16 (même version majeure que la base managée en production).
+# Local environment: PostgreSQL 16 (same major version as the managed database in production).
 services:
   db:
     image: postgres:16

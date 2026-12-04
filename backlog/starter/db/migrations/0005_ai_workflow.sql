@@ -1,31 +1,31 @@
--- Vela, migration 0005 : consommation IA par client et boîte "actions à faire".
+-- Vela, migration 0005: AI consumption per tenant and the "action items" inbox.
 
--- Chaque appel à un modèle est mesuré : client, fonctionnalité, niveau de modèle, tokens, coût.
+-- Every model call is metered: tenant, feature, model tier, tokens, cost.
 create table vela.ai_usage (
   id              bigint generated always as identity primary key,
   tenant_id       uuid not null default vela.current_tenant(),
   at              timestamptz not null default now(),
   person_id       uuid,
   conversation_id uuid,
-  feature         text not null,            -- ex. assistant.chat, forms.rewrite, voice.intent
+  feature         text not null,            -- e.g. assistant.chat, forms.rewrite, voice.intent
   tier            text not null check (tier in ('fast','standard','deep')),
   provider        text not null,            -- anthropic, bedrock, mistral...
   model           text not null,
   input_tokens    int not null,
   output_tokens   int not null,
   cached_tokens   int not null default 0,
-  cost_micro_eur  bigint not null           -- coût calculé à partir de la grille tarifaire en config
+  cost_micro_eur  bigint not null           -- cost computed from the price list in config
 );
 create index on vela.ai_usage (tenant_id, at);
 
--- Budget mensuel par client : au delà, Vela dégrade vers un niveau moins cher puis bloque les usages non essentiels.
+-- Monthly budget per tenant: beyond it, Vela downgrades to a cheaper tier, then blocks non-essential usage.
 create table vela.ai_budget (
   tenant_id            uuid primary key default vela.current_tenant(),
   monthly_limit_micro_eur bigint not null,
   soft_limit_ratio     numeric(3,2) not null default 0.80
 );
 
--- Tout ce qui attend quelqu'un : validations, formulaires, tâches d'onboarding, positions à valider.
+-- Everything waiting on someone: approvals, forms, onboarding tasks, positions to approve.
 create table vela.action_item (
   id            uuid primary key default gen_random_uuid(),
   tenant_id     uuid not null default vela.current_tenant(),

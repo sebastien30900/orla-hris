@@ -1,20 +1,20 @@
-# E01 Front mobile first et design system
+# E01 Mobile-first front end and design system
 
-Lot : R0 Fondations. Objectif : une application unique, installable sur téléphone, qui sert tous les profils y compris l'admin, en reprenant les écrans de la maquette.
+Release: R0 Foundations. Goal: a single app, installable on a phone, that serves every profile including admin, based on the screens of the mockup.
 
-### VELA-0101 Coque PWA, navigation et langues
-Priorité : P0 · Lot : R0 · Estimation : 6 j · Dépend de : VELA-0001
+### VELA-0101 PWA shell, navigation and languages
+Priority: P0 · Release: R0 · Estimate: 6 d · Depends on: VELA-0001
 
-En tant qu'utilisateur, je veux installer Vela sur mon téléphone et l'utiliser en anglais ou en français, afin d'y accéder partout.
+As a user, I want to install Vela on my phone and use it in English or French, so that I can access it anywhere.
 
-Critères d'acceptation
-- Application React et Vite installable (manifest, service worker), navigation par onglets sur mobile, barre latérale sur PC.
-- Anglais par défaut, français en option, langue mémorisée par utilisateur ; dates et nombres formatés selon la langue.
-- Le menu se construit à partir des permissions de l'utilisateur, pas d'un rôle codé en dur.
+Acceptance criteria
+- Installable React and Vite app (manifest, service worker), tab navigation on mobile, sidebar on desktop.
+- English by default, French as an option, language remembered per user; dates and numbers formatted according to the language.
+- The menu is built from the user's permissions, not from a hard-coded role.
 
-Début de code
+Starter code
 ```tsx
-// apps/web/src/nav.ts : chaque entrée déclare la permission qui la rend visible
+// apps/web/src/nav.ts: each entry declares the permission that makes it visible
 export const NAV = [
   { path: '/', label: 'nav.home', perm: null },
   { path: '/team', label: 'nav.myTeam', perm: 'people.read' },
@@ -26,50 +26,50 @@ export const visibleNav = (perms: Set<string>) =>
   NAV.filter((n) => !n.perm || [...perms].some((p) => p === n.perm || n.perm!.startsWith(p + '.')));
 ```
 
-Conseils dev
-- Reprendre le dictionnaire src/i18n/en.json de la maquette comme point de départ des clés.
-- Routage avec TanStack Router (typé) ; pas de rendu serveur, inutile pour une application connectée.
+Dev tips
+- Reuse the mockup's src/i18n/en.json dictionary as the starting point for keys.
+- Routing with TanStack Router (typed); no server-side rendering, it is useless for a signed-in app.
 
-### VELA-0102 Design system repris de la maquette
-Priorité : P0 · Lot : R0 · Estimation : 10 j · Dépend de : VELA-0101
+### VELA-0102 Design system based on the mockup
+Priority: P0 · Release: R0 · Estimate: 10 d · Depends on: VELA-0101
 
-En tant que designer et développeur, je veux une bibliothèque de composants documentée (cartes, listes, portlets, carte de confirmation, organigramme), afin que tous les modules aient la même sobriété.
+As a designer and developer, I want a documented component library (cards, lists, portlets, confirmation card, org chart), so that every module has the same understated look.
 
-Critères d'acceptation
-- Jetons de design (couleurs, espacements, typographie) extraits de styles.css de la maquette, palette par entité possible.
-- Composants clés : Carte d'action, Portlet de profil, Liste filtrable, Carte de confirmation IA, Avatar cliquable vers le profil, Frise, Jauge.
-- Catalogue Storybook, contrastes conformes RGAA AA.
+Acceptance criteria
+- Design tokens (colors, spacing, typography) extracted from the mockup's styles.css, with a palette per entity possible.
+- Key components: Action card, Profile portlet, Filterable list, AI confirmation card, Avatar linking to the profile, Timeline, Gauge.
+- Storybook catalog, contrast compliant with RGAA (French accessibility standard) AA.
 
-Début de code
+Starter code
 ```tsx
-// Carte de confirmation : affichée pour toute action proposée par Vela (dryRun)
+// Confirmation card: shown for every action proposed by Vela (dryRun)
 export function ConfirmCard({ title, impact, onConfirm, onCancel }: {
   title: string; impact: string[]; onConfirm: () => void; onCancel: () => void }) {
   return (
     <section className="card confirm" role="dialog" aria-label={title}>
       <h3>{title}</h3>
       <ul>{impact.map((l) => <li key={l}>{l}</li>)}</ul>
-      <div className="actions"><button onClick={onCancel}>Annuler</button>
-        <button className="primary" onClick={onConfirm}>Confirmer</button></div>
+      <div className="actions"><button onClick={onCancel}>Cancel</button>
+        <button className="primary" onClick={onConfirm}>Confirm</button></div>
     </section>
   );
 }
 ```
 
-Conseils dev
-- Composants sans état métier ; le chargement des données reste dans les pages.
-- Ne pas importer une bibliothèque complète (MUI) : quelques primitives accessibles (Radix) et le style maison suffisent et restent légers sur mobile.
+Dev tips
+- Components hold no business state; data loading stays in the pages.
+- Do not import a full library (MUI): a few accessible primitives (Radix) plus our own styling are enough and stay light on mobile.
 
-### VELA-0103 Client API généré et gestion des erreurs
-Priorité : P0 · Lot : R0 · Estimation : 3 j · Dépend de : VELA-0301
+### VELA-0103 Generated API client and error handling
+Priority: P0 · Release: R0 · Estimate: 3 d · Depends on: VELA-0301
 
-En tant que développeur front, je veux un client typé généré depuis le contrat OpenAPI, afin de ne jamais désynchroniser front et API.
+As a front-end developer, I want a typed client generated from the OpenAPI contract, so that the front end and the API never drift apart.
 
-Critères d'acceptation
-- Client et types générés en CI depuis openapi.json (openapi-typescript et openapi-fetch).
-- Les erreurs problem+json s'affichent de façon lisible et traduite, avec le type d'erreur stable.
+Acceptance criteria
+- Client and types generated in CI from openapi.json (openapi-typescript and openapi-fetch).
+- problem+json errors are displayed in a readable, translated way, with the stable error type.
 
-Début de code
+Starter code
 ```ts
 import createClient from 'openapi-fetch';
 import type { paths } from '@vela/contracts/openapi';
@@ -78,24 +78,24 @@ const { data, error } = await api.GET('/v1/org-chart', { params: { query: { asOf
 if (error) toast(t(`errors.${error.type.split('/').pop()}`, { defaultValue: error.title }));
 ```
 
-Conseils dev
-- TanStack Query pour le cache ; clé de requête qui inclut asOf pour ne jamais mélanger deux dates.
+Dev tips
+- TanStack Query for caching; a query key that includes asOf so two dates are never mixed.
 
-### VELA-0104 Accessibilité et performance mobile
-Priorité : P1 · Lot : R1 · Estimation : 5 j · Dépend de : VELA-0102
+### VELA-0104 Mobile accessibility and performance
+Priority: P1 · Release: R1 · Estimate: 5 d · Depends on: VELA-0102
 
-En tant que collaborateur sur un téléphone d'entrée de gamme, je veux un accueil affiché en moins de 2 secondes en 4G, et utilisable au lecteur d'écran.
+As an employee on an entry-level phone, I want the home page displayed in under 2 seconds on 4G, and usable with a screen reader.
 
-Critères d'acceptation
-- Budget de performance contrôlé en CI (Lighthouse mobile au dessus de 85).
-- Audit RGAA des parcours principaux, corrections faites.
+Acceptance criteria
+- Performance budget checked in CI (Lighthouse mobile above 85).
+- RGAA audit of the main user journeys, fixes done.
 
-Début de code
+Starter code
 ```ts
-// lighthouserc.json (extrait)
+// lighthouserc.json (excerpt)
 { "ci": { "assert": { "assertions": { "categories:performance": ["error", { "minScore": 0.85 }],
                                       "categories:accessibility": ["error", { "minScore": 0.95 }] } } } }
 ```
 
-Conseils dev
-- Découper le bundle par module (import dynamique des pages Recrutement, Reporting...).
+Dev tips
+- Split the bundle by module (dynamic import of the Recruiting, Reporting... pages).

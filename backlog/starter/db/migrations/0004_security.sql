@@ -1,20 +1,20 @@
--- Vela, migration 0004 : rôles, droits et périmètres portés par la position.
--- Trois couches : 1) rôle = ensemble de permissions ; 2) périmètre attaché à la position du titulaire
--- (hiérarchie de la position par défaut, ou unités d'organisation, ou entités juridiques) ;
--- 3) exceptions par personne et par module (ajout ou retrait), datées.
--- Si Inès quitte sa position d'HRBP, son remplaçant hérite de tout sans ressaisie.
+-- Vela, migration 0004: roles, permissions and scopes carried by the position.
+-- Three layers: 1) role = set of permissions; 2) scope attached to the incumbent's position
+-- (the position's hierarchy by default, or org units, or legal entities);
+-- 3) per-person, per-module exceptions (grant or revoke), effective-dated.
+-- If Inès leaves her HRBP position, her replacement inherits everything without re-entry.
 
 create table vela.role (
   id          uuid primary key default gen_random_uuid(),
   tenant_id   uuid not null default vela.current_tenant(),
-  name        jsonb not null,               -- nom libre, traduit
+  name        jsonb not null,               -- free-form name, translated
   description text,
   created_by_assistant boolean not null default false,
   unique (tenant_id, name)
 );
 
--- Permissions issues d'un catalogue en code : module.action[.sous-ensemble]
--- ex. people.read, people.personal.read, compensation.read, positions.write, absences.approve
+-- Permissions come from a catalog in code: module.action[.subset]
+-- e.g. people.read, people.personal.read, compensation.read, positions.write, absences.approve
 create table vela.role_permission (
   tenant_id  uuid not null default vela.current_tenant(),
   role_id    uuid not null references vela.role(id) on delete cascade,
@@ -22,7 +22,7 @@ create table vela.role_permission (
   primary key (role_id, permission)
 );
 
--- Attribution d'un rôle : à une position (cas normal) ou à une personne (exception nominative).
+-- Role grant: to a position (normal case) or to a person (named exception).
 create table vela.role_grant (
   id                 uuid primary key default gen_random_uuid(),
   tenant_id          uuid not null default vela.current_tenant(),
@@ -34,33 +34,33 @@ create table vela.role_grant (
   check ((holder_position_id is null) <> (holder_person_id is null))
 );
 
--- Périmètre d'une attribution. Plusieurs lignes = union.
+-- Scope of a grant. Several rows = union.
 create table vela.grant_scope (
   id                uuid primary key default gen_random_uuid(),
   tenant_id         uuid not null default vela.current_tenant(),
   role_grant_id     uuid not null references vela.role_grant(id) on delete cascade,
   kind              text not null check (kind in ('self','own_hierarchy','position_hierarchy','org_units','legal_entities','all')),
-  root_position_id  uuid references vela.position(id),     -- pour position_hierarchy (HRBP sur la ligne du CEO...)
-  max_depth         int,                                   -- filtre N-n, null = toute la ligne
+  root_position_id  uuid references vela.position(id),     -- for position_hierarchy (HRBP on the CEO's line...)
+  max_depth         int,                                   -- N-n depth filter, null = the whole line
   org_unit_ids      uuid[],
   legal_entity_ids  uuid[],
   include_sub_units boolean not null default true
 );
 
--- Exceptions par personne et par module : "Camille voit la rému du Produit", "Hugo ne voit pas la perf de X".
+-- Per-person, per-module exceptions: "Camille sees Product compensation", "Hugo does not see X's performance".
 create table vela.access_exception (
   id                uuid primary key default gen_random_uuid(),
   tenant_id         uuid not null default vela.current_tenant(),
   holder_person_id  uuid not null references vela.person(id),
   module            text not null,          -- people.personal, compensation, performance...
   effect            text not null check (effect in ('allow','deny')),
-  target_person_id  uuid references vela.person(id),       -- null = tout le périmètre de l'attribution
+  target_person_id  uuid references vela.person(id),       -- null = the grant's whole scope
   valid_from        date not null default current_date,
   valid_to          date not null default 'infinity',
   reason            text not null
 );
 
--- Positions sous une position racine à date, avec la profondeur (pour le filtre N-n des rapports).
+-- Positions below a root position as of a date, with depth (for the N-n filter in reports).
 create or replace function vela.positions_below(root uuid, at date, max_depth int default null)
 returns table (position_id uuid, depth int) language sql stable as $$
   with recursive tree as (
@@ -76,8 +76,8 @@ returns table (position_id uuid, depth int) language sql stable as $$
   select * from tree
 $$;
 
--- Personnes visibles par un utilisateur pour une permission donnée, à date.
--- C'est LA fonction de sécurité : l'API, le reporting et l'assistant IA passent tous par elle.
+-- People visible to a user for a given permission, as of a date.
+-- This is THE security function: the API, reporting and the AI assistant all go through it.
 create or replace function vela.visible_people(viewer uuid, perm text, at date default current_date)
 returns table (person_id uuid) language sql stable as $$
   with viewer_positions as (
@@ -94,13 +94,13 @@ returns table (person_id uuid) language sql stable as $$
       and (g.holder_person_id = viewer or g.holder_position_id in (select position_id from viewer_positions))
   ),
   scoped_positions as (
-    -- hiérarchie de la position du titulaire (par défaut)
+    -- hierarchy of the incumbent's position (default)
     select b.position_id from grants g join vela.grant_scope s on s.role_grant_id = g.id
       cross join lateral vela.positions_below(coalesce(g.holder_position_id,
           (select position_id from viewer_positions limit 1)), at, s.max_depth) b
       where s.kind = 'own_hierarchy'
     union
-    -- hiérarchie d'une autre position (HRBP rattachée à la ligne d'un directeur)
+    -- hierarchy of another position (HRBP attached to a director's line)
     select s.root_position_id from grants g join vela.grant_scope s on s.role_grant_id = g.id
       where s.kind = 'position_hierarchy'
     union
@@ -108,7 +108,7 @@ returns table (person_id uuid) language sql stable as $$
       cross join lateral vela.positions_below(s.root_position_id, at, s.max_depth) b
       where s.kind = 'position_hierarchy'
     union
-    -- unités d'organisation ou entités juridiques
+    -- org units or legal entities
     select pv.position_id from grants g join vela.grant_scope s on s.role_grant_id = g.id
       join vela.position_version pv on pv.valid_from <= at and at < pv.valid_to
       where (s.kind = 'org_units' and pv.org_unit_id = any(s.org_unit_ids))
@@ -137,7 +137,7 @@ returns table (person_id uuid) language sql stable as $$
     where x.holder_person_id = viewer and x.effect = 'deny' and x.target_person_id is not null
       and (perm = x.module or perm like x.module || '.%') and x.valid_from <= at and at < x.valid_to
   )
-  and not exists (  -- retrait total d'un module pour cette personne
+  and not exists (  -- full revocation of a module for this person
     select 1 from vela.access_exception x
     where x.holder_person_id = viewer and x.effect = 'deny' and x.target_person_id is null
       and (perm = x.module or perm like x.module || '.%') and x.valid_from <= at and at < x.valid_to

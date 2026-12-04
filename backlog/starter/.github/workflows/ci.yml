@@ -28,7 +28,7 @@ jobs:
         working-directory: apps/api
       - run: npm test
         working-directory: apps/api
-      - name: Contrat OpenAPI
+      - name: OpenAPI contract
         run: NODE_ENV=test npx tsx scripts/export-openapi.ts > openapi.json
         working-directory: apps/api
       - uses: actions/upload-artifact@v4

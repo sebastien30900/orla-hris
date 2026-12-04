@@ -5,7 +5,7 @@ import { buildApp } from '../src/server.js';
 import { pool } from '../src/db.js';
 import { agentOps } from '../src/ai/agent.js';
 
-// Même convention que la seed : sid('pos:ceo') = md5 du libellé au format uuid.
+// Same convention as the seed: sid('pos:ceo') = md5 of the key, formatted as a uuid.
 const sid = (k: string) => createHash('md5').update(k).digest('hex')
   .replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
 const as = (person: string) => ({ 'x-dev-tenant': sid('tenant:orfeo'), 'x-dev-person': sid(`person:${person}`) });
@@ -13,7 +13,7 @@ const as = (person: string) => ({ 'x-dev-tenant': sid('tenant:orfeo'), 'x-dev-pe
 const app = await buildApp();
 after(async () => { await app.close(); await pool.end(); });
 
-test('organigramme au 4 déc. 2026 : arrivée future et poste à recruter', async () => {
+test('org chart on Dec 4, 2026: future arrival and seat to be recruited', async () => {
   const res = await app.inject({ url: '/v1/org-chart?asOf=2026-12-04', headers: as('ines') });
   assert.equal(res.statusCode, 200, res.body);
   const nodes = res.json().nodes as any[];
@@ -23,7 +23,7 @@ test('organigramme au 4 déc. 2026 : arrivée future et poste à recruter', asyn
   assert.ok(nodes.find((n) => n.positionId === sid('pos:pm-3')).toBeRecruited);
 });
 
-test('périmètre : Inès voit la ligne Produit, pas le CEO', async () => {
+test('scope: Inès sees the Product line, not the CEO', async () => {
   const res = await app.inject({ url: '/v1/people?asOf=2026-12-04', headers: as('ines') });
   assert.equal(res.statusCode, 200, res.body);
   const data = res.json().data as any[];
@@ -31,13 +31,13 @@ test('périmètre : Inès voit la ligne Produit, pas le CEO', async () => {
   assert.equal(data.find((p) => p.name === 'Hugo Martin').managerId, sid('person:marc'));
 });
 
-test('sans rôle, Hugo reçoit un 403 au format problem+json', async () => {
+test('without a role, Hugo gets a 403 in problem+json format', async () => {
   const res = await app.inject({ url: '/v1/people', headers: as('hugo') });
   assert.equal(res.statusCode, 403);
   assert.match(res.headers['content-type'] as string, /problem\+json/);
 });
 
-test('réorganisation datée : dryRun, écriture, historique et événement outbox', async () => {
+test('effective-dated reorganization: dryRun, write, history and outbox event', async () => {
   const url = `/v1/positions/${sid('pos:pm-1')}/changes`;
   const payload = { effectiveDate: '2027-02-01', reason: 'REORG/MERGE', changes: { orgUnitId: sid('ou:people') } };
   const dry = await app.inject({ method: 'POST', url: `${url}?dryRun=true`, headers: as('ines'), payload });
@@ -54,7 +54,7 @@ test('réorganisation datée : dryRun, écriture, historique et événement outb
   assert.deepEqual(ev.rows.map((r) => r.type), ['position.changed']);
 });
 
-test('création de position au dessus du seuil : validation CEO annoncée', async () => {
+test('position creation above the threshold: CEO approval announced', async () => {
   const res = await app.inject({ method: 'POST', url: '/v1/positions?dryRun=true', headers: as('ines'), payload: {
     code: 'POS-0099', effectiveDate: '2027-01-01', title: { en: 'VP Product' }, orgUnitId: sid('ou:product'),
     legalEntityId: sid('le:fr'), gradeId: sid('grade:G14'), parentPositionId: sid('pos:ceo') } });
@@ -62,7 +62,7 @@ test('création de position au dessus du seuil : validation CEO annoncée', asyn
   assert.deepEqual(res.json().preview.approvals, ['hr_director', 'ceo']);
 });
 
-test('contrat OpenAPI publié et outils de l\'assistant dérivés des routes', async () => {
+test('OpenAPI contract published and assistant tools derived from the routes', async () => {
   const spec = (await app.inject({ url: '/openapi.json' })).json();
   assert.ok(spec.paths['/v1/org-chart'].get);
   assert.equal(agentOps.get('createPosition')?.mutating, true);

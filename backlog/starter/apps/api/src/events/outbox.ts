@@ -1,8 +1,8 @@
 import type pg from 'pg';
 import { createHmac } from 'node:crypto';
 
-// Écrit l'événement dans la même transaction que la donnée (pattern outbox) :
-// si la transaction échoue, l'événement n'existe pas ; si elle réussit, il sera publié.
+// Writes the event in the same transaction as the data (outbox pattern):
+// if the transaction fails, the event does not exist; if it succeeds, it will be published.
 export async function emit(db: pg.PoolClient, type: string, entity: string, entityId: string,
                            payload: unknown, effectiveDate?: string) {
   await db.query(
@@ -11,16 +11,16 @@ export async function emit(db: pg.PoolClient, type: string, entity: string, enti
   );
 }
 
-// Signature compatible Standard Webhooks (https://www.standardwebhooks.com) :
-// en-têtes webhook-id, webhook-timestamp, webhook-signature = "v1,<base64 HMAC-SHA256>".
+// Standard Webhooks compatible signature (https://www.standardwebhooks.com):
+// webhook-id, webhook-timestamp, webhook-signature = "v1,<base64 HMAC-SHA256>" headers.
 export function signWebhook(secret: string, id: string, timestamp: number, body: string) {
   const sig = createHmac('sha256', Buffer.from(secret, 'base64'))
     .update(`${id}.${timestamp}.${body}`).digest('base64');
   return { 'webhook-id': id, 'webhook-timestamp': String(timestamp), 'webhook-signature': `v1,${sig}` };
 }
 
-// Worker : process séparé (ou job pg-boss) qui tourne en continu. Livraison au moins une fois,
-// le client déduplique par webhook-id. Les échecs sont rejoués avec un délai exponentiel.
+// Worker: separate process (or pg-boss job) that runs continuously. At-least-once delivery,
+// the receiver deduplicates by webhook-id. Failures are retried with exponential backoff.
 export async function dispatchOnce(db: pg.PoolClient, send: typeof fetch = fetch) {
   const { rows } = await db.query(
     `select e.*, s.id as sub_id, s.url, s.secret from vela.outbox_event e

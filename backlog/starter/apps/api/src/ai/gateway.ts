@@ -1,14 +1,14 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type pg from 'pg';
 
-// Passerelle IA de Vela : un seul point d'entrée pour tous les appels aux modèles.
-// 1. Routage par niveau : chaque fonctionnalité déclare un niveau (fast, standard, deep),
-//    la config associe chaque niveau à un fournisseur et un modèle. On change de modèle sans toucher au code.
-// 2. Mesure : chaque appel écrit tokens et coût dans vela.ai_usage (par client, personne, fonctionnalité).
-// 3. Budget : au delà du seuil souple, le niveau deep descend en standard ; au delà du plafond,
-//    seules les fonctionnalités essentielles restent actives.
-// 4. Multi fournisseurs : interface LlmProvider ; Anthropic est implémenté, un second fournisseur
-//    (Mistral, souverain) s'ajoute derrière la même interface avec son SDK officiel (story VELA-1105).
+// Vela AI gateway: a single entry point for every model call.
+// 1. Tier routing: each feature declares a tier (fast, standard, deep),
+//    the config maps each tier to a provider and a model. Models change without touching the code.
+// 2. Metering: each call writes tokens and cost to vela.ai_usage (per tenant, person, feature).
+// 3. Budget: beyond the soft threshold, the deep tier drops to standard; beyond the cap,
+//    only essential features stay active.
+// 4. Multi-provider: LlmProvider interface; Anthropic is implemented, a second provider
+//    (Mistral, sovereign) plugs in behind the same interface with its official SDK (story VELA-1105).
 
 export type Tier = 'fast' | 'standard' | 'deep';
 
@@ -16,15 +16,15 @@ export interface TierConfig {
   provider: 'anthropic' | 'mistral';
   model: string;
   effort?: 'low' | 'medium' | 'high';
-  // Prix en micro-euros par million de tokens, à tenir à jour depuis les grilles des fournisseurs.
+  // Price in micro-euros per million tokens, to keep up to date from the providers' price lists.
   priceInPerMTok: number;
   priceOutPerMTok: number;
 }
 
-// Valeurs par défaut, surchargées par variables d'environnement ou par client (grands comptes).
-// fast : intention d'une commande vocale, classement, extraction, traduction courte.
-// standard : reformulation de feedback, rédaction d'offre, aide au formulaire.
-// deep : assistant avec outils (réorganisation, création de position, droits), analyses.
+// Defaults, overridden by environment variables or per tenant (enterprise accounts).
+// fast: voice command intent, classification, extraction, short translation.
+// standard: feedback rewording, offer drafting, form assistance.
+// deep: assistant with tools (reorganization, position creation, permissions), analyses.
 export const DEFAULT_TIERS: Record<Tier, TierConfig> = {
   fast:     { provider: 'anthropic', model: process.env.VELA_MODEL_FAST ?? 'claude-haiku-5-5', effort: 'low',
               priceInPerMTok: 100_000, priceOutPerMTok: 500_000 },
@@ -47,9 +47,9 @@ export interface LlmProvider {
   complete(cfg: TierConfig, req: LlmRequest): Promise<Anthropic.Beta.BetaMessage>;
 }
 
-// Fournisseur Anthropic. Ici l'API directe (développement). En production avec résidence UE :
-// Amazon Bedrock avec profils d'inférence UE (client AnthropicBedrockMantle de @anthropic-ai/bedrock-sdk),
-// l'API directe n'ayant pas de région UE à ce jour (story VELA-1105, à revérifier au moment du choix).
+// Anthropic provider. Here the direct API (development). In production with EU residency:
+// Amazon Bedrock with EU inference profiles (AnthropicBedrockMantle client from @anthropic-ai/bedrock-sdk),
+// since the direct API has no EU region to date (story VELA-1105, to re-check when the choice is made).
 export class AnthropicProvider implements LlmProvider {
   private client = new Anthropic();
 
@@ -57,12 +57,12 @@ export class AnthropicProvider implements LlmProvider {
     return this.client.beta.messages.create({
       model: cfg.model,
       max_tokens: req.maxTokens ?? 16000,
-      // Le prompt système et la liste d'outils sont stables : mis en cache pour diviser le coût d'entrée.
+      // The system prompt and tool list are stable: cached to cut the input cost.
       system: [{ type: 'text', text: req.system, cache_control: { type: 'ephemeral' } }],
       messages: req.messages,
       tools: req.tools,
       output_config: cfg.effort ? { effort: cfg.effort } : undefined,
-      // Si un modèle refuse une requête, l'API bascule d'elle-même sur un modèle de repli.
+      // If a model refuses a request, the API switches to a fallback model on its own.
       ...(cfg.model.startsWith('claude-haiku') ? {} : {
         betas: ['server-side-fallback-2026-07-01'],
         fallbacks: 'default' as const,
@@ -73,14 +73,14 @@ export class AnthropicProvider implements LlmProvider {
 
 const providers: Record<TierConfig['provider'], LlmProvider | undefined> = {
   anthropic: new AnthropicProvider(),
-  mistral: undefined, // à brancher avec le SDK officiel Mistral
+  mistral: undefined, // to plug in with the official Mistral SDK
 };
 
 export function costMicroEur(cfg: TierConfig, usage: { input_tokens: number; output_tokens: number }) {
   return Math.round((usage.input_tokens * cfg.priceInPerMTok + usage.output_tokens * cfg.priceOutPerMTok) / 1_000_000);
 }
 
-// Choisit le niveau effectif en fonction du budget du client.
+// Picks the effective tier based on the tenant's budget.
 export async function effectiveTier(db: pg.PoolClient, wanted: Tier): Promise<Tier | 'blocked'> {
   const { rows: [b] } = await db.query(
     `select bu.monthly_limit_micro_eur as lim, bu.soft_limit_ratio as soft,
@@ -98,10 +98,10 @@ export async function effectiveTier(db: pg.PoolClient, wanted: Tier): Promise<Ti
 export async function complete(db: pg.PoolClient, req: LlmRequest, who: { personId?: string; conversationId?: string },
                                tiers = DEFAULT_TIERS) {
   const tier = await effectiveTier(db, req.tier);
-  if (tier === 'blocked') throw new Error('Budget IA mensuel atteint pour ce client');
+  if (tier === 'blocked') throw new Error('Monthly AI budget reached for this tenant');
   const cfg = tiers[tier];
   const provider = providers[cfg.provider];
-  if (!provider) throw new Error(`Fournisseur ${cfg.provider} non configuré`);
+  if (!provider) throw new Error(`Provider ${cfg.provider} not configured`);
 
   const res = await provider.complete(cfg, { ...req, tier });
   await db.query(

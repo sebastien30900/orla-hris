@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# Crée dans un dépôt GitHub les labels, les jalons (un par lot) et une issue par story.
-# Prérequis : gh connecté (gh auth login), jq. Gratuit sur un dépôt privé.
-# Usage : ./issues/import-github.sh sebastien30900/vela-hris            (simulation, n'écrit rien)
-#         ./issues/import-github.sh sebastien30900/vela-hris --apply    (création réelle)
-# Rejouable : une issue dont le titre existe déjà n'est pas recréée.
+# Creates the labels, the milestones (one per release) and one issue per story in a GitHub repository.
+# Requirements: gh signed in (gh auth login), jq. Free on a private repository.
+# Usage: ./issues/import-github.sh sebastien30900/vela-hris            (dry run, writes nothing)
+#        ./issues/import-github.sh sebastien30900/vela-hris --apply    (actually creates them)
+# Idempotent: an issue whose title already exists is not created again.
 set -euo pipefail
-REPO=${1:?dépôt owner/nom}
+REPO=${1:?repository owner/name}
 APPLY=${2:-}
 cd "$(dirname "$0")"
-run() { if [[ "$APPLY" == "--apply" ]]; then "$@"; else echo "[simulation] $*" | cut -c1-160; fi; }
+run() { if [[ "$APPLY" == "--apply" ]]; then "$@"; else echo "[dry run] $*" | cut -c1-160; fi; }
 
-color() { case "$1" in epic:*) echo 5319e7;; lot:*) echo 0e8a16;; prio:P0) echo b60205;; prio:P1) echo d93f0b;;
-          prio:*) echo fbca04;; *) echo c5def5;; esac; }
+color() { case "$1" in epic:*) echo 5319e7;; release:*) echo 0e8a16;; priority:P0) echo b60205;; priority:P1) echo d93f0b;;
+          priority:*) echo fbca04;; *) echo c5def5;; esac; }
 
 existing_labels=$(gh api "repos/$REPO/labels?per_page=100" --jq '.[].name' || true)
 jq -r '.[].labels[]' issues.json | sort -u | while read -r l; do
@@ -31,13 +31,13 @@ done
 
 jq -c '.[]' issues.json | while read -r issue; do
   title=$(jq -r .title <<<"$issue")
-  if grep -qxF "$title" <<<"$existing_titles"; then echo "déjà présente : $title"; continue; fi
+  if grep -qxF "$title" <<<"$existing_titles"; then echo "already exists: $title"; continue; fi
   ms_title=$(jq -r .milestone <<<"$issue")
   ms=$(awk -F'\t' -v t="$ms_title" '$2==t{print $1}' <<<"$existing_ms")
   args=(-f title="$title" -f body="$(jq -r .body <<<"$issue")")
   while read -r l; do args+=(-f "labels[]=$l"); done < <(jq -r '.labels[]' <<<"$issue")
   [[ -n "$ms" ]] && args+=(-F milestone="$ms")
   run gh api "repos/$REPO/issues" "${args[@]}" >/dev/null
-  echo "créée : $title"
-  [[ "$APPLY" == "--apply" ]] && sleep 1   # respecter les limites de l'API
+  echo "created: $title"
+  [[ "$APPLY" == "--apply" ]] && sleep 1   # stay within the API rate limits
 done

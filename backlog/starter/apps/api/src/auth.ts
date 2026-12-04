@@ -7,27 +7,27 @@ declare module 'fastify' {
   interface FastifyRequest { ctx: RequestContext }
 }
 
-// Authentification.
-// Production : jeton OIDC (utilisateurs via le fournisseur d'identité, SSO SAML/OIDC du client fédéré)
-// ou OAuth2 client credentials (services tiers). Le jeton porte tenant_id, sub et scopes ;
-// vérification de signature avec la bibliothèque `jose` et le JWKS du fournisseur (voir E01).
-// Développement : en-têtes x-dev-tenant et x-dev-person, refusés hors NODE_ENV=development|test.
+// Authentication.
+// Production: OIDC token (users through the identity provider, federated customer SAML/OIDC SSO)
+// or OAuth2 client credentials (third-party services). The token carries tenant_id, sub and scopes;
+// signature verified with the `jose` library and the provider's JWKS (see E01).
+// Development: x-dev-tenant and x-dev-person headers, rejected outside NODE_ENV=development|test.
 export async function authenticate(req: FastifyRequest) {
   const requestId = (req.headers['x-request-id'] as string) ?? randomUUID();
   if (process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test') {
     const tenantId = req.headers['x-dev-tenant'] as string;
     const personId = req.headers['x-dev-person'] as string;
-    if (!tenantId || !personId) throw new Problem(401, 'unauthenticated', 'Authentification requise');
+    if (!tenantId || !personId) throw new Problem(401, 'unauthenticated', 'Authentication required');
     const viaAssistant = req.headers['x-vela-conversation'] as string | undefined;
     req.ctx = { tenantId, personId, actorId: personId, requestId,
                 actorType: viaAssistant ? 'assistant' : 'user', conversationId: viaAssistant };
     return;
   }
-  throw new Problem(501, 'not-implemented', 'Brancher la vérification OIDC (story VELA-0203)');
+  throw new Problem(501, 'not-implemented', 'Plug in OIDC verification (story VELA-0203)');
 }
 
-// Vérifie qu'au moins une attribution de rôle de l'utilisateur porte la permission.
-// Le filtrage par périmètre (QUI on voit) est fait ensuite par vela.visible_people().
+// Checks that at least one of the user's role grants carries the permission.
+// Scope filtering (WHO you can see) is then done by vela.visible_people().
 export function requirePermission(perm: string) {
   return async (req: FastifyRequest, _reply: FastifyReply) => {
     const ok = await withTx(req.ctx, async (db) => (await db.query(
@@ -41,12 +41,12 @@ export function requirePermission(perm: string) {
          where g.valid_from <= current_date and current_date < g.valid_to
            and (g.holder_person_id = $1 or g.holder_position_id = a.position_id)) as ok`,
       [req.ctx.personId, perm])).rows[0].ok);
-    if (!ok) throw new Problem(403, 'forbidden', `Permission manquante : ${perm}`);
+    if (!ok) throw new Problem(403, 'forbidden', `Missing permission: ${perm}`);
   };
 }
 
-// Fonctionnalité activable : une route derrière une option désactivée répond 404 feature-disabled,
-// pour que le client ne voie aucune différence tant qu'il n'a pas activé l'option.
+// Toggleable feature: a route behind a disabled option responds 404 feature-disabled,
+// so the tenant sees no difference until it turns the option on.
 export function requireFeature(code: string) {
   return async (req: FastifyRequest, _reply: FastifyReply) => {
     const on = await withTx(req.ctx, async (db) => (await db.query(
@@ -57,6 +57,6 @@ export function requireFeature(code: string) {
            and a.valid_from <= current_date and current_date < a.valid_to
          where g.holder_person_id = $2 or g.holder_position_id = a.position_id)) as on`,
       [code, req.ctx.personId])).rows[0].on);
-    if (!on) throw new Problem(404, 'feature-disabled', `Fonctionnalité non activée : ${code}`);
+    if (!on) throw new Problem(404, 'feature-disabled', `Feature not enabled: ${code}`);
   };
 }

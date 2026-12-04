@@ -1,7 +1,7 @@
--- Vela, migration 0002 : structure d'organisation et architecture des emplois
--- Principe : un objet stable (id) et des versions datées [valid_from, valid_to).
--- valid_to exclusif, 'infinity' pour la version courante. Une contrainte d'exclusion
--- interdit deux versions qui se chevauchent pour le même objet.
+-- Vela, migration 0002: organization structure and job architecture
+-- Principle: a stable object (id) and effective-dated versions [valid_from, valid_to).
+-- valid_to is exclusive, 'infinity' for the current version. An exclusion constraint
+-- forbids two overlapping versions of the same object.
 
 create table vela.legal_entity (
   id           uuid primary key default gen_random_uuid(),
@@ -31,7 +31,7 @@ create table vela.cost_center (
   unique (tenant_id, code)
 );
 
--- Unités d'organisation (division, département, équipe), arbre daté.
+-- Org units (division, department, team), effective-dated tree.
 create table vela.org_unit (
   id         uuid primary key default gen_random_uuid(),
   tenant_id  uuid not null default vela.current_tenant(),
@@ -54,20 +54,20 @@ create table vela.org_unit_version (
   exclude using gist (tenant_id with =, org_unit_id with =, daterange(valid_from, valid_to) with &&)
 );
 
--- Architecture des emplois : familles, emplois types, grades.
+-- Job architecture: job families, job profiles, grades.
 create table vela.job_family (
   id        uuid primary key default gen_random_uuid(),
   tenant_id uuid not null default vela.current_tenant(),
   code      text not null,
-  name      jsonb not null,                 -- libellés traduits {"en": "...", "fr": "..."}
+  name      jsonb not null,                 -- translated labels {"en": "...", "fr": "..."}
   unique (tenant_id, code)
 );
 
 create table vela.grade (
   id        uuid primary key default gen_random_uuid(),
   tenant_id uuid not null default vela.current_tenant(),
-  code      text not null,                  -- ex. G10
-  level     int not null,                   -- sert au seuil de validation CEO
+  code      text not null,                  -- e.g. G10
+  level     int not null,                   -- used for the CEO approval threshold
   unique (tenant_id, code)
 );
 
@@ -78,11 +78,11 @@ create table vela.job_profile (
   title         jsonb not null,
   job_family_id uuid not null references vela.job_family(id),
   default_grade_id uuid references vela.grade(id),
-  description   jsonb,                      -- fiche de poste, rédigée avec l'IA
+  description   jsonb,                      -- job description, drafted with AI
   unique (tenant_id, code)
 );
 
--- Bandes de salaire par grade et par pays, datées (revue annuelle des bandes).
+-- Pay ranges by grade and country, effective-dated (annual range review).
 create table vela.pay_range (
   id           uuid primary key default gen_random_uuid(),
   tenant_id    uuid not null default vela.current_tenant(),

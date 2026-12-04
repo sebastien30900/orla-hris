@@ -1,5 +1,5 @@
--- Données fictives Orféo pour le développement et les tests (aucune donnée réelle).
--- Identifiants déterministes et lisibles : sid('pos:ceo') renvoie toujours le même uuid.
+-- Fictitious Orféo data for development and tests (no real data).
+-- Deterministic, readable identifiers: sid('pos:ceo') always returns the same uuid.
 create schema if not exists seed;
 create or replace function seed.sid(k text) returns uuid language sql immutable as $$ select md5(k)::uuid $$;
 grant usage on schema seed to vela_app;
@@ -60,12 +60,12 @@ insert into vela.assignment_version(employment_id, position_id, valid_from) valu
   (seed.sid('emp:leila'),  seed.sid('pos:pm-2'),          '2027-01-04'),
   (seed.sid('emp:ines'),   seed.sid('pos:hrbp-product'),  '2021-03-01');
 
--- Hugo : 48 000 puis 52 000 au 1er avril 2026 (revue annuelle).
+-- Hugo: 48,000 then 52,000 from April 1, 2026 (annual review).
 insert into vela.compensation_version(employment_id, component, amount, currency, valid_from, valid_to) values
   (seed.sid('emp:hugo'), 'BASE', 48000, 'EUR', '2023-12-04', '2026-04-01'),
   (seed.sid('emp:hugo'), 'BASE', 52000, 'EUR', '2026-04-01', 'infinity');
 
--- Rôle HRBP attribué à la POSITION d'Inès, périmètre = ligne du Head of Product.
+-- HRBP role granted to Inès's POSITION, scope = the Head of Product's line.
 insert into vela.role(id, name) values (seed.sid('role:hrbp'), '{"en":"HR Business Partner","fr":"HRBP"}');
 insert into vela.role_permission(role_id, permission) values
   (seed.sid('role:hrbp'), 'people'), (seed.sid('role:hrbp'), 'positions'), (seed.sid('role:hrbp'), 'performance');

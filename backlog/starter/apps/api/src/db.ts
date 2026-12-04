@@ -1,18 +1,18 @@
 import pg from 'pg';
 
-// Une seule connexion applicative (rôle vela_app, sans BYPASSRLS).
-// Chaque requête HTTP ouvre une transaction et pose le contexte tenant et acteur en SET LOCAL :
-// la RLS de PostgreSQL garantit l'isolation même si un dev oublie un filtre.
+// A single application connection (vela_app role, without BYPASSRLS).
+// Each HTTP request opens a transaction and sets the tenant and actor context with SET LOCAL:
+// PostgreSQL RLS guarantees isolation even if a developer forgets a filter.
 export const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 20 });
 
-// Les dates métier restent des chaînes YYYY-MM-DD (pas de décalage de fuseau).
+// Business dates stay YYYY-MM-DD strings (no time zone shift).
 pg.types.setTypeParser(1082, (v) => v);
 
 export interface RequestContext {
   tenantId: string;
   actorType: 'user' | 'api_client' | 'assistant' | 'system';
-  actorId: string;            // person_id pour un utilisateur, client_id pour une API
-  personId?: string;          // utilisateur pour qui l'action est faite (l'assistant agit pour lui)
+  actorId: string;            // person_id for a user, client_id for an API client
+  personId?: string;          // user on whose behalf the action is taken (the assistant acts for them)
   requestId: string;
   conversationId?: string;
 }

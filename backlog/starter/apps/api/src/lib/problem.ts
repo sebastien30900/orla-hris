@@ -1,8 +1,8 @@
-// Erreurs au format RFC 9457 (application/problem+json), identiques pour l'UI, les partenaires et l'IA.
+// Errors in RFC 9457 format (application/problem+json), the same for the UI, partners and the AI.
 export class Problem extends Error {
   constructor(
     public status: number,
-    public type: string,          // ex. 'forbidden', 'overlap', 'needs-approval'
+    public type: string,          // e.g. 'forbidden', 'overlap', 'needs-approval'
     public title: string,
     public detail?: string,
     public extra: Record<string, unknown> = {},

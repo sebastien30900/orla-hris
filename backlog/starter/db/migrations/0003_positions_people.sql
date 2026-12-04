@@ -1,11 +1,11 @@
--- Vela, migration 0003 : positions (une position = un siège), personnes, contrats, affectations.
--- Le manager d'une personne n'est jamais stocké : il se déduit de la position parente.
--- Une réorganisation ne touche donc que les positions, et l'historique reste exact.
+-- Vela, migration 0003: positions (one position = one seat), people, employments, assignments.
+-- A person's manager is never stored: it is derived from the parent position.
+-- A reorganization therefore only touches positions, and the history stays accurate.
 
 create table vela.position (
   id         uuid primary key default gen_random_uuid(),
   tenant_id  uuid not null default vela.current_tenant(),
-  code       text not null,                -- ex. POS-0421, lisible et stable pour la paie
+  code       text not null,                -- e.g. POS-0421, readable and stable for payroll
   created_at timestamptz not null default now(),
   unique (tenant_id, code)
 );
@@ -23,13 +23,13 @@ create table vela.position_version (
   cost_center_id     uuid references vela.cost_center(id),
   legal_entity_id    uuid not null references vela.legal_entity(id),
   location_id        uuid references vela.location(id),
-  parent_position_id uuid references vela.position(id),   -- la ligne hiérarchique
+  parent_position_id uuid references vela.position(id),   -- the reporting line
   fte                numeric(4,3) not null default 1 check (fte > 0 and fte <= 1),
   status             text not null default 'active'
                      check (status in ('proposed','active','frozen','closed')),
-  is_leadership      boolean not null default false,       -- drapeau réservé aux RH
-  to_be_recruited    boolean not null default false,       -- visible dans l'organigramme (TBR)
-  hrbp_position_id   uuid references vela.position(id),    -- HRBP rattaché à une position, pas à une personne
+  is_leadership      boolean not null default false,       -- flag restricted to HR
+  to_be_recruited    boolean not null default false,       -- visible in the org chart (TBR)
+  hrbp_position_id   uuid references vela.position(id),    -- HRBP attached to a position, not to a person
   check (valid_from < valid_to),
   check (parent_position_id is distinct from position_id),
   exclude using gist (tenant_id with =, position_id with =, daterange(valid_from, valid_to) with &&)
@@ -43,14 +43,14 @@ create table vela.person (
   family_name    text not null,
   preferred_name text,
   work_email     citext,
-  birth_date     date,                       -- donnée personnelle : module personal
+  birth_date     date,                       -- personal data: personal module
   photo_url      text,
   locale         text not null default 'en',
   created_at     timestamptz not null default now(),
   unique (tenant_id, work_email)
 );
 
--- Données personnelles datées (adresse, situation familiale) : un déménagement est une nouvelle version.
+-- Effective-dated personal data (address, marital status): a move is a new version.
 create table vela.person_personal_version (
   id             uuid primary key default gen_random_uuid(),
   tenant_id      uuid not null default vela.current_tenant(),
@@ -63,7 +63,7 @@ create table vela.person_personal_version (
   exclude using gist (tenant_id with =, person_id with =, daterange(valid_from, valid_to) with &&)
 );
 
--- Coordonnées bancaires et numéro national : chiffrement applicatif (enveloppe KMS), jamais en clair.
+-- Bank details and national ID number: application-level encryption (KMS envelope), never in clear text.
 create table vela.person_sensitive (
   id              uuid primary key default gen_random_uuid(),
   tenant_id       uuid not null default vela.current_tenant(),
@@ -73,12 +73,12 @@ create table vela.person_sensitive (
   valid_to        date not null default 'infinity',
   ciphertext      bytea not null,
   key_id          text not null,
-  last4           text,                      -- affichage masqué : FR76 XXXX 1234
+  last4           text,                      -- masked display: FR76 XXXX 1234
   exclude using gist (tenant_id with =, person_id with =, kind with =, daterange(valid_from, valid_to) with &&)
 );
 
--- Un contrat avec une entité juridique. Une réembauche au Royaume-Uni = un nouvel employment
--- pour la même personne : l'historique France reste intact.
+-- An employment contract with a legal entity. A rehire in the United Kingdom = a new employment
+-- for the same person: the French history stays intact.
 create table vela.employment (
   id               uuid primary key default gen_random_uuid(),
   tenant_id        uuid not null default vela.current_tenant(),
@@ -86,7 +86,7 @@ create table vela.employment (
   legal_entity_id  uuid not null references vela.legal_entity(id),
   employee_number  text not null,
   hire_date        date not null,
-  end_date         date,                     -- dernier jour travaillé inclus
+  end_date         date,                     -- last day worked, inclusive
   end_reason       text,
   rehire_eligible  boolean,
   probation_end    date,
@@ -94,7 +94,7 @@ create table vela.employment (
   check (end_date is null or end_date >= hire_date)
 );
 
--- Affectation datée d'un contrat à une position (le "job info").
+-- Effective-dated assignment of an employment to a position (the "job info").
 create table vela.assignment_version (
   id             uuid primary key default gen_random_uuid(),
   tenant_id      uuid not null default vela.current_tenant(),
@@ -105,12 +105,12 @@ create table vela.assignment_version (
   fte            numeric(4,3) not null default 1,
   contract_type  text not null default 'permanent' check (contract_type in ('permanent','fixed_term','apprentice','intern','contractor')),
   weekly_hours   numeric(5,2),
-  event_id       uuid,                       -- l'événement RH qui a produit cette version
+  event_id       uuid,                       -- the HR event that produced this version
   exclude using gist (tenant_id with =, employment_id with =, daterange(valid_from, valid_to) with &&)
 );
 create index on vela.assignment_version (tenant_id, position_id);
 
--- Événements RH : la "raison" de chaque version (embauche, mobilité, promotion, départ...).
+-- HR events: the "reason" for each version (hire, transfer, promotion, departure...).
 create table vela.hr_event (
   id             uuid primary key default gen_random_uuid(),
   tenant_id      uuid not null default vela.current_tenant(),
@@ -118,7 +118,7 @@ create table vela.hr_event (
   employment_id  uuid references vela.employment(id),
   type           text not null check (type in ('HIRE','REHIRE','TRANSFER','PROMOTION','PAY_CHANGE',
                                                'DATA_CHANGE','LEAVE_START','LEAVE_END','TERMINATION','REORG')),
-  reason         text,                       -- sous-raison paramétrable, ex. HIRE/NEW_POSITION
+  reason         text,                       -- configurable sub-reason, e.g. HIRE/NEW_POSITION
   effective_date date not null,
   status         text not null default 'approved' check (status in ('draft','pending_approval','approved','rejected','cancelled')),
   source         text not null default 'ui' check (source in ('ui','assistant','api','import','workflow')),
@@ -126,7 +126,7 @@ create table vela.hr_event (
   created_at     timestamptz not null default now()
 );
 
--- Rémunération datée, composant par composant (base, variable cible, primes...).
+-- Effective-dated compensation, component by component (base, target bonus, allowances...).
 create table vela.compensation_version (
   id             uuid primary key default gen_random_uuid(),
   tenant_id      uuid not null default vela.current_tenant(),
@@ -141,7 +141,7 @@ create table vela.compensation_version (
   exclude using gist (tenant_id with =, employment_id with =, component with =, daterange(valid_from, valid_to) with &&)
 );
 
--- Drapeau High potential sur la personne, réservé aux RH, daté.
+-- High potential flag on the person, restricted to HR, effective-dated.
 create table vela.talent_flag (
   id         uuid primary key default gen_random_uuid(),
   tenant_id  uuid not null default vela.current_tenant(),
@@ -153,14 +153,14 @@ create table vela.talent_flag (
   exclude using gist (tenant_id with =, person_id with =, flag with =, daterange(valid_from, valid_to) with &&)
 );
 
--- Lecture à date : la version de chaque position valide au jour J.
+-- As-of read: the version of each position valid on a given day.
 create or replace function vela.positions_at(at date)
 returns setof vela.position_version language sql stable as $$
   select * from vela.position_version
   where valid_from <= at and at < valid_to and status <> 'closed'
 $$;
 
--- Organigramme à date : positions, titulaires, vacance et arrivées futures (une position = un siège).
+-- Org chart as of a date: positions, incumbents, vacancies and future arrivals (one position = one seat).
 create or replace function vela.org_chart(at date)
 returns table (
   position_id uuid, parent_position_id uuid, title jsonb, org_unit_id uuid, grade_id uuid,
@@ -190,8 +190,8 @@ returns table (
   left join fut on fut.position_id = p.position_id and cur.person_id is null
 $$;
 
--- Manager à date : on remonte les positions parentes jusqu'à trouver un titulaire
--- (si le N+1 est vacant, c'est le N+2 qui valide).
+-- Manager as of a date: walk up the parent positions until an incumbent is found
+-- (if the direct manager's position is vacant, the next level up approves).
 create or replace function vela.manager_of(p_employment uuid, at date)
 returns uuid language sql stable as $$
   with recursive up as (
@@ -213,8 +213,8 @@ returns uuid language sql stable as $$
   order by up.depth limit 1
 $$;
 
--- Prorata : montant dû sur une période, en tenant compte de chaque version de salaire.
--- Exemple démo : bonus calculé sur deux salaires successifs dans l'année.
+-- Pro rata: amount due over a period, taking each salary version into account.
+-- Demo example: bonus calculated on two successive salaries within the year.
 create or replace function vela.prorata(p_employment uuid, p_component text, p_from date, p_to date)
 returns numeric language sql stable as $$
   select coalesce(round(sum(

@@ -1,13 +1,13 @@
--- Vela, migration 0001 : socle plateforme
--- Multi tenant par Row Level Security, audit générique, outbox d'événements, idempotence.
--- Convention : chaque table métier porte tenant_id et la RLS filtre sur vela.current_tenant().
+-- Vela, migration 0001: platform foundation
+-- Multi-tenancy through Row Level Security, generic audit, event outbox, idempotency.
+-- Convention: every business table carries tenant_id and RLS filters on vela.current_tenant().
 
-create extension if not exists btree_gist;   -- contraintes d'exclusion sur les périodes datées
+create extension if not exists btree_gist;   -- exclusion constraints on dated periods
 create extension if not exists citext;
 
 create schema if not exists vela;
 
--- Rôle applicatif : jamais propriétaire des tables, jamais BYPASSRLS.
+-- Application role: never owner of the tables, never BYPASSRLS.
 do $$ begin
   if not exists (select 1 from pg_roles where rolname = 'vela_app') then
     create role vela_app nologin;
@@ -15,7 +15,7 @@ do $$ begin
 end $$;
 grant usage on schema vela to vela_app;
 
--- Contexte de requête posé par l'API dans chaque transaction (SET LOCAL).
+-- Request context set by the API in each transaction (SET LOCAL).
 create or replace function vela.current_tenant() returns uuid
 language sql stable as $$
   select nullif(current_setting('vela.tenant_id', true), '')::uuid
@@ -32,25 +32,25 @@ language sql stable as $$
   )
 $$;
 
--- Tenants : seule table sans RLS, lue par le service d'authentification.
+-- Tenants: the only table without RLS, read by the authentication service.
 create table vela.tenant (
   id          uuid primary key default gen_random_uuid(),
   slug        citext not null unique,
   name        text not null,
-  data_region text not null default 'fr-par',          -- résidence des données
+  data_region text not null default 'fr-par',          -- data residency
   default_locale text not null default 'en',
-  settings    jsonb not null default '{}'::jsonb,      -- ex. {"ceoApprovalMinGradeLevel": 12}
+  settings    jsonb not null default '{}'::jsonb,      -- e.g. {"ceoApprovalMinGradeLevel": 12}
   created_at  timestamptz not null default now()
 );
 
--- Journal d'audit : qui a changé quoi, quand, par quel canal (UI, API, assistant).
+-- Audit log: who changed what, when, through which channel (UI, API, assistant).
 create table vela.audit_log (
   id          bigint generated always as identity primary key,
   tenant_id   uuid not null default vela.current_tenant(),
   at          timestamptz not null default now(),
   actor       jsonb not null default vela.current_actor(),
   action      text not null,               -- INSERT, UPDATE, DELETE
-  entity      text not null,               -- nom de table
+  entity      text not null,               -- table name
   entity_id   uuid,
   before      jsonb,
   after       jsonb
@@ -72,16 +72,16 @@ begin
   return null;
 end $$;
 
--- Outbox transactionnelle : l'événement est écrit dans la même transaction que la donnée,
--- puis publié vers les webhooks et le bus par un worker (pas de perte, pas de doublon côté source).
+-- Transactional outbox: the event is written in the same transaction as the data,
+-- then published to webhooks and the bus by a worker (no loss, no duplicates at the source).
 create table vela.outbox_event (
   id           bigint generated always as identity primary key,
   event_id     uuid not null default gen_random_uuid() unique,
   tenant_id    uuid not null default vela.current_tenant(),
-  type         text not null,              -- ex. position.created, employee.job_changed
+  type         text not null,              -- e.g. position.created, employee.job_changed
   entity       text not null,
   entity_id    uuid not null,
-  effective_date date,                     -- date d'effet métier, distincte de occurred_at
+  effective_date date,                     -- business effective date, distinct from occurred_at
   payload      jsonb not null,
   occurred_at  timestamptz not null default now(),
   published_at timestamptz
@@ -92,8 +92,8 @@ create table vela.webhook_subscription (
   id          uuid primary key default gen_random_uuid(),
   tenant_id   uuid not null default vela.current_tenant(),
   url         text not null check (url like 'https://%'),
-  secret      text not null,               -- chiffré au repos (KMS) en production
-  event_types text[] not null,             -- ex. {employee.*, position.created}
+  secret      text not null,               -- encrypted at rest (KMS) in production
+  event_types text[] not null,             -- e.g. {employee.*, position.created}
   active      boolean not null default true,
   created_at  timestamptz not null default now()
 );
@@ -110,19 +110,19 @@ create table vela.webhook_delivery (
   unique (subscription_id, event_id)
 );
 
--- Clients d'API (OAuth2 client credentials) pour les services tiers.
+-- API clients (OAuth2 client credentials) for third-party services.
 create table vela.api_client (
   id          uuid primary key default gen_random_uuid(),
   tenant_id   uuid not null default vela.current_tenant(),
   name        text not null,
   client_id   text not null unique,
   secret_hash text not null,
-  scopes      text[] not null default '{}',   -- ex. {people:read, positions:read}
+  scopes      text[] not null default '{}',   -- e.g. {people:read, positions:read}
   created_at  timestamptz not null default now(),
   revoked_at  timestamptz
 );
 
--- Idempotence des écritures (en-tête Idempotency-Key).
+-- Write idempotency (Idempotency-Key header).
 create table vela.idempotency_key (
   tenant_id    uuid not null default vela.current_tenant(),
   key          text not null,
@@ -133,8 +133,8 @@ create table vela.idempotency_key (
   primary key (tenant_id, key)
 );
 
--- Active la RLS et l'audit sur toutes les tables du schéma qui portent tenant_id.
--- À rappeler en fin de chaque migration qui crée des tables.
+-- Enables RLS and audit on every table of the schema that carries tenant_id.
+-- Call it again at the end of every migration that creates tables.
 create or replace procedure vela.secure_tables() language plpgsql as $$
 declare t record;
 begin
@@ -159,7 +159,7 @@ begin
   end loop;
 end $$;
 
--- Un client ne lit que sa propre ligne de tenant (noms et réglages des autres clients invisibles).
+-- A tenant only reads its own tenant row (other tenants' names and settings stay invisible).
 alter table vela.tenant enable row level security;
 create policy own_tenant on vela.tenant to vela_app using (id = vela.current_tenant());
 grant select on vela.tenant to vela_app;

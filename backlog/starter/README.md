@@ -1,35 +1,35 @@
-# Code d'amorçage de Vela
+# Vela starter code
 
-Premier état du dépôt produit. Tout ce qui est ici tourne et est testé.
+First state of the product repository. Everything here runs and is tested.
 
 ```
-db/migrations   0001 plateforme (RLS, audit, outbox, webhooks, clients API, idempotence)
-                0002 organisation (entités, sites, centres de coûts, unités datées, emplois, grades, bandes)
-                0003 positions et personnes (positions datées, contrats, affectations, rémunération, événements,
-                     fonctions org_chart, manager_of, prorata)
-                0004 sécurité (rôles, attributions à la position, périmètres, exceptions, visible_people)
-                0005 IA et actions (consommation IA, budget, actions à faire)
-                0006 benchmark entre clients (contributions agrégées, pairs à partir de 5 entreprises)
-                0007 fonctionnalités activables (interrupteurs techniques et options client par rôle)
-db/seed         données fictives Orféo, identifiants déterministes seed.sid('pos:ceo')
-db/tests        tests SQL du socle, du benchmark et des fonctionnalités activables
-apps/api        API Fastify + zod : OpenAPI 3.1 sur /openapi.json, documentation sur /docs,
-                organigramme, positions, personnes, mobilités, assistant, passerelle IA, outbox et webhooks
-.github         CI : tests SQL, typecheck, tests d'API, export du contrat OpenAPI
+db/migrations   0001 platform (RLS, audit, outbox, webhooks, API clients, idempotency)
+                0002 organization (entities, sites, cost centers, effective-dated units, jobs, grades, ranges)
+                0003 positions and people (effective-dated positions, contracts, assignments, compensation, events,
+                     org_chart, manager_of and prorata functions)
+                0004 security (roles, assignments to positions, scopes, exceptions, visible_people)
+                0005 AI and actions (AI usage, budget, action items)
+                0006 cross-tenant benchmark (aggregated contributions, peers from 5 companies upward)
+                0007 feature flags (technical switches and customer options by role)
+db/seed         fictitious Orféo data, deterministic identifiers seed.sid('pos:ceo')
+db/tests        SQL tests for the core, the benchmark and the feature flags
+apps/api        Fastify + zod API: OpenAPI 3.1 at /openapi.json, documentation at /docs,
+                org chart, positions, people, internal moves, assistant, AI gateway, outbox and webhooks
+.github         CI: SQL tests, typecheck, API tests, OpenAPI contract export
 ```
 
-## Lancer
+## Running
 
 ```bash
 docker compose up -d db
 PGHOST=localhost PGUSER=postgres PGPASSWORD=postgres ./db/run-tests.sh
 cd apps/api && npm ci
 export DATABASE_URL=postgresql://postgres:postgres@localhost:5432/vela_test
-npm test          # 6 tests d'API sur la seed Orféo
+npm test          # 6 API tests on the Orféo seed
 npm run dev       # http://localhost:3000/docs
 ```
 
-En développement, l'authentification se fait par en-têtes : `x-dev-tenant` et `x-dev-person` (identifiants de la seed). Exemple, l'organigramme vu par Inès (HRBP) :
+In development, authentication uses headers: `x-dev-tenant` and `x-dev-person` (seed identifiers). For example, the org chart as seen by Inès (HRBP):
 
 ```bash
 curl -s "localhost:3000/v1/org-chart?asOf=2026-12-04" \
@@ -37,12 +37,12 @@ curl -s "localhost:3000/v1/org-chart?asOf=2026-12-04" \
   -H "x-dev-person: $(psql -Atc "select seed.sid('person:ines')" $DATABASE_URL)"
 ```
 
-L'assistant (/v1/assistant/messages) appelle Claude : il faut une clé (`ANTHROPIC_API_KEY`) ou une connexion `ant auth login`. Les tests n'appellent aucun modèle.
+The assistant (/v1/assistant/messages) calls Claude: it needs a key (`ANTHROPIC_API_KEY`) or an `ant auth login` session. The tests do not call any model.
 
-## Règles à garder
+## Rules to keep
 
-- Toute table métier : tenant_id, puis `call vela.secure_tables()` en fin de migration.
-- Toute lecture : paramètre asOf. Toute écriture métier : effectiveDate, reason, dryRun, emit().
-- Toute liste de personnes : jointure sur vela.visible_people().
-- Toute route utile à l'assistant : operationId, résumé clair, config.agent avec niveau et mutating.
-- Aucun appel de modèle hors de src/ai/gateway.ts.
+- Every business table: tenant_id, then `call vela.secure_tables()` at the end of the migration.
+- Every read: asOf parameter. Every business write: effectiveDate, reason, dryRun, emit().
+- Every list of people: join on vela.visible_people().
+- Every route useful to the assistant: operationId, clear summary, config.agent with tier and mutating.
+- No model call outside src/ai/gateway.ts.

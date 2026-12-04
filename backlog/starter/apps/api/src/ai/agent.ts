@@ -5,10 +5,10 @@ import { z } from 'zod';
 import { withTx, type RequestContext } from '../db.js';
 import { complete, type Tier } from './gateway.js';
 
-// L'assistant Vela n'a AUCUN accès direct à la base : ses outils sont les opérations de l'API publique,
-// appelées avec le jeton de l'utilisateur. Il ne peut donc rien voir ni faire de plus que lui (principe 2.8).
-// Toute opération qui écrit est d'abord jouée en dryRun : l'utilisateur voit l'impact sur une carte
-// de confirmation, et c'est son clic (ou son "oui" à la voix) qui déclenche l'écriture réelle.
+// The Vela assistant has NO direct database access: its tools are the public API operations,
+// called with the user's token. It therefore cannot see or do anything more than the user (principle 2.8).
+// Every write operation is first run as a dryRun: the user sees the impact on a confirmation card,
+// and it is their click (or their spoken "yes") that triggers the real write.
 
 declare module 'fastify' {
   interface FastifyContextConfig { agent?: { tier: Tier; mutating: boolean } }
@@ -19,7 +19,7 @@ export interface AgentOp { operationId: string; method: string; url: string; sum
 
 export const agentOps = new Map<string, AgentOp>();
 
-// Collecte au démarrage toutes les routes marquées config.agent.
+// Collects every route marked config.agent at startup.
 export function collectAgentOps(app: FastifyInstance) {
   app.addHook('onRoute', (route: RouteOptions) => {
     const agent = route.config?.agent;
@@ -43,7 +43,7 @@ export function collectAgentOps(app: FastifyInstance) {
 
 export interface PendingAction { id: string; op: AgentOp; args: ToolArgs; preview: unknown; ctx: RequestContext }
 type ToolArgs = { params?: Record<string, string>; querystring?: Record<string, unknown>; body?: unknown };
-// Démarrage : en mémoire. Production : table vela.assistant_pending_action avec expiration (VELA-1102).
+// Starter: in memory. Production: vela.assistant_pending_action table with expiry (VELA-1102).
 export const pending = new Map<string, PendingAction>();
 
 function buildUrl(op: AgentOp, args: ToolArgs, extraQuery: Record<string, unknown> = {}) {
@@ -74,8 +74,8 @@ export async function runAssistant(app: FastifyInstance, ctx: RequestContext, hi
   const tools: Anthropic.Tool[] = [...agentOps.values()].map((op) => ({
     name: op.operationId, description: op.summary, input_schema: op.inputSchema,
   }));
-  // Le niveau de modèle suit l'outil le plus exigeant disponible pour cette conversation ;
-  // une version plus fine route d'abord l'intention avec le niveau fast (VELA-1104).
+  // The model tier follows the most demanding tool available in this conversation;
+  // a finer version first routes the intent with the fast tier (VELA-1104).
   const tier: Tier = 'deep';
   const messages = [...history];
   const actions: { id: string; operationId: string; preview: unknown }[] = [];
@@ -86,7 +86,7 @@ export async function runAssistant(app: FastifyInstance, ctx: RequestContext, hi
       messages, tools,
     }, { personId: ctx.personId, conversationId: ctx.conversationId }));
 
-    if (res.stop_reason === 'refusal') return { text: 'Je ne peux pas traiter cette demande.', actions };
+    if (res.stop_reason === 'refusal') return { text: 'I cannot handle this request.', actions };
     messages.push({ role: 'assistant', content: res.content as Anthropic.ContentBlockParam[] });
     const calls = res.content.filter((b): b is Anthropic.Beta.BetaToolUseBlock => b.type === 'tool_use');
     if (res.stop_reason !== 'tool_use' || calls.length === 0) {
@@ -111,5 +111,5 @@ export async function runAssistant(app: FastifyInstance, ctx: RequestContext, hi
     }));
     messages.push({ role: 'user', content: results });
   }
-  return { text: 'Je n\'ai pas pu terminer, pouvez-vous préciser ?', actions, messages };
+  return { text: 'I could not finish, could you be more specific?', actions, messages };
 }

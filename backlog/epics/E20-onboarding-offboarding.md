@@ -1,89 +1,89 @@
-# E20 Onboarding et offboarding
+# E20 Onboarding and offboarding
 
-Lot : R3. Les arrivées et les départs se déroulent tout seuls à partir d'une date pivot ; les RH ne suivent que ce qui est en retard.
+Release: R3. Arrivals and departures run on their own from a pivot date; HR only follows up on what is late.
 
-### VELA-2001 Parcours relatifs à une date pivot
-Priorité : P0 · Lot : R3 · Estimation : 6 j · Dépend de : VELA-1002, VELA-0801
+### VELA-2001 Journeys relative to a pivot date
+Priority: P0 · Release: R3 · Estimate: 6 d · Depends on: VELA-1002, VELA-0801
 
-En tant qu'HRBP, je définis un parcours type (J-30 collecte d'informations, J-7 matériel IT, J1 accueil et e-learnings, M+1 questionnaire) déclenché par l'embauche.
+As an HRBP, I define a template journey (D-30 information collection, D-7 IT equipment, D1 welcome and e-learning, M+1 questionnaire) triggered by the hire.
 
-Critères d'acceptation
-- Modèles par pays, département ou type de contrat ; tâches avec responsable résolu (manager, IT, RH, collaborateur) et échéance relative.
-- Chaque tâche devient une action à faire ; changement de date d'entrée recalcule tout.
+Acceptance criteria
+- Templates by country, department or contract type; tasks with a resolved owner (manager, IT, HR, employee) and a relative due date.
+- Each task becomes an action item; a change of start date recalculates everything.
 
-Début de code
+Starter code
 ```ts
 const Step = z.object({ title: z.record(z.string(), z.string()), offsetDays: z.number().int(),
   owner: z.enum(['manager','hr','it','workplace','employee']), kind: z.enum(['task','form','training','survey','signature']) });
 on('employee.hired', (e) => instantiateJourney(e.tenantId, e.data.employmentId, e.effectiveDate));
 ```
 
-Conseils dev
-- Reprendre la logique de src/onboard.ts de la maquette.
+Dev tips
+- Reuse the logic in src/onboard.ts from the mockup.
 
-### VELA-2002 Préboarding et collecte d'informations
-Priorité : P0 · Lot : R3 · Estimation : 5 j · Dépend de : VELA-2001, VELA-0804
+### VELA-2002 Preboarding and information collection
+Priority: P0 · Release: R3 · Estimate: 5 d · Depends on: VELA-2001, VELA-0804
 
-En tant que nouvel arrivant, je reçois avant mon arrivée un accès limité pour remplir mes informations (adresse, IBAN, contacts d'urgence), voir le mot de bienvenue et la vidéo.
+As a new joiner, before my start date I get limited access to fill in my details (address, IBAN, emergency contacts), and to see the welcome message and video.
 
-Critères d'acceptation
-- Compte préboarding avec droits restreints jusqu'au jour 1, données écrites directement dans le dossier.
+Acceptance criteria
+- Preboarding account with restricted permissions until day 1, data written directly into the employee file.
 
-Début de code
+Starter code
 ```ts
-// rôle préboarding : permissions self limitées, valide de hireDate - 30 à hireDate
+// preboarding role: limited self permissions, valid from hireDate - 30 to hireDate
 await grantRole(db, { role: 'preboarding', holderPersonId: personId, validFrom: minusDays(hireDate, 30), validTo: hireDate });
 ```
 
-Conseils dev
-- Connexion par lien magique sur l'adresse personnelle, le compte professionnel n'existant pas encore.
+Dev tips
+- Sign-in by magic link to the personal email address, since the work account does not exist yet.
 
-### VELA-2003 Suivi des étapes en retard
-Priorité : P1 · Lot : R3 · Estimation : 3 j · Dépend de : VELA-2001
+### VELA-2003 Tracking late steps
+Priority: P1 · Release: R3 · Estimate: 3 d · Depends on: VELA-2001
 
-En tant que DRH ou HRBP, je vois d'abord les étapes en retard, regroupées par responsable, avec relance en un clic.
+As a CHRO or HRBP, I first see the late steps, grouped by owner, with a one-click reminder.
 
-Critères d'acceptation
-- Vue par arrivant et par responsable, relance groupée, alerte proactive si une tâche IT est en retard à J-2.
+Acceptance criteria
+- View by new joiner and by owner, bulk reminder, proactive alert if an IT task is late at D-2.
 
-Début de code
+Starter code
 ```sql
 select assignee_person_id, count(*) from vela.action_item where module = 'onboarding' and status = 'open' and due_date < current_date group by 1;
 ```
 
-Conseils dev
-- Même composant que la vue des validations bloquées.
+Dev tips
+- Same component as the blocked approvals view.
 
-### VELA-2004 Offboarding et enquête de sortie
-Priorité : P1 · Lot : R3 · Estimation : 4 j · Dépend de : VELA-0903, VELA-2001
+### VELA-2004 Offboarding and exit survey
+Priority: P1 · Release: R3 · Estimate: 4 d · Depends on: VELA-0903, VELA-2001
 
-En tant que RH, un départ déclenche son parcours (restitution du matériel, fin des accès, solde de tout compte, enquête de sortie anonyme).
+As HR, a departure triggers its journey (equipment return, access removal, final pay settlement, anonymous exit survey).
 
-Critères d'acceptation
-- Parcours déclenché par employee.terminated.
-- Enquête de sortie : questionnaire simple en R3, puis anonyme et consolidée sur le trimestre jusqu'à 5 réponses quand E23 est livré.
+Acceptance criteria
+- Journey triggered by employee.terminated.
+- Exit survey: a simple questionnaire in R3, then anonymous and aggregated over the quarter until there are 5 responses once E23 is delivered.
 
-Début de code
+Starter code
 ```ts
 on('employee.terminated', (e) => instantiateJourney(e.tenantId, e.data.employmentId, e.effectiveDate, 'offboarding'));
 ```
 
-Conseils dev
-- La désactivation des accès est coordonnée avec VELA-0204.
+Dev tips
+- Access deactivation is coordinated with VELA-0204.
 
-### VELA-2005 Signature électronique
-Priorité : P1 · Lot : R3 · Estimation : 4 j · Dépend de : VELA-0805
+### VELA-2005 Electronic signature
+Priority: P1 · Release: R3 · Estimate: 4 d · Depends on: VELA-0805
 
-En tant que RH, j'envoie le contrat à signer depuis Vela ; le document signé revient dans le dossier.
+As HR, I send the contract for signature from Vela; the signed document comes back into the employee file.
 
-Critères d'acceptation
-- Prestataire européen de signature, webhook de retour, document archivé avec preuve.
+Acceptance criteria
+- European e-signature provider, callback webhook, document archived with proof.
 
-Début de code
+Starter code
 ```ts
 const req = await esign.createSignatureRequest({ document: pdf, signers: [{ email, name }] });
 on('esign.completed', (e) => storeSignedDocument(e.data.requestId));
 ```
 
-Conseils dev
-- Prévoir l'interface SignatureProvider pour pouvoir changer de prestataire.
+Dev tips
+- Provide a SignatureProvider interface so the provider can be changed.

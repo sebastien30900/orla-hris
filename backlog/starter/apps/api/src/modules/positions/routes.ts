@@ -1,5 +1,5 @@
 import { z } from 'zod';
-// z.guid() accepte tout identifiant 8-4-4-4-12 (uuid v4 et v7 compris ; z.uuid() refuse les identifiants de la seed).
+// z.guid() accepts any 8-4-4-4-12 identifier (uuid v4 and v7 included; z.uuid() rejects the seed identifiers).
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { withTx } from '../../db.js';
 import { emit } from '../../events/outbox.js';
@@ -7,8 +7,8 @@ import { applyEffectiveChange } from '../../lib/effective.js';
 import { Problem } from '../../lib/problem.js';
 import { requirePermission } from '../../auth.js';
 
-const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe('Date ISO 8601 (YYYY-MM-DD)');
-const I18n = z.record(z.string(), z.string()).describe('Libellé traduit, ex. {"en": "...", "fr": "..."}');
+const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe('ISO 8601 date (YYYY-MM-DD)');
+const I18n = z.record(z.string(), z.string()).describe('Translated label, e.g. {"en": "...", "fr": "..."}');
 
 const OrgChartNode = z.object({
   positionId: z.guid(),
@@ -35,19 +35,19 @@ const PositionCreate = z.object({
 
 const PositionChange = z.object({
   effectiveDate: IsoDate,
-  reason: z.string().describe('Raison de l\'événement, ex. REORG/MERGE_DEPARTMENTS'),
+  reason: z.string().describe('Event reason, e.g. REORG/MERGE_DEPARTMENTS'),
   changes: z.object({
     title: I18n.optional(),
     orgUnitId: z.guid().optional(),
     parentPositionId: z.guid().optional(),
     gradeId: z.guid().optional(),
     costCenterId: z.guid().optional(),
-  }).refine((c) => Object.keys(c).length > 0, 'au moins un changement'),
+  }).refine((c) => Object.keys(c).length > 0, 'at least one change'),
 });
 
 const DryRun = z.object({
   dryRun: z.coerce.boolean().default(false)
-    .describe('true : calcule l\'impact sans rien écrire. Utilisé par l\'assistant pour la carte de confirmation.'),
+    .describe('true: computes the impact without writing anything. Used by the assistant for the confirmation card.'),
 });
 
 export const positionRoutes: FastifyPluginAsyncZod = async (app) => {
@@ -55,7 +55,7 @@ export const positionRoutes: FastifyPluginAsyncZod = async (app) => {
     schema: {
       operationId: 'getOrgChart',
       tags: ['Positions'],
-      summary: 'Organigramme à une date : positions, titulaires, postes vacants et arrivées futures',
+      summary: 'Org chart as of a date: positions, incumbents, vacant seats and future arrivals',
       querystring: z.object({ asOf: IsoDate.optional() }),
       response: { 200: z.object({ asOf: IsoDate, nodes: z.array(OrgChartNode) }) },
     },
@@ -79,7 +79,7 @@ export const positionRoutes: FastifyPluginAsyncZod = async (app) => {
     schema: {
       operationId: 'getPositionHistory',
       tags: ['Positions'],
-      summary: 'Toutes les versions datées d\'une position',
+      summary: 'All effective-dated versions of a position',
       params: z.object({ id: z.guid() }),
     },
     config: { agent: { tier: 'fast', mutating: false } },
@@ -94,7 +94,7 @@ export const positionRoutes: FastifyPluginAsyncZod = async (app) => {
     schema: {
       operationId: 'createPosition',
       tags: ['Positions'],
-      summary: 'Créer une position (un siège). Au dessus du grade seuil, elle part en validation DRH puis CEO.',
+      summary: 'Create a position (one seat). Above the threshold grade, it goes to CHRO then CEO approval.',
       body: PositionCreate,
       querystring: DryRun,
       headers: z.object({ 'idempotency-key': z.string().optional() }),
@@ -111,7 +111,7 @@ export const positionRoutes: FastifyPluginAsyncZod = async (app) => {
       const preview = {
         status: needsCeo ? 'proposed' : 'active',
         approvals: needsCeo ? ['hr_director', 'ceo'] : ['hr_director'],
-        message: needsCeo ? 'Grade au dessus du seuil : validation DRH puis CEO.' : 'Validation DRH.',
+        message: needsCeo ? 'Grade above the threshold: CHRO then CEO approval.' : 'CHRO approval.',
       };
       if (req.query.dryRun) return { dryRun: true, preview };
 
@@ -133,7 +133,7 @@ export const positionRoutes: FastifyPluginAsyncZod = async (app) => {
     schema: {
       operationId: 'changePosition',
       tags: ['Positions'],
-      summary: 'Changement daté d\'une position (rattachement, département, grade). Sert aux réorganisations.',
+      summary: 'Effective-dated change to a position (reporting line, department, grade). Used for reorganizations.',
       params: z.object({ id: z.guid() }),
       body: PositionChange,
       querystring: DryRun,
@@ -150,7 +150,7 @@ export const positionRoutes: FastifyPluginAsyncZod = async (app) => {
     if (changes.costCenterId) patch.cost_center_id = changes.costCenterId;
 
     return withTx(req.ctx, async (db) => {
-      // Impact : qui change de manager ? (calculé avant écriture, montré dans la carte de confirmation)
+      // Impact: who changes manager? (computed before writing, shown on the confirmation card)
       const { rows: impacted } = await db.query(
         `select e.person_id from vela.assignment_version a join vela.employment e on e.id = a.employment_id
          where a.position_id = $1 and a.valid_from <= $2 and $2 < a.valid_to`, [req.params.id, effectiveDate]);
@@ -159,8 +159,8 @@ export const positionRoutes: FastifyPluginAsyncZod = async (app) => {
       const res = await applyEffectiveChange(db, 'position_version',
         { column: 'position_id', value: req.params.id }, effectiveDate, patch);
       if (res.futureVersions.length) {
-        throw new Problem(409, 'future-versions', 'Des changements futurs existent déjà sur cette position',
-          'Vela propose de les réappliquer ou de les annuler.', { futureVersions: res.futureVersions });
+        throw new Problem(409, 'future-versions', 'Future changes already exist on this position',
+          'Vela offers to reapply or cancel them.', { futureVersions: res.futureVersions });
       }
       await emit(db, 'position.changed', 'position', req.params.id, { reason, changes }, effectiveDate);
       return { ok: true, impactedPeople: impacted.map((r) => r.person_id) };

@@ -1,5 +1,5 @@
--- Tests des fonctionnalités activables : option désactivée par défaut, activation par le client,
--- restriction par rôle, déploiement progressif d'un interrupteur technique.
+-- Toggleable feature tests: option off by default, enablement by the tenant,
+-- per-role restriction, progressive rollout of a technical feature flag.
 reset role;
 insert into vela.feature(code, kind, module, title, description, default_enabled, rollout_percent) values
   ('reporting.benchmark', 'option', 'reporting', '{"en":"Peer benchmark"}', '{"en":"Compare KPIs"}', false, 0),
@@ -9,23 +9,23 @@ insert into vela.feature(code, kind, module, title, description, default_enabled
 select set_config('vela.tenant_id', seed.sid('tenant:orfeo')::text, false);
 set role vela_app;
 do $$ begin
-  assert not vela.feature_enabled('reporting.benchmark'), 'option désactivée par défaut';
-  assert vela.feature_enabled('home.new_layout'), 'release ouverte à 100 %';
-  assert not vela.feature_enabled('absences.ai_check'), 'release à 0 %';
-  assert not vela.feature_enabled('inconnue'), 'code inconnu = désactivé';
+  assert not vela.feature_enabled('reporting.benchmark'), 'option off by default';
+  assert vela.feature_enabled('home.new_layout'), 'release open to 100 %';
+  assert not vela.feature_enabled('absences.ai_check'), 'release at 0 %';
+  assert not vela.feature_enabled('unknown'), 'unknown code = disabled';
 end $$;
 
--- L'Admin HRIS active le benchmark pour le rôle HRBP seulement.
+-- The HRIS Admin enables the benchmark for the HRBP role only.
 insert into vela.tenant_feature(feature_code, enabled, role_ids) values ('reporting.benchmark', true, array[seed.sid('role:hrbp')]);
 do $$ begin
-  assert vela.feature_enabled('reporting.benchmark', array[seed.sid('role:hrbp')]), 'activée pour HRBP';
-  assert not vela.feature_enabled('reporting.benchmark', array[seed.sid('role:other')]), 'pas pour un autre rôle';
+  assert vela.feature_enabled('reporting.benchmark', array[seed.sid('role:hrbp')]), 'enabled for HRBP';
+  assert not vela.feature_enabled('reporting.benchmark', array[seed.sid('role:other')]), 'not for another role';
 end $$;
 
--- Un autre client ne voit pas le choix d'Orféo.
+-- Another tenant does not see Orféo's choice.
 select set_config('vela.tenant_id', gen_random_uuid()::text, false);
 do $$ begin
-  assert not vela.feature_enabled('reporting.benchmark', array[seed.sid('role:hrbp')]), 'choix isolé par client';
+  assert not vela.feature_enabled('reporting.benchmark', array[seed.sid('role:hrbp')]), 'choice isolated per tenant';
 end $$;
 reset role;
-select 'OK : fonctionnalités activables' as result;
+select 'OK: toggleable features' as result;

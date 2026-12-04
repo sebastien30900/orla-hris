@@ -16,18 +16,18 @@ export async function buildApp() {
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
 
-  // Contrat OpenAPI 3.1 généré depuis les schémas zod : une seule source de vérité
-  // pour la validation, la doc publique, les SDK clients et les outils de l'assistant.
+  // OpenAPI 3.1 contract generated from the zod schemas: a single source of truth
+  // for validation, the public docs, client SDKs and the assistant's tools.
   await app.register(swagger, {
     openapi: {
       openapi: '3.1.0',
       info: { title: 'Vela HRIS API', version: '1.0.0',
-              description: 'API publique de Vela. Toutes les lectures acceptent asOf (date d\'effet).' },
+              description: 'Vela public API. Every read accepts asOf (effective date).' },
       components: { securitySchemes: {
         oidc: { type: 'openIdConnect', openIdConnectUrl: 'https://auth.vela.example/.well-known/openid-configuration' },
         clientCredentials: { type: 'oauth2', flows: { clientCredentials: {
           tokenUrl: 'https://auth.vela.example/oauth/token',
-          scopes: { 'people:read': 'Lire les personnes', 'positions:write': 'Créer et modifier les positions' } } } },
+          scopes: { 'people:read': 'Read people', 'positions:write': 'Create and update positions' } } } },
       } },
     },
     transform: jsonSchemaTransform,
@@ -40,11 +40,11 @@ export async function buildApp() {
     if (err instanceof Problem) return reply.code(err.status).type('application/problem+json').send(err.toJSON());
     const e = err as { validation?: unknown; message?: string; code?: string };
     if (e.validation) return reply.code(400).type('application/problem+json')
-      .send({ type: 'https://docs.vela.example/errors/validation', title: 'Requête invalide', status: 400, detail: e.message });
+      .send({ type: 'https://docs.vela.example/errors/validation', title: 'Invalid request', status: 400, detail: e.message });
     if (e.code === '23P01') return reply.code(409).type('application/problem+json')
-      .send({ type: 'https://docs.vela.example/errors/overlap', title: 'Périodes qui se chevauchent', status: 409 });
+      .send({ type: 'https://docs.vela.example/errors/overlap', title: 'Overlapping periods', status: 409 });
     reply.log.error(err);
-    return reply.code(500).type('application/problem+json').send({ title: 'Erreur interne', status: 500 });
+    return reply.code(500).type('application/problem+json').send({ title: 'Internal error', status: 500 });
   });
 
   collectAgentOps(app);
@@ -55,7 +55,7 @@ export async function buildApp() {
     await api.register(peopleRoutes);
 
     api.post('/v1/assistant/messages', {
-      schema: { operationId: 'assistantMessage', tags: ['Assistant'], summary: 'Envoyer un message à Vela',
+      schema: { operationId: 'assistantMessage', tags: ['Assistant'], summary: 'Send a message to Vela',
                 body: z.object({ conversationId: z.guid(), text: z.string().min(1) }) },
     }, async (req) => {
       req.ctx.conversationId = req.body.conversationId;
@@ -64,18 +64,18 @@ export async function buildApp() {
 
     api.post('/v1/assistant/actions/:id/confirm', {
       schema: { operationId: 'confirmAssistantAction', tags: ['Assistant'],
-                summary: 'Confirmer une action proposée par Vela (carte de confirmation)',
+                summary: 'Confirm an action proposed by Vela (confirmation card)',
                 params: z.object({ id: z.guid() }) },
     }, async (req) => {
       const p = pending.get(req.params.id);
-      if (!p || p.ctx.personId !== req.ctx.personId) throw new Problem(404, 'not-found', 'Action introuvable ou expirée');
+      if (!p || p.ctx.personId !== req.ctx.personId) throw new Problem(404, 'not-found', 'Action not found or expired');
       pending.delete(p.id);
       return callOp(app, p.ctx, p.op, p.args, false);
     });
   });
 
   await app.ready();
-  app.log.info({ agentTools: [...agentOps.keys()] }, 'outils exposés à l\'assistant');
+  app.log.info({ agentTools: [...agentOps.keys()] }, 'tools exposed to the assistant');
   return app;
 }
 

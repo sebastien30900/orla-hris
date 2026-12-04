@@ -21,12 +21,12 @@ export const peopleRoutes: FastifyPluginAsyncZod = async (app) => {
     schema: {
       operationId: 'listPeople',
       tags: ['People'],
-      summary: 'Personnes visibles par l\'appelant à une date (périmètre appliqué), pagination par curseur',
+      summary: 'People visible to the caller as of a date (scope applied), cursor pagination',
       querystring: z.object({
         asOf: IsoDate.optional(),
-        q: z.string().optional().describe('Recherche sur le nom'),
+        q: z.string().optional().describe('Search on the name'),
         limit: z.coerce.number().int().min(1).max(200).default(50),
-        cursor: z.string().optional().describe('Valeur nextCursor de la page précédente'),
+        cursor: z.string().optional().describe('nextCursor value from the previous page'),
       }),
       response: { 200: z.object({ data: z.array(PersonSummary), nextCursor: z.string().nullable() }) },
     },
@@ -53,7 +53,7 @@ export const peopleRoutes: FastifyPluginAsyncZod = async (app) => {
     schema: {
       operationId: 'changeJob',
       tags: ['People'],
-      summary: 'Mobilité ou promotion datée : nouvelle position à une date d\'effet, avec raison',
+      summary: 'Effective-dated transfer or promotion: new position at an effective date, with a reason',
       params: z.object({ id: z.guid() }),
       querystring: z.object({ dryRun: z.coerce.boolean().default(false) }),
       body: z.object({
@@ -72,13 +72,13 @@ export const peopleRoutes: FastifyPluginAsyncZod = async (app) => {
         `select e.person_id from vela.employment e
          join vela.visible_people($2, 'people.job.write', $3) v on v.person_id = e.person_id
          where e.id = $1`, [req.params.id, req.ctx.personId, b.effectiveDate]);
-      if (!emp) throw new Problem(404, 'not-found', 'Contrat introuvable dans votre périmètre');
+      if (!emp) throw new Problem(404, 'not-found', 'Employment not found in your scope');
 
       const { rows: [occupied] } = await db.query(
         `select 1 from vela.assignment_version where position_id = $1 and valid_from <= $2 and $2 < valid_to`,
         [b.positionId, b.effectiveDate]);
-      if (occupied) throw new Problem(409, 'position-occupied', 'Cette position a déjà un titulaire à cette date',
-        'Une position correspond à un siège. Libérez-la ou créez une nouvelle position.');
+      if (occupied) throw new Problem(409, 'position-occupied', 'This position already has an incumbent on that date',
+        'A position is one seat. Free it up or create a new position.');
       if (req.query.dryRun) return { dryRun: true, personId: emp.person_id, ...b };
 
       const { rows: [ev] } = await db.query(

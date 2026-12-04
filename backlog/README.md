@@ -1,52 +1,54 @@
-# Backlog de développement de Vela
+# Vela development backlog
 
-Ce dossier est le point d'entrée pour l'équipe qui construira le vrai Vela, à partir de la maquette jouable. Il contient la vision technique, le modèle de données, le backlog priorisé et estimé, et un code d'amorçage déjà testé.
+This folder is the entry point for the team that will build the real Vela, starting from the playable mockup. It contains the technical vision, the data model, the prioritized and estimated backlog, and starter code that is already tested.
 
-## Par où commencer
+Three rules hold for every story. Every piece of data stored in Vela is readable through a documented API, checked in CI (VELA-0308). Security is built to pass a CIO review with evidence, not promises (E05). Code, prompts and data are never exposed, and the free plan under 5 employees cannot be abused (E31).
 
-| Fichier | Pour qui | Contenu |
+## Where to start
+
+| File | For | Contents |
 |---|---|---|
-| 01-architecture-et-stack.md | CTO, lead dev, DSI | Les choix techniques et leurs raisons (ADR) |
-| 02-modele-de-donnees.md | Toute l'équipe | Le référentiel RH : versions datées, positions, sécurité |
-| 03-api-et-integrations.md | Devs, intégrateurs | Conventions d'API, événements, webhooks, intégrations |
-| 04-ia-et-voix.md | Devs, produit | Assistant, routage des modèles, coûts IA, voix, RGPD |
-| 05-priorisation.md | Produit, équipe | Tout le backlog dans l'ordre, estimé, par lot (généré) |
-| 06-equipe-budget-hebergement.md | Fondateur, investisseurs | Scénarios d'équipe, calendrier, coût d'hébergement |
-| 08-voix-acteurs-et-architecture.md | Devs, produit | Comparatif des fournisseurs voix, architecture, coûts |
-| 07-livraison-continue.md | Toute l'équipe, DSI | Une seule version, fonctionnalités activables, environnements, déploiements sans coupure |
-| epics/ | Devs | 31 epics, 171 stories : critères, début de code, conseils |
-| starter/ | Devs | Migrations SQL, seed Orféo, API Fastify, tests |
-| issues/ | Produit | Export CSV et script d'import en issues GitHub |
+| 01-architecture-and-stack.md | CTO, lead dev, CIO | The technical choices and the reasons behind them (ADRs) |
+| 02-data-model.md | The whole team | The HR core data: effective-dated versions, positions, security |
+| 03-api-and-integrations.md | Devs, integrators | API conventions, events, webhooks, integrations |
+| 04-ai-and-voice.md | Devs, product | Assistant, model routing, AI costs, voice, GDPR |
+| 05-prioritization.md | Product, team | The whole backlog in order, estimated, by release (generated) |
+| 06-team-budget-hosting.md | Founder, investors | Team scenarios, timeline, hosting cost |
+| 07-continuous-delivery.md | The whole team, CIO | A single version, feature flags and customer options, environments, zero-downtime deployments |
+| 08-voice-vendors-and-architecture.md | Devs, product | Comparison of voice providers, architecture, costs |
+| epics/ | Devs | 32 epics, 184 stories, each with a classic estimate and an estimate with AI: criteria, starter code, tips |
+| starter/ | Devs | SQL migrations, Orféo seed, Fastify API, tests |
+| issues/ | Product | CSV export and script to import as GitHub issues |
 
-## Lire une story
+## Reading a story
 
-Chaque story suit le même format :
+Every story follows the same format:
 
 ```
-### VELA-0701 Créer et dupliquer une position
-Priorité : P0 · Lot : R1 · Estimation : 5 j · Dépend de : VELA-0603, VELA-0303
-En tant que ..., je veux ..., afin de ...
-Critères d'acceptation
-Début de code
-Conseils dev
+### VELA-0701 Create and duplicate a position
+Priority: P0 · Release: R1 · Estimate: 5 d · Depends on: VELA-0603, VELA-0303
+As a ..., I want ..., so that ...
+Acceptance criteria
+Starter code
+Dev tips
 ```
 
-- Identifiant : VELA-EESS, EE est le numéro d'epic.
-- Lot : R0 fondations, R1 socle RH et assistant, R2 absences et paie, R3 recrutement et onboarding, R4 performance et talents, R5 rémunération, R6 pilotage, R7 grands comptes. Chaque lot livre des modules entiers utilisables.
-- Priorité dans le lot : P0 indispensable, P1 attendu, P2 peut glisser, P3 plus tard.
-- Estimation : jours d'un développeur confirmé, tests et revue compris.
+- Identifier: VELA-EESS, where EE is the epic number.
+- Release: R0 Foundations, R1 Core HR and assistant, R2 Time off, payroll and first KPIs, R3 Recruiting and onboarding, R4 Performance and talent, R5 Compensation, R6 Analytics and proactivity, R7 Enterprise. Each release ships complete, usable modules.
+- Priority within the release: P0 essential, P1 expected, P2 can slip, P3 later.
+- Estimate: days of an experienced developer, tests and review included.
 
-## Faire évoluer le backlog
+## Evolving the backlog
 
-Les fichiers epics/*.md sont la seule source. Après toute modification :
+The epics/*.md files are the single source of truth. After any change:
 
 ```bash
-python3 tools/build_backlog.py   # régénère 05-priorisation.md et issues/, vérifie les dépendances
+python3 tools/build_backlog.py   # regenerates 05-prioritization.md and issues/, checks dependencies
 ```
 
-Le script refuse une dépendance inconnue ou circulaire et signale une story qui dépend d'un lot plus tardif.
+The script rejects an unknown or circular dependency and flags a story that depends on a later release.
 
-## Démarrer le code
+## Starting the code
 
 ```bash
 cd starter
@@ -54,22 +56,22 @@ docker compose up -d db
 PGHOST=localhost PGUSER=postgres PGPASSWORD=postgres ./db/run-tests.sh
 cd apps/api && npm ci
 DATABASE_URL=postgresql://postgres:postgres@localhost:5432/vela_test npm test
-DATABASE_URL=postgresql://postgres:postgres@localhost:5432/vela_test npm run dev   # puis http://localhost:3000/docs
+DATABASE_URL=postgresql://postgres:postgres@localhost:5432/vela_test npm run dev   # then http://localhost:3000/docs
 ```
 
-Le code d'amorçage prouve les points les plus risqués avant d'écrire le reste : organigramme à date avec arrivées futures et postes à recruter, manager déduit de la position, prorata sur deux salaires, benchmark entre clients à partir de 5 entreprises, périmètre d'un HRBP rattaché à une position, isolation des clients, réorganisation datée avec simulation, événements et webhooks signés, contrat OpenAPI, outils de l'assistant générés depuis l'API, passerelle IA à trois niveaux avec mesure des coûts.
+The starter code proves the riskiest points before the rest is written: org chart as of a date with future hires and jobs to fill, manager derived from the position, proration across two salaries, cross-tenant benchmark from 5 companies upward, scope of an HRBP attached to a position, tenant isolation, effective-dated reorganization with simulation, events and signed webhooks, OpenAPI contract, assistant tools generated from the API, three-tier AI gateway with cost tracking.
 
-## Partager avec les développeurs
+## Sharing with developers
 
-Le plus simple et le plus professionnel :
+The simplest and most professional way:
 
-1. Ce dossier vit dans le dépôt Git privé du produit. Inviter chaque développeur sur le dépôt (Settings, Collaborators) suffit pour qu'il ait tout : documents, code, historique.
-2. Les stories deviennent des issues GitHub avec labels (epic, lot, priorité, estimation) et un jalon par lot :
+1. This folder lives in the product's private Git repository. Inviting each developer to the repository (Settings, Collaborators) is enough for them to get everything: documents, code, history.
+2. Stories become GitHub issues with labels (epic, release, priority, estimate) and one milestone per release:
    ```bash
-   ./issues/import-github.sh sebastien30900/vela-hris            # simulation
-   ./issues/import-github.sh sebastien30900/vela-hris --apply    # création
+   ./issues/import-github.sh sebastien30900/vela-hris            # dry run
+   ./issues/import-github.sh sebastien30900/vela-hris --apply    # creation
    ```
-3. Un GitHub Project (gratuit) en vue tableau, colonnes À faire, En cours, En revue, Terminé, regroupé par jalon : dans l'onglet Projects du dépôt, New project, Board, puis ajouter les issues avec le filtre `is:issue label:lot:R0`.
-4. Pour un prestataire ou une agence sans accès GitHub, issues/issues.csv s'importe dans Jira, Linear ou un tableur.
+3. A GitHub Project (free) in board view, with To do, In progress, In review and Done columns, grouped by milestone: in the repository's Projects tab, New project, Board, then add the issues with the filter `is:issue label:release:R0`.
+4. For a contractor or an agency without GitHub access, issues/issues.csv can be imported into Jira, Linear or a spreadsheet.
 
-Quand le développement réel démarre, le code du starter part dans un dépôt dédié au produit (vela-platform par exemple), et ce backlog le suit.
+When real development starts, the starter code moves to a repository dedicated to the product (vela-platform for example), and this backlog follows it.

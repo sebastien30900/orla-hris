@@ -1,37 +1,37 @@
--- Vela, migration 0007 : fonctionnalités activables.
--- Une seule version de Vela en production pour tous les clients. Ce qui varie d'un client à l'autre,
--- ce n'est pas la version du code mais l'activation des fonctionnalités.
--- Deux natures, à ne pas confondre :
---   release : interrupteur technique temporaire, piloté par l'équipe Vela (déploiement progressif,
---             coupure d'urgence). Supprimé du code une fois la fonctionnalité ouverte à 100 %.
---   option  : choix fonctionnel permanent du client (ex. benchmark, relance des validations).
---             Désactivée par défaut, activée par l'Admin HRIS, éventuellement par rôle.
+-- Vela, migration 0007: toggleable features.
+-- A single version of Vela in production for all tenants. What varies from one tenant to another
+-- is not the code version but which features are enabled.
+-- Two kinds, not to be confused:
+--   release: temporary technical feature flag, driven by the Vela team (progressive rollout,
+--            kill switch). Removed from the code once the feature is open to 100 %.
+--   option:  permanent functional customer option (e.g. benchmark, approval reminders).
+--            Off by default, turned on by the HRIS Admin, optionally per role.
 
 create table vela.feature (
-  code            text primary key,            -- ex. reporting.benchmark
+  code            text primary key,            -- e.g. reporting.benchmark
   kind            text not null check (kind in ('release','option')),
   module          text not null,
   title           jsonb not null,
-  description     jsonb not null,              -- affiché dans le centre des nouveautés
+  description     jsonb not null,              -- shown in the release notes center
   default_enabled boolean not null default false,
-  rollout_percent int not null default 0 check (rollout_percent between 0 and 100),  -- release seulement
-  default_roles   text[],                      -- option par rôle : rôles activés par défaut à l'activation
+  rollout_percent int not null default 0 check (rollout_percent between 0 and 100),  -- release only
+  default_roles   text[],                      -- per-role option: roles enabled by default when turned on
   available_from  date not null default current_date,
-  remove_after    date                         -- release : date cible de suppression du drapeau
+  remove_after    date                         -- release: target date for removing the flag
 );
 grant select on vela.feature to vela_app;
 
--- Choix du client : activation et, pour les options par rôle, liste des rôles.
+-- Tenant choice: enablement and, for per-role options, the list of roles.
 create table vela.tenant_feature (
   tenant_id    uuid not null default vela.current_tenant(),
   feature_code text not null references vela.feature(code),
   enabled      boolean not null,
-  role_ids     uuid[],                         -- null = tous les rôles
+  role_ids     uuid[],                         -- null = all roles
   changed_at   timestamptz not null default now(),
   primary key (tenant_id, feature_code)
 );
 
--- Règle de décision, identique pour l'API, le front et l'assistant.
+-- Decision rule, the same for the API, the front end and the assistant.
 create or replace function vela.feature_enabled(p_code text, p_role_ids uuid[] default null)
 returns boolean language sql stable as $$
   select case

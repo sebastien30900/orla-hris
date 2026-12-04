@@ -1,3 +1,4 @@
+import { LANG } from './i18n';
 export const addDays = (iso: string, n: number) => {
   const d = new Date(iso + 'T12:00:00Z');
   d.setUTCDate(d.getUTCDate() + n);
@@ -14,6 +15,11 @@ const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 's
 export const fmtDate = (iso: string, opts: { day?: boolean; short?: boolean; year?: boolean } = {}) => {
   if (!iso) return '';
   const d = new Date(iso + 'T12:00:00Z');
+  if (LANG === 'en') {
+    const m = d.toLocaleString('en-GB', { month: opts.short ? 'short' : 'long', timeZone: 'UTC' });
+    const s = `${d.getUTCDate()} ${m}${opts.year === false ? '' : ' ' + d.getUTCFullYear()}`;
+    return opts.day ? `${d.toLocaleString('en-GB', { weekday: 'long', timeZone: 'UTC' })} ${s}` : s;
+  }
   const m = opts.short ? MOIS_C[d.getUTCMonth()] : MOIS[d.getUTCMonth()];
   const s = `${d.getUTCDate()} ${m}${opts.year === false ? '' : ' ' + d.getUTCFullYear()}`;
   return opts.day ? `${JOURS[d.getUTCDay()]} ${s}` : s;
@@ -33,7 +39,22 @@ export const prevBusinessDay = (iso: string) => {
   return d;
 };
 
-export const euros = (n: number) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(n) + ' €';
+// Devise d'affichage choisie dans les réglages. Les montants sont stockés en euros, convertis au taux du jour (fictif).
+export type Cur = 'EUR' | 'GBP';
+let savedCur: string | null = null;
+try { savedCur = localStorage.getItem('vela-cur'); } catch { /* stockage indisponible */ }
+export let CUR: Cur = savedCur === 'GBP' ? 'GBP' : 'EUR';
+export const EUR_GBP = 0.85;
+const curSubs = new Set<(c: Cur) => void>();
+export function onCur(f: (c: Cur) => void) { curSubs.add(f); return () => { curSubs.delete(f); }; }
+export function setCur(c: Cur) { CUR = c; try { localStorage.setItem('vela-cur', c); } catch { /* ignore */ } curSubs.forEach(f => f(c)); }
+export const money = (n: number, from: Cur = 'EUR') => {
+  const v = from === CUR ? n : from === 'EUR' ? n * EUR_GBP : n / EUR_GBP;
+  const sym = CUR === 'GBP' ? '£' : '€';
+  const num = new Intl.NumberFormat(LANG === 'en' ? 'en-GB' : 'fr-FR', { maximumFractionDigits: 0 }).format(Math.round(v));
+  return LANG === 'en' || CUR === 'GBP' ? sym + num : num + ' ' + sym;
+};
+export const euros = (n: number) => money(n, 'EUR');
 
 export const uid = (p = 'id') => p + '-' + Math.random().toString(36).slice(2, 8);
 

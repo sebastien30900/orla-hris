@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useStore, JOURNEH_PROFILE } from '../store';
-import { Modal, Field, Empty, Logo } from '../ui';
+import { Modal, Field, Empty, Logo, Avatar } from '../ui';
 import { fmtDate, diffDays } from '../util';
 
 export function Portal() {
@@ -10,8 +10,8 @@ export function Portal() {
   if (!o) {
     return (
       <>
-        <div className="page-h"><div><div className="eyebrow">Espace candidate</div><h1>Bonjour Journeh</h1></div></div>
-        <Empty>Ta candidature au poste de chef de produit est en cours. Les messages d’Orféo arrivent dans « Mes messages ».<br /><br /><button className="btn" onClick={() => act.go('mails')}>Voir mes messages</button></Empty>
+        <div className="page-h"><div><div className="eyebrow">Espace candidate</div><h1>Bonjour Leïla</h1></div></div>
+        <Empty>Ta candidature au poste de product project manager est en cours. Les messages d’Orféo arrivent aussi sous la cloche, en haut à droite.<br /><br /><button className="btn" onClick={() => act.go('mails')}>Voir mes messages</button></Empty>
       </>
     );
   }
@@ -24,13 +24,13 @@ export function Portal() {
     { key: 'pres', label: 'Présentation de l’entreprise', sub: 'Notre histoire, nos clients, l’organisation', done: !!o.presentationSeen, avail: started, open: 'pres' },
     { key: 'el1', label: 'E-learning : bienvenue chez Orféo', sub: `${o.elearning.onboarding} % · 15 min · quiz final`, done: o.elearning.onboarding >= 100, avail: started, open: 'el-onboarding' },
     { key: 'el2', label: 'E-learning : bonnes pratiques de sécurité', sub: `${o.elearning.securite} % · 10 min · obligatoire`, done: o.elearning.securite >= 100, avail: started, open: 'el-securite' },
-    { key: 'survey', label: 'Questionnaire : mon premier mois', sub: '5 questions, 2 minutes', done: !!o.survey, avail: !!o.sent.survey, open: 'survey' },
+    { key: 'survey', label: 'Questionnaire : mes 3 premiers mois', sub: '5 questions, 2 minutes', done: !!o.survey, avail: !!o.sent.survey, open: 'survey' },
   ];
   const visible = tasks.filter(t => t.avail);
   return (
     <>
       <div className="page-h">
-        <div><div className="eyebrow">{started ? 'Mon espace' : 'Mon arrivée chez Orféo'}</div><h1>Bonjour Journeh</h1>
+        <div><div className="eyebrow">{started ? 'Mon espace' : 'Mon arrivée chez Orféo'}</div><h1>Bonjour Leïla</h1>
           <p className="muted">{started ? (d === 0 ? 'Bienvenue pour ton premier jour !' : 'Content de te compter parmi nous.') : `Tu arrives le ${fmtDate(o.startDate, { day: true })}, dans ${d} jours. Voici ce qui t’attend.`}</p></div>
       </div>
       <div className="grid-side">
@@ -54,9 +54,9 @@ export function Portal() {
         <div className="stack">
           <div className="card col">
             <h3>Mon manager</h3>
-            <div className="row"><span className="avatar" style={{ background: 'hsl(190 45% 42%)' }}>MD</span><div><b>Marc Dubois</b><div className="faint">Head of Product</div></div></div>
+            <div className="row"><Avatar name="Marc Dubois" hue={190} /><div><b>Marc Dubois</b><div className="faint">Head of Product</div></div></div>
             <h4 style={{ marginTop: 8 }}>Mon buddy</h4>
-            <div className="row"><span className="avatar" style={{ background: 'hsl(140 45% 42%)' }}>LF</span><div><b>Léa Fontaine</b><div className="faint">Cheffe de produit senior</div></div></div>
+            <div className="row"><Avatar name="Léa Fontaine" hue={140} /><div><b>Léa Fontaine</b><div className="faint">Cheffe de produit senior</div></div></div>
           </div>
           <div className="card col"><h3>Une question ?</h3><p className="faint">Demande à Vela : « Combien de jours de congés j’aurai en 2027 ? » ou « Où se garer à Lyon ? »</p></div>
         </div>
@@ -81,19 +81,19 @@ function SignModal({ onClose, onSigned }: { onClose: () => void; onSigned: () =>
     <Modal wide title="Promesse d’embauche" sub="Signature électronique avancée, conforme eIDAS" onClose={onClose}
       footer={<><button className="btn ghost" onClick={onClose}>Plus tard</button><button className="btn primary" disabled={!ok || name.trim().length < 3} onClick={() => { act.sign(); onSigned(); }}><Logo name="yousign" />Signer</button></>}>
       <div className="card flat" style={{ background: 'var(--surface-2)', lineHeight: 1.7 }}>
-        <b>Orféo SAS</b>, 12 quai Rambaud, 69002 Lyon, propose à <b>Madame Journeh Karimi</b> un contrat à durée indéterminée au poste de <b>cheffe de produit</b>, statut cadre, grade G9, à compter du <b>{fmtDate(o.startDate)}</b>.<br />
+        <b>Orféo SAS</b>, 12 quai Rambaud, 69002 Lyon, propose à <b>Madame Leïla Karimi</b> un contrat à durée indéterminée au poste de <b>product project manager</b>, statut cadre, grade G9, à compter du <b>{fmtDate(o.startDate)}</b>.<br />
         Rémunération annuelle brute : <b>{o.hr?.salary ? Number(o.hr.salary).toLocaleString('fr-FR') : '60 000'} €</b>, assortie d’un bonus cible de {o.hr?.bonus || 10} %. Forfait annuel de 218 jours. Période d’essai de 4 mois renouvelable une fois.<br />
         Lieu de travail : Lyon, avec 2 jours de télétravail par semaine.
       </div>
       <label className="check"><input type="checkbox" checked={ok} onChange={e => setOk(e.target.checked)} /><span>J’ai lu et j’accepte les termes de cette promesse d’embauche.</span></label>
-      <Field label="Tape ton nom complet pour signer"><input className="input" value={name} onChange={e => setName(e.target.value)} placeholder="Journeh Karimi" /></Field>
+      <Field label="Tape ton nom complet pour signer"><input className="input" value={name} onChange={e => setName(e.target.value)} placeholder="Leïla Karimi" /></Field>
       {name && <div className="sig">{name}</div>}
     </Modal>
   );
 }
 
 function VideoModal({ onClose }: { onClose: () => void }) {
-  const slides = ['Orféo, 2014 : trois ingénieurs lyonnais et un entrepôt en carton', '600 logisticiens nous font confiance dans 9 pays', '340 personnes à Lyon, Paris, Nantes et Londres', 'Notre mission : zéro kilomètre inutile', 'Bienvenue Journeh !'];
+  const slides = ['Orféo, 2014 : trois ingénieurs lyonnais et un entrepôt en carton', '600 logisticiens nous font confiance dans 9 pays', '340 personnes à Lyon, Paris, Nantes et Londres', 'Notre mission : zéro kilomètre inutile', 'Bienvenue Leïla !'];
   const [i, setI] = useState(0);
   return (
     <Modal wide title="Bienvenue chez Orféo" sub="Vidéo de présentation, 2 min" onClose={onClose} footer={<button className="btn primary" onClick={onClose}>J’ai regardé la vidéo</button>}>
@@ -108,7 +108,7 @@ function VideoModal({ onClose }: { onClose: () => void }) {
 
 function InfoModal({ onClose }: { onClose: () => void }) {
   const { s, act } = useStore();
-  const [v, setV] = useState<Record<string, string>>({ firstName: 'Journeh', lastName: 'Karimi', email: JOURNEH_PROFILE.email, phone: JOURNEH_PROFILE.phone });
+  const [v, setV] = useState<Record<string, string>>({ firstName: 'Leïla', lastName: 'Karimi', email: JOURNEH_PROFILE.email, phone: JOURNEH_PROFILE.phone });
   const [deps, setDeps] = useState<{ name: string; relation: string; birth: string }[]>([]);
   const demo = () => { setV({ ...v, birthName: 'Karimi', birth: '1993-04-17', nationality: 'Française', passport: '19AK48213', passportEnd: '2029-06-30', ssn: '2 93 04 69 123 456 78', address: '24 rue Sainte-Hélène, 69002 Lyon', iban: 'FR76 3000 4000 0312 3456 7890 143', emergency: 'Reza Karimi, frère, 06 45 12 77 90' }); setDeps([{ name: 'Leyla Karimi', relation: 'enfant', birth: '2021-09-03' }]); };
   const f = (k: string, label: string, type = 'text') => <Field label={label}><input className={'input' + (v[k] ? ' filled' : '')} type={type} value={v[k] ?? ''} onChange={e => setV({ ...v, [k]: e.target.value })} /></Field>;
@@ -169,7 +169,7 @@ function SurveyModal({ onClose }: { onClose: () => void }) {
   const qs = s.config.surveyQuestions;
   const [a, setA] = useState<Record<number, string>>({});
   return (
-    <Modal title="Mon premier mois chez Orféo" sub="Tes réponses aident à améliorer l’accueil des prochains arrivants." onClose={onClose}
+    <Modal title="Mes trois premiers mois chez Orféo" sub="Tes réponses aident à améliorer l’accueil des prochains arrivants." onClose={onClose}
       footer={<><button className="btn ghost" onClick={onClose}>Plus tard</button><button className="btn primary" onClick={() => { act.updateOnb({ survey: a }); act.toast('Merci pour tes réponses !'); onClose(); }}>Envoyer</button></>}>
       {qs.map((q, i) => (
         <Field key={i} label={`${i + 1}. ${q.q}`}>

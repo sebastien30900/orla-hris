@@ -1,13 +1,17 @@
+import { createPortal } from 'react-dom';
 import React from 'react';
 import { Position } from './data';
 import { Mail } from './store';
 import { fmtDate } from './util';
+import { Face } from './faces';
+import { ALL } from './team';
 
-export const Avatar = ({ name, hue, size }: { name: string; hue: number; size?: 'sm' | 'lg' }) => (
-  <span className={'avatar ' + (size || '')} style={{ background: `hsl(${hue} 45% 42%)` }} aria-hidden="true">
-    {name.split(' ').map(s => s[0]).join('').slice(0, 2).toUpperCase()}
-  </span>
-);
+// Partout dans l'outil, la photo d'un salarié mène à son profil (clic intercepté dans App, voir ProfileLinks).
+const PID = new Map(ALL.map(p => [p.name, p.id]));
+export const Avatar = ({ name, hue, size, pid }: { name: string; hue: number; size?: 'sm' | 'md' | 'lg' | 'xl'; pid?: string | null }) => {
+  const id = pid === null ? undefined : pid ?? PID.get(name);
+  return <span className={'avatar photo ' + (size || '') + (id ? ' av-link' : '')} data-pid={id} title={id ? `Voir le profil de ${name}` : undefined} aria-hidden="true"><Face name={name} hue={hue} /></span>;
+};
 
 export const Stars = ({ n }: { n: number }) => (
   <span className="stars" aria-label={`${n} étoiles sur 5`}>
@@ -15,7 +19,11 @@ export const Stars = ({ n }: { n: number }) => (
   </span>
 );
 
-export const Modal = ({ title, sub, onClose, children, footer, wide }: { title: React.ReactNode; sub?: React.ReactNode; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; wide?: boolean }) => (
+// Rendu dans #root : une fenêtre ouverte depuis la barre du haut (sticky, floue) y serait sinon confinée.
+export const Modal = (props: { title: React.ReactNode; sub?: React.ReactNode; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; wide?: boolean }) => createPortal(<ModalBox {...props} />, document.getElementById('root') ?? document.body);
+const ModalBox = ({ title, sub, onClose, children, footer, wide }: { title: React.ReactNode; sub?: React.ReactNode; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; wide?: boolean }) => {
+  React.useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
+  return (
   <div className="overlay" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
     <div className={'modal' + (wide ? ' wide' : '')} role="dialog" aria-modal="true">
       <div className="modal-h">
@@ -26,7 +34,8 @@ export const Modal = ({ title, sub, onClose, children, footer, wide }: { title: 
       {footer && <div className="modal-f">{footer}</div>}
     </div>
   </div>
-);
+  );
+};
 
 export const Drawer = ({ title, sub, onClose, children, footer }: { title: React.ReactNode; sub?: React.ReactNode; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode }) => (
   <>
@@ -39,16 +48,27 @@ export const Drawer = ({ title, sub, onClose, children, footer }: { title: React
   </>
 );
 
-export const MailView = ({ m, onCta }: { m: Mail; onCta?: () => void }) => (
-  <div className="mail">
-    <div className="mail-h">
-      <div className="row" style={{ justifyContent: 'space-between' }}><b>{m.subject}</b><span className="pill">{m.kind}</span></div>
-      <span className="faint">À : {m.toLabel} &lt;{m.to}&gt; · {fmtDate(m.date, { day: true })}</span>
+const CV_RE = /(https:\/\/vela\.orfeo\.io\/cv\/[\w-]+)/g;
+/** Mail affiché dans Vela : les liens de CV ouvrent la fiche du candidat, et on peut répondre quand c'est prévu. */
+export const MailView = ({ m, onCta, onReply, replyDraft }: { m: Mail; onCta?: () => void; onReply?: (text: string) => void; replyDraft?: string }) => {
+  const [rep, setRep] = React.useState<string | null>(null);
+  return (
+    <div className="mail">
+      <div className="mail-h">
+        <div className="row" style={{ justifyContent: 'space-between' }}><b>{m.subject}</b><span className="pill">{m.kind}</span></div>
+        <span className="faint">À : {m.toLabel} &lt;{m.to}&gt; · {fmtDate(m.date, { day: true })}</span>
+      </div>
+      <div className="mail-b">{m.body.split(CV_RE).map((x, i) => i % 2 ? <a key={i} href={x} className="link" onClick={e => { e.preventDefault(); window.dispatchEvent(new CustomEvent('vela-cv', { detail: x.split('/').pop() })); }}>{x}</a> : <React.Fragment key={i}>{x}</React.Fragment>)}</div>
+      {m.cta && <div className="mail-cta"><button className="btn primary sm" onClick={onCta} disabled={!onCta}>{m.cta}</button></div>}
+      {onReply && (rep === null
+        ? <div className="mail-cta"><button className="btn sm" onClick={() => setRep(replyDraft ?? '')}>↩ Répondre</button></div>
+        : <div className="mail-reply col" style={{ gap: 6 }}>
+            <textarea className="input" rows={4} value={rep} onChange={e => setRep(e.target.value)} aria-label="Ta réponse" />
+            <div className="row" style={{ gap: 6 }}><button className="btn primary sm" disabled={!rep.trim()} onClick={() => { onReply(rep.trim()); setRep(null); }}>Envoyer la réponse</button><button className="btn ghost sm" onClick={() => setRep(null)}>Annuler</button></div>
+          </div>)}
     </div>
-    <div className="mail-b">{m.body}</div>
-    {m.cta && <div className="mail-cta"><button className="btn primary sm" onClick={onCta} disabled={!onCta}>{m.cta}</button></div>}
-  </div>
-);
+  );
+};
 
 export const POS_STATUS: Record<Position['status'], [string, string]> = {
   brouillon: ['Brouillon', ''],

@@ -1,3 +1,5 @@
+import { GoalContribution } from './Objectives';
+import { ACTIVE as ALL_ACTIVE } from '../team';
 import React, { useMemo, useState } from 'react';
 import { useStore } from '../store';
 import { cap } from '../claude';
@@ -18,14 +20,14 @@ export const MARC_MGR = 1;
 export function useScope() {
   const { s } = useStore();
   const locked = s.role === 'manager';
-  const canPay = s.role === 'rh' || s.role === 'drh' || s.role === 'ceo';
+  const canPay = s.role === 'rh' || s.role === 'drh' || s.role === 'ceo' || s.role === 'hrbp';
   return { locked, canPay };
 }
 
 export function Reporting() {
   const { s, act } = useStore();
   const { locked, canPay } = useScope();
-  const [f, setF] = useState<Filters>(() => (locked ? { ...DEFAULT_FILTERS, mgr: MARC_MGR } : DEFAULT_FILTERS));
+  const [f, setF] = useState<Filters>(() => (locked ? { ...DEFAULT_FILTERS, mgr: MARC_MGR } : s.role === 'hrbp' ? { ...DEFAULT_FILTERS, d: [0, 1] } : DEFAULT_FILTERS));
   const [e, setE] = useState(A);
   const [panel, setPanel] = useState(false);
   const [edits, setEdits] = useState<Record<string, string>>({});
@@ -65,7 +67,7 @@ export function Reporting() {
       <div className="page-h">
         <div>
           <div className="eyebrow">Pilotage</div>
-          <h1>People dashboard</h1>
+          <h1>Reporting</h1>
           <p className="muted">Données au {mLabel(e, true) === mLabel(A, true) ? '30 novembre 2026' : 'dernier jour de ' + mLabel(e, true)}, cumul depuis janvier. Comparaisons avec l’an dernier{isScoped(ff) ? ' et avec l’ensemble d’Orféo' : ''}.</p>
         </div>
         <div className="row">
@@ -77,6 +79,7 @@ export function Reporting() {
         </div>
       </div>
 
+      {s.role === 'ceo' && <GoalContribution people={ALL_ACTIVE} title="Où en sont les priorités de l’année" />}
       <div className="scope-bar">
         <span className="pill accent">{calc.scopeLabel}</span>
         {locked && <span className="faint">Périmètre limité à ta ligne hiérarchique (N-1 à N-n).</span>}
@@ -326,7 +329,7 @@ export function askData(q: string, role: string): string | null {
   if (/absen|maladie|arrêt/.test(t)) return `${where} : taux d’absentéisme maladie et accident de ${pct(k.absRate)} depuis janvier, contre ${pct(ly.absRate)} l’an dernier, soit ${num(k.absDays)} jours par personne.`;
   if (/femme|égalité|parité|genre|écart/.test(t)) {
     const p = pay(rows, A);
-    const canPay = role === 'rh' || role === 'drh' || role === 'ceo';
+    const canPay = role === 'rh' || role === 'drh' || role === 'ceo' || role === 'hrbp';
     return `${where} : ${pct(k.women)} de femmes, ${pct(k.w10)} dans les grades G10 et plus.${canPay && p ? ` Écart de salaire à grade égal : ${pct(p.gap)}.` : canPay ? '' : ' Les données de rémunération sont réservées aux rôles autorisés.'}`;
   }
   if (/forma/.test(t)) return `${where} : ${pct(k.trained, 0)} des salariés ont suivi une formation présentielle depuis janvier (${pct(ly.trained, 0)} l’an dernier), ${num(k.hours)} heures par personne.`;

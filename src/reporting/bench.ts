@@ -11,7 +11,7 @@ const PREMIUM: Record<string, number> = {
   'Marketing': 0.99, 'Customer Success': 0.95, 'Finance': 1.03, 'Ressources humaines': 1.04, 'Opérations': 0.98,
 };
 const CITY_F = [1, 1.09, 0.95, 1.18]; // Lyon, Paris, Nantes, Londres (converti en €)
-const TITLES: Record<string, string[]> = {
+export const TITLES: Record<string, string[]> = {
   'Product Management': ['Product Manager', 'Chef de produit', 'Product Owner', 'Senior Product Manager', 'Lead Product Manager'],
   'Design': ['Product Designer', 'UX Designer', 'Lead Designer'],
   'Ingénierie logicielle': ['Développeur back-end', 'Développeuse full stack', 'Ingénieur logiciel', 'Tech Lead', 'Staff Engineer'],
@@ -104,5 +104,8 @@ export function cells(country: 0 | 1, extra: Point[] = []): Cell[] {
   return out;
 }
 
-export const pointLabel = (p: Point) => `${p.src === 'offre' ? p.title : TITLES[JOB_FAMILIES[p.jf]][Math.min(TITLES[JOB_FAMILIES[p.jf]].length - 1, p.gr - 7)]}, ${SITES[p.s]}`;
+/** Intitulé du job d'un point : celui de l'offre, sinon l'intitulé type du grade dans la job family. */
+export const jobOf = (p: Point) => p.src === 'offre' && p.title ? p.title : TITLES[JOB_FAMILIES[p.jf]][Math.min(TITLES[JOB_FAMILIES[p.jf]].length - 1, p.gr - 7)];
+export const pointLabel = (p: Point) => `${jobOf(p)}, ${SITES[p.s]}`;
+export { quant };
 export const monthOf = (p: Point) => (p.m > A ? 'aujourd’hui' : mLabel(p.m));

@@ -1,3 +1,6 @@
+import { OrgChart, OrgLegend, orgPeople, orgSlides, ancestors } from '../OrgChart';
+import { ExportMenu } from '../ExportMenu';
+import { orgPptx, saveFile, PPTX_MIME } from '../office';
 import React, { useMemo, useState } from 'react';
 import { useStore, gradeOf, needsCeo } from '../store';
 import { PEOPLE, personById, DEPARTMENTS, COST_CENTERS, JOB_FAMILIES, GRADES, CONTRACTS, COMPANY, JOB_DESC_CDP, Position } from '../data';
@@ -6,7 +9,7 @@ import { euros, fmtDate } from '../util';
 
 export type PosDraft = Partial<Position> & { title: string; count: number };
 
-export const emptyDraft = (): PosDraft => ({ title: '', count: 1, jobFamily: 'Product Management', grade: 'G9', dept: 'Produit', costCenter: 'CC-410', location: 'Lyon', contract: 'CDI', managerId: 'marc', hrbpId: 'ines', compManagerId: 'marc', jobDesc: '' });
+export const emptyDraft = (): PosDraft => ({ title: '', count: 1, jobFamily: 'Product Management', grade: 'G9', dept: 'Produit', costCenter: 'CC-410', location: 'Lyon', contract: 'CDI', managerId: 'marc', hrbpId: 'ines', recruiterId: 'lucie', compManagerId: 'marc', jobDesc: '' });
 
 export function PositionForm({ d, setD, filledKeys = [] }: { d: PosDraft; setD: (d: PosDraft) => void; filledKeys?: string[] }) {
   const f = (k: string) => 'input' + (filledKeys.includes(k) ? ' filled' : '');
@@ -26,6 +29,7 @@ export function PositionForm({ d, setD, filledKeys = [] }: { d: PosDraft; setD: 
         <Field label="Type de contrat"><select id="pf-ct" className={f('contract')} value={d.contract} onChange={e => up({ contract: e.target.value })}>{CONTRACTS.map(x => <option key={x}>{x}</option>)}</select></Field>
         <Field label="Manager (position de rattachement)"><select id="pf-mgr" className={f('managerId')} value={d.managerId} onChange={e => up({ managerId: e.target.value, compManagerId: e.target.value })}>{PEOPLE.map(x => <option key={x.id} value={x.id}>{x.name}, {x.title}</option>)}</select></Field>
         <Field label="HRBP rattaché"><select id="pf-hrbp" className={f('hrbpId')} value={d.hrbpId} onChange={e => up({ hrbpId: e.target.value })}>{PEOPLE.filter(x => /HRBP/.test(x.title)).map(x => <option key={x.id} value={x.id}>{x.name}, {x.title}</option>)}</select></Field>
+        <Field label="Recruteur affecté *" hint="Obligatoire : la position apparaîtra dans son espace dès qu’elle est validée."><select id="pf-rec" className={f('recruiterId')} value={d.recruiterId} onChange={e => up({ recruiterId: e.target.value })}>{PEOPLE.filter(x => /recrut/i.test(x.title)).map(x => <option key={x.id} value={x.id}>{x.name}, {x.title}</option>)}</select></Field>
         <Field label="Compensation manager" hint="Par défaut, la personne qui occupe la position de manager. Recueille les propositions lors des revues de rémunération."><select id="pf-comp" className={f('compManagerId')} value={d.compManagerId} onChange={e => up({ compManagerId: e.target.value })}>{PEOPLE.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
       </div>
       <Field label="Fiche de poste" hint="Elle servira à générer l'annonce et à évaluer la correspondance des CV.">
@@ -36,44 +40,12 @@ export function PositionForm({ d, setD, filledKeys = [] }: { d: PosDraft; setD: 
   );
 }
 
-function OrgChart({ highlight }: { highlight?: string }) {
-  const { s, act } = useStore();
-  const [open, setOpen] = useState<string[]>(['thomas', 'marc']);
-  const vacantsUnder = (mid: string) => s.positions.filter(p => p.managerId === mid && !p.holderId && p.status !== 'refusee');
-  const Box = ({ id }: { id: string }) => {
-    const pp = personById(id)!;
-    const children = PEOPLE.filter(x => x.managerId === id);
-    const vac = vacantsUnder(id);
-    const newHires = s.positions.filter(p => p.managerId === id && p.holderId === 'emp-journeh');
-    const n = children.length + vac.length + newHires.length;
-    const isOpen = open.includes(id);
-    return (
-      <div className="org-tree">
-        <div className="orgbox row" style={{ gap: 8, width: 'fit-content', maxWidth: '100%' }}>
-          <Avatar name={pp.name} hue={pp.hue} size="sm" /><div><b>{pp.name}</b><div className="faint">{pp.title}</div></div>
-          {vac.length > 0 && <span className="pill warn">{vac.length} à recruter</span>}
-          {n > 0 && <button className="btn ghost sm" onClick={() => setOpen(isOpen ? open.filter(x => x !== id) : [...open, id])} aria-expanded={isOpen}>{isOpen ? '−' : '+'} {n}</button>}
-        </div>
-        {isOpen && n > 0 && (
-          <div className="org-children">
-            {children.map(c => <Box key={c.id} id={c.id} />)}
-            {newHires.map(p => <div key={p.id} className="orgbox row" style={{ gap: 8, borderColor: 'var(--good)', width: 'fit-content' }}><Avatar name="Journeh Karimi" hue={12} size="sm" /><div><b>Journeh Karimi</b><div className="faint">{p.title} · {s.onboarding && s.today < s.onboarding.startDate ? 'arrivée le ' + fmtDate(s.onboarding.startDate, { short: true }) : 'nouvelle arrivante'}</div></div></div>)}
-            {vac.map(p => (
-              <button key={p.id} className={'orgbox' + (highlight === p.id ? ' scope' : '')} style={{ borderStyle: 'dashed', borderColor: 'var(--signal)', textAlign: 'left', cursor: 'pointer', width: 'fit-content', maxWidth: '100%' }} onClick={() => act.go('positions', p.id)}>
-                <span className="row" style={{ gap: 8 }}><span className="pill warn">À recruter</span><b>{p.title}</b></span><div className="faint" style={{ marginTop: 4 }}>{p.code} · {p.grade} · <PosStatus s={p.status} /></div>
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-    );
-  };
-  return <div className="card scroll-x"><Box id="thomas" /></div>;
-}
 
 export function Positions() {
   const { s, act } = useStore();
-  const [tab, setTab] = useState<'liste' | 'orga'>('liste');
+  const [all, setAll] = useState(false);
+  const [filled, setFilled] = useState(false);
+  const [q, setQ] = useState('');
   const [creating, setCreating] = useState(false);
   const [draft, setDraft] = useState<PosDraft>(emptyDraft());
   const sel = s.positions.find(p => p.id === s.pageArg);
@@ -85,12 +57,18 @@ export function Positions() {
     return Object.values(g);
   }, [s.positions]);
 
+  const ppl = orgPeople(s).filter(p => !(p.exitDate && p.exitDate < s.today));
+  const nq = q.trim().toLowerCase();
+  const hits = nq.length >= 2 ? ppl.filter(p => (p.name + ' ' + p.title + ' ' + p.dept).toLowerCase().includes(nq)).slice(0, 6) : [];
+  const shownPos = s.positions.slice().reverse().filter(p => filled || (!p.holderId && p.status !== 'pourvue' && p.status !== 'refusee'));
+  const directory = () => [{ name: 'Annuaire', rows: [['Nom', 'Poste', 'Département', 'Site', 'Manager', 'Date d’entrée', 'Date de sortie'], ...ppl.map(p => [p.name, p.title, p.dept, p.location, ppl.find(m => m.id === p.managerId)?.name, p.hireDate, p.exitDate])] }];
+  const ppt = async () => { const slides = orgSlides(s, ppl); if (await saveFile('orfeo_organigramme.pptx', orgPptx('Organigramme Orféo', `${ppl.length} personnes · au ${fmtDate(s.today)}`, slides), PPTX_MIME)) act.toast(`Organigramme exporté : ${slides.length + 1} diapositives`); };
   const submit = () => { act.createPositions(draft, draft.count, true); setCreating(false); setDraft(emptyDraft()); };
 
   return (
     <>
       <div className="page-h">
-        <div><div className="eyebrow">Core HR</div><h1>Positions et organigramme</h1><p className="muted">Une position porte le grade, l’organisation, la fiche de poste et les acteurs RH, même quand elle est vacante.</p></div>
+        <div><div className="eyebrow">Core HR</div><h1>Organigramme</h1><p className="muted">Toute l’organisation d’Orféo, postes à recruter et arrivées à venir compris. Touche une personne pour ouvrir sa fiche.</p></div>
         {canEdit && <div className="row"><button className="btn primary" onClick={() => setCreating(true)}>Créer une position</button></div>}
       </div>
 
@@ -102,18 +80,32 @@ export function Positions() {
         </div>
       ))}
 
-      <div className="tabs">
-        <button className={'tab' + (tab === 'liste' ? ' active' : '')} onClick={() => setTab('liste')}>Liste des positions<span className="pill">{s.positions.length}</span></button>
-        <button className={'tab' + (tab === 'orga' ? ' active' : '')} onClick={() => setTab('orga')}>Organigramme</button>
-      </div>
+      <section className="card">
+        <div className="card-h" style={{ flexWrap: 'wrap', gap: 8 }}>
+          <div className="org-search">
+            <input className="input" value={q} onChange={e => setQ(e.target.value)} placeholder="Rechercher un collaborateur" aria-label="Rechercher un collaborateur" />
+            {hits.length > 0 && <div className="gs-pop">{hits.map(p => <button key={p.id} className="gs-i" onClick={() => { setQ(''); act.go('profil', p.id); }}><Avatar name={p.name} hue={p.hue} size="sm" /><span><b>{p.name}</b><small className="faint">{p.title} · {p.dept} · {p.location}</small></span></button>)}</div>}
+          </div>
+          <div className="row" style={{ gap: 8 }}>
+            <div className="seg" role="group" aria-label="Affichage" style={{ marginTop: 0 }}><button className={!all ? 'on' : ''} onClick={() => setAll(false)}>Niveaux principaux</button><button className={all ? 'on' : ''} onClick={() => setAll(true)}>Tout déplier</button></div>
+            <ExportMenu file="orfeo_annuaire" sheets={directory} extra={[{ label: '▣ Exporter l’organigramme en PowerPoint', run: ppt }]} />
+          </div>
+        </div>
+        <OrgChart key={s.pageArg ?? ''} root="thomas" chain={false} all={all} defaultOpen={s.pageArg && !sel ? ancestors(s, s.pageArg) : ['marc']} highlight={s.pageArg} onOpen={id => act.go('profil', id)} onVacant={v => s.positions.some(p => p.id === v.id) ? act.go('positions', v.id) : act.toast('Position de démonstration')} />
+        <OrgLegend />
+      </section>
 
-      {tab === 'liste' ? (
-        <div className="card scroll-x" style={{ padding: 0 }}>
+      <section className="card">
+        <div className="card-h" style={{ flexWrap: 'wrap', gap: 8 }}>
+          <h3>{filled ? 'Toutes les positions' : 'Positions ouvertes'} <span className="pill">{shownPos.length}</span></h3>
+          <div className="row" style={{ gap: 8 }}><label className="check"><input type="checkbox" checked={filled} onChange={e => setFilled(e.target.checked)} /><span>Inclure les positions pourvues</span></label><ExportMenu file="orfeo_positions" sheets={() => [{ name: 'Positions', rows: [['Code', 'Position', 'Titulaire', 'Grade', 'Département', 'Cost center', 'Site', 'Manager', 'HRBP', 'Statut'], ...shownPos.map(p => [p.code, p.title, p.holderId === 'emp-journeh' ? 'Leïla Karimi' : personById(p.holderId)?.name ?? 'À recruter', p.grade, p.dept, p.costCenter, p.location, personById(p.managerId)?.name, personById(p.hrbpId)?.name, p.status])] }]} /></div>
+        </div>
+        <div className="scroll-x">
           <table className="t resp">
             <thead><tr><th>Code</th><th>Position</th><th>Titulaire</th><th>Grade</th><th>Département</th><th>Cost center</th><th>Manager</th><th>HRBP</th><th>Statut</th></tr></thead>
             <tbody>
-              {s.positions.slice().reverse().map(p => {
-                const h = p.holderId === 'emp-journeh' ? 'Journeh Karimi' : personById(p.holderId)?.name;
+              {shownPos.map(p => {
+                const h = p.holderId === 'emp-journeh' ? 'Leïla Karimi' : personById(p.holderId)?.name;
                 return (
                   <tr key={p.id} className="click" onClick={() => act.go('positions', p.id)}>
                     <td className="num faint" data-label="Code">{p.code}</td>
@@ -127,11 +119,12 @@ export function Positions() {
               })}
             </tbody>
           </table>
+          {!shownPos.length && <p className="faint">Aucune position ouverte.</p>}
         </div>
-      ) : <OrgChart highlight={s.pageArg} />}
+      </section>
 
       {creating && (
-        <Modal title="Nouvelle position" sub="Astuce : tu peux aussi dire « Vela, crée deux positions de chef de produit sous Marc »" onClose={() => setCreating(false)} wide
+        <Modal title="Nouvelle position" sub="Astuce : tu peux aussi dire « Vela, crée deux positions de product project manager sous Marc »" onClose={() => setCreating(false)} wide
           footer={<><button className="btn ghost" onClick={() => setCreating(false)}>Annuler</button><button className="btn" onClick={() => { act.createPositions(draft, draft.count, false); setCreating(false); }}>Enregistrer en brouillon</button><button className="btn primary" disabled={!draft.title} onClick={submit}>{needsCeo(draft.grade || 'G9', s.config) ? 'Envoyer en validation (DRH puis CEO)' : 'Envoyer en validation (DRH)'}</button></>}>
           <PositionForm d={draft} setD={setDraft} />
         </Modal>
@@ -147,7 +140,7 @@ function PositionDrawer({ p, onClose }: { p: Position; onClose: () => void }) {
   const g = gradeOf(p.grade);
   const cc = COST_CENTERS.find(c => c.code === p.costCenter);
   const canDecide = (s.role === 'drh' && p.status === 'validation_drh') || (s.role === 'ceo' && p.status === 'validation_ceo');
-  const holder = p.holderId === 'emp-journeh' ? 'Journeh Karimi' : personById(p.holderId)?.name;
+  const holder = p.holderId === 'emp-journeh' ? 'Leïla Karimi' : personById(p.holderId)?.name;
   return (
     <Drawer title={<><h2>{p.title}</h2><div className="row"><span className="faint num">{p.code}</span><PosStatus s={p.status} /></div></>} onClose={onClose}
       footer={<>

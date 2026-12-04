@@ -1,3 +1,4 @@
+import { LANG } from '../i18n';
 // Données fictives d'Orféo et moteur d'indicateurs RH.
 // Règles reprises de la spec « Dashboard RH de direction » (chapitre 3) :
 // attrition annualisée depuis janvier, turnover des moins d'un an, seuils de confidentialité, comparaisons N-1 et référence.
@@ -233,6 +234,7 @@ export interface Facts { scope: string; month: string; k: K; ly: K; ref: K | nul
 
 /** Messages clés : 1 sur effectif et mouvements, 2 et 3 sur les deux signaux les plus forts d'autres thèmes. */
 export function keyMessages(f: Facts): string[] {
+  if (LANG === 'en') return keyMessagesEn(f);
   const pct = (v: number | null) => (v === null ? 'n/a' : (v * 100).toFixed(1).replace('.', ',') + ' %');
   const pts = (v: number) => (v >= 0 ? '+' : '') + (v * 100).toFixed(1).replace('.', ',') + ' pt';
   const { k, ly, ref } = f;
@@ -249,6 +251,29 @@ export function keyMessages(f: Facts): string[] {
   if (k.w10 !== null && k.n10 >= 20 && (ref?.w10 ?? ly.w10) !== null) { const c = (ref?.w10 ?? ly.w10)!; sig.push({ score: Math.abs(k.w10 - c) / 0.05, text: `Les femmes représentent ${pct(k.w10)} des grades G10 et plus, contre ${pct(c)} ${ref ? 'pour Orféo' : "l'an dernier"}.` }); }
   if (f.pay?.gap !== null && f.pay?.gap !== undefined) sig.push({ score: Math.abs(f.pay.gap) / 0.03, text: `L'écart de salaire femmes hommes à grade égal est de ${pct(f.pay.gap)}${f.pay.gap > 0.03 ? ', au-dessus du seuil de vigilance de 3 %' : ''}.` });
   if (k.absRate !== null && ly.absRate !== null) sig.push({ score: Math.abs(k.absRate - ly.absRate) / 0.005, text: `Le taux d'absentéisme maladie et accident est de ${pct(k.absRate)} depuis janvier (${pct(ly.absRate)} l'an dernier).` });
+  sig.sort((a, b) => b.score - a.score);
+  return [m1, sig[0]?.text ?? '', sig[1]?.text ?? ''];
+}
+
+const EN_MONTH: Record<string, string> = { janvier: 'January', février: 'February', mars: 'March', avril: 'April', mai: 'May', juin: 'June', juillet: 'July', août: 'August', septembre: 'September', octobre: 'October', novembre: 'November', décembre: 'December' };
+function keyMessagesEn(f: Facts): string[] {
+  const pct = (v: number | null) => (v === null ? 'n/a' : (v * 100).toFixed(1) + '%');
+  const pts = (v: number) => (v >= 0 ? '+' : '') + (v * 100).toFixed(1) + ' pt';
+  const { k, ly, ref } = f;
+  const month = f.month.replace(/^(\S+)/, m => EN_MONTH[m] ?? m);
+  const dHc = ly.hc ? (k.hc - ly.hc) / ly.hc : 0;
+  let m1 = `Headcount reaches ${k.hc} people at the end of ${month}, ${dHc >= 0 ? 'up' : 'down'} ${Math.abs(dHc * 100).toFixed(1)}% over one year (${ly.hc}). Annualised attrition since January is ${pct(k.attr)} (${pct(ly.attr)} a year ago${ref ? `, Orféo ${pct(ref.attr)}` : ''}).`;
+  const comps: [string, number | null, number | null][] = [['voluntary', k.vattr, ly.vattr], ['involuntary', k.iattr, ly.iattr], ['reorganisation', k.rattr, ly.rattr]];
+  const big = comps.filter(c => c[1] !== null && c[2] !== null).sort((a, b) => Math.abs(b[1]! - b[2]!) - Math.abs(a[1]! - a[2]!))[0];
+  if (big && Math.abs(big[1]! - big[2]!) >= 0.01) m1 += ` The ${big[0]} share moves the most (${pts(big[1]! - big[2]!)}).`;
+  const sig: { score: number; text: string }[] = [];
+  const cmpE = ref?.early ?? ly.early;
+  if (k.early !== null && cmpE !== null) sig.push({ score: Math.abs(k.early - cmpE) / 0.05, text: `Turnover of employees under one year is ${pct(k.early)}, ${k.early > cmpE ? 'above' : 'below'} ${ref ? 'the Orféo average' : 'last year'} (${pct(cmpE)}). ${k.early > cmpE ? 'The onboarding path deserves close attention.' : 'Onboarding of new joiners is working.'}` });
+  if (f.eng) { const d = f.eng.its[0] - f.eng.its[1]; sig.push({ score: Math.abs(d) / 0.05, text: `Intention to stay reaches ${pct(f.eng.its[0])} in the latest survey, ${d >= 0 ? 'up' : 'down'} ${Math.abs(d * 100).toFixed(0)} points over one year. Engagement is at ${pct(f.eng.e[0])}.` }); }
+  if (k.trained !== null && ly.trained !== null) sig.push({ score: Math.abs(k.trained - ly.trained) / 0.05, text: `${pct(k.trained)} of employees took at least one classroom training since January (${pct(ly.trained)} last year), i.e. ${k.hours!.toFixed(1)} hours per person.` });
+  if (k.w10 !== null && k.n10 >= 20 && (ref?.w10 ?? ly.w10) !== null) { const c = (ref?.w10 ?? ly.w10)!; sig.push({ score: Math.abs(k.w10 - c) / 0.05, text: `Women make up ${pct(k.w10)} of grades G10 and above, versus ${pct(c)} ${ref ? 'for Orféo' : 'last year'}.` }); }
+  if (f.pay?.gap !== null && f.pay?.gap !== undefined) sig.push({ score: Math.abs(f.pay.gap) / 0.03, text: `The gender pay gap at equal grade is ${pct(f.pay.gap)}${f.pay.gap > 0.03 ? ', above the 3% alert threshold' : ''}.` });
+  if (k.absRate !== null && ly.absRate !== null) sig.push({ score: Math.abs(k.absRate - ly.absRate) / 0.005, text: `The sickness and accident absenteeism rate is ${pct(k.absRate)} since January (${pct(ly.absRate)} last year).` });
   sig.sort((a, b) => b.score - a.score);
   return [m1, sig[0]?.text ?? '', sig[1]?.text ?? ''];
 }

@@ -7,7 +7,13 @@ Doc de cadrage : https://claude.ai/artifact/8CKuY4mrAQc7HvXf2Z2CVk
 
 ## Modules livrés
 
-- Accueil commun à tous les profils : actions à faire, congés, liens utiles, qui est où, anniversaires pro et perso, et un fil social personnalisé (comm interne, formations poussées, kudos, sondages, événements).
+- Interface en anglais par défaut (bouton EN/FR en haut), dictionnaire src/i18n/en.json.
+- Parcours de Leïla Karimi (menu Démo) : 18 étapes datées du besoin à la réembauche au Royaume-Uni, vues par la collaboratrice, son manager, la recruteuse, les RH et l’Admin HRIS (scénario parallèle : droits de la nouvelle HRBP, fusion Marketing et Branding, HRBP rattachée à une position, campagnes d’évaluation et de rémunération, bonus au prorata de deux salaires) ; chaque étape peut être jouée (date simulée et étapes précédentes complétées) et chaque action se fait aussi à la voix.
+
+- Accueil commun à tous les profils (sur mobile, actions puis fil d'actu, le reste accessible par des raccourcis) : actions à faire, congés, liens utiles, qui est où, anniversaires pro et perso, et un fil social personnalisé (comm interne, formations poussées, kudos, sondages, événements).
+- Mon périmètre (HRBP et DRH) : at a glance, liens vers les dashboards, événements RH du mois ou du trimestre passé et à venir, organigramme, création de position et réorganisation guidées par Vela en conversation.
+- Dossier salarié en portlets (Job, Personal, Compensation, Forms, Objectives, parcours), flags RH Leadership position et High potential.
+- Organigramme unique : arbre classique sur ordinateur, liste indentée sur mobile, portraits illustrés pour toutes les personnes fictives.
 - Mon équipe (manager) : organigramme cliquable avec filtre directs ou toute la ligne, postes vacants et arrivées à venir, at a glance, validations, soldes de congés et planning, fiche summary avec timeline de parcours.
 - Positions et organigramme : création, duplication, validation DRH puis CEO au-dessus d'un grade paramétrable, postes à recruter visibles dans l'organigramme.
 - Recrutement : annonce unique pour plusieurs positions, diffusion, sourcing LinkedIn, 20 candidatures notées, invitation avec créneaux d'agenda, fiche d'entretien dictée, point au hiring manager, embauche et refus en masse.
@@ -15,7 +21,11 @@ Doc de cadrage : https://claude.ai/artifact/8CKuY4mrAQc7HvXf2Z2CVk
 - People dashboard : messages clés, effectifs, rétention, absences, rémunération et égalité, engagement, filtre manager N-1 ou N-n, seuils de confidentialité, export.
 - Benchmark de rémunération : collecte de la rémunération des candidats par les recruteurs, veille IA des salaires publiés dans les offres, positionnement par job family et grade.
 - Rôles et accès : périmètre organisationnel, périmètre hiérarchique rattaché à une position, exceptions par personne et par module.
+- Objectifs (manager, HRBP, DRH) : at a glance cliquable, jauge de progression, commentaires, demandes de feedback, alerte SMART.
+- Formulaires : à compléter par le manager mis en avant, dictée, reformulations et traduction par Vela, aide au feedback ascendant ; côté HRBP et DRH, taux de complétion, répartition des notes et écarts entre auto-évaluation et manager.
+- Issus de la veille du 4 déc. 2026 : calibration de la revue annuelle préparée par Vela (Mon périmètre, Formulaires), contrôle Vela avant chaque export paie (option de l'interface), objectifs reliés aux priorités de l'entreprise (option admin, vue CEO dans Reporting), alerte vivier trop maigre pour le recruteur (offre Data analyst produit), relance des validations bloquées (option admin, délai en jours). Test : test/veille.js.
 - Assistant Vela : chaque action se fait à la voix ou à l'écrit, avec une carte de confirmation pour les actions engageantes.
+- Libre-service collaborateur dans Vela : politiques RH (congés, événements familiaux, télétravail, avantages, bonus, intéressement, participation) et situation personnelle (soldes, pose de jours avec décompte des jours ouvrés, changement d'adresse, simulation de départ, mutuelle, RIB, attestation).
 
 ## Lancer en local
 

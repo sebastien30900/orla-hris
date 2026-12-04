@@ -1,25 +1,68 @@
 import React, { useState } from 'react';
 import { useStore, schedule } from '../store';
+import { CareerList } from '../Career';
 import { Avatar, Modal } from '../ui';
 import { fmtDate, diffDays, addDays } from '../util';
+import { dayInfo } from '../absences';
 import { ALL, byId, reportsOf, PROFILES, Profile, STATIC_VACANCY, REQUESTS, Mini, hash, Step } from '../team';
 import { ManagerTeam } from './Manager';
+import { ObjectivesBoard } from './Objectives';
+import { TeamForms } from './Forms';
+import { OrgChart, OrgLegend, journehMini } from '../OrgChart';
 
 const ME = 'marc';
-const DECIDED: Record<string, 'ok' | 'ko'> = {};
 const years = (from: string, to: string) => diffDays(to, from) / 365.25;
 const num1 = (v: number) => v.toFixed(1).replace('.', ',');
 
-function journehMini(s: ReturnType<typeof useStore>['s']): Mini | null {
-  const o = s.onboarding;
-  if (!o?.employeeId) return null;
-  return { id: 'journeh', name: 'Journeh Karimi', title: 'Cheffe de produit', dept: 'Produit', location: 'Lyon', hue: 12, managerId: ME, hireDate: o.startDate };
-}
-
 export function MyTeam() {
   const { s } = useStore();
+  if (s.pageArg === 'objectifs') return <TeamObjectives />;
+  if (s.pageArg === 'forms') return <TeamFormsView />;
   if (s.pageArg && s.pageArg !== 'arrivees') return <Summary id={s.pageArg} />;
   return <TeamHome />;
+}
+
+const TeamTabs = ({ cur }: { cur: 'equipe' | 'objectifs' | 'forms' }) => {
+  const { act } = useStore();
+  return (
+    <div className="tabs" role="tablist">
+      <button role="tab" className={'tab' + (cur === 'equipe' ? ' active' : '')} aria-selected={cur === 'equipe'} onClick={() => act.go('equipe')}>Équipe</button>
+      <button role="tab" className={'tab' + (cur === 'objectifs' ? ' active' : '')} aria-selected={cur === 'objectifs'} onClick={() => act.go('equipe', 'objectifs')}>Objectifs</button>
+      <button role="tab" className={'tab' + (cur === 'forms' ? ' active' : '')} aria-selected={cur === 'forms'} onClick={() => act.go('equipe', 'forms')}>Formulaires</button>
+    </div>
+  );
+};
+
+function TeamFormsView() {
+  const { s } = useStore();
+  const people = reportsOf(ME, true).filter(p => !(p.hireDate && p.hireDate > s.today));
+  return (
+    <>
+      <div className="page-h"><div><div className="eyebrow">Espace manager</div><h1>Mon équipe</h1><p className="muted">Formulaires de ton équipe. Ceux que tu dois compléter sont en haut.</p></div></div>
+      <TeamTabs cur="forms" />
+      <TeamForms people={people} me={ME} />
+    </>
+  );
+}
+
+function TeamObjectives() {
+  const { s } = useStore();
+  const [all, setAll] = useState(false);
+  const j = journehMini(s);
+  const people = [...reportsOf(ME, all).filter(p => !(p.hireDate && p.hireDate > s.today)), ...(j && s.today >= j.hireDate! ? [j] : [])];
+  return (
+    <>
+      <div className="page-h">
+        <div><div className="eyebrow">Espace manager</div><h1>Mon équipe</h1><p className="muted">Objectifs de {all ? 'toute ta ligne' : 'ton équipe directe'}. Ajuste la progression, commente ou demande un feedback.</p></div>
+        <div className="seg" role="group" aria-label="Périmètre">
+          <button className={!all ? 'on' : ''} onClick={() => setAll(false)}>Équipe directe</button>
+          <button className={all ? 'on' : ''} onClick={() => setAll(true)}>Toute ma ligne</button>
+        </div>
+      </div>
+      <TeamTabs cur="objectifs" />
+      <ObjectivesBoard people={people} canEdit />
+    </>
+  );
 }
 
 function TeamHome() {
@@ -41,8 +84,8 @@ function TeamHome() {
   const trained = profiled.filter(p => PROFILES[p.id].trainedLastYear).length / Math.max(1, profiled.length);
   const reviewed = profiled.filter(p => PROFILES[p.id].reviewed).length / Math.max(1, profiled.length);
   const reqs = REQUESTS.filter(r => (all ? people.some(p => p.id === r.who) : byId(r.who)?.managerId === ME));
-  const pending = reqs.filter(r => !DECIDED[r.id]);
-  const decide = (id: string, d: 'ok' | 'ko') => { DECIDED[id] = d; bump(n => n + 1); act.toast(d === 'ok' ? 'Demande approuvée, le collaborateur est prévenu' : 'Demande refusée, un message est demandé au collaborateur'); };
+  const pending = reqs.filter(r => !s.decided[r.id]);
+  const decide = (id: string, d: 'ok' | 'ko') => { act.decideReq([id], d); act.toast(d === 'ok' ? 'Demande approuvée, le collaborateur est prévenu' : 'Demande refusée, un message est demandé au collaborateur'); };
 
   return (
     <>
@@ -54,8 +97,10 @@ function TeamHome() {
         </div>
       </div>
 
+      <TeamTabs cur="equipe" />
+
       <section className="card glance">
-        <div className="card-h"><h3>En un coup d’œil</h3><button className="link" onClick={() => act.go('reporting')}>Voir le reporting de ma ligne</button></div>
+        <div className="card-h"><h3>En un coup d’œil</h3><button className="link" onClick={() => act.go('reporting')}>Voir le reporting</button></div>
         <div className="glance-g">
           <G ico="◉" v={String(members.length)} l="Personnes dans mon équipe" />
           <G ico="◷" v={num1(avgOrf) + ' ans'} l="Ancienneté moyenne chez Orféo" />
@@ -68,16 +113,13 @@ function TeamHome() {
 
       <section className="card">
         <div className="card-h"><h3>Organigramme</h3><span className="faint">Touche une personne pour ouvrir sa fiche</span></div>
-        <div className="scroll-x"><div className="otree">
-          <Node p={byId(ME)!} root onOpen={id => act.go('equipe', id)} />
-          <Children parent={ME} all={all} s={s} vacancies={vacancies} arriving={arriving} onOpen={id => act.go('equipe', id)} onVacant={id => s.positions.some(p => p.id === id) ? act.go('recrutement') : act.toast('Demande de recrutement envoyée à Camille Laurent')} />
-        </div></div>
-        <div className="legend" style={{ marginTop: 10 }}><span><span className="sw round" style={{ background: 'var(--good)' }} />Arrivée prévue</span><span><span className="sw round" style={{ background: 'var(--signal)' }} />Poste vacant</span></div>
+        <OrgChart root={ME} all={all} onOpen={id => act.go('equipe', id)} onVacant={v => s.positions.some(p => p.id === v.id) ? act.go('recrutement') : act.toast('Demande de recrutement envoyée à Camille Laurent')} />
+        <OrgLegend />
       </section>
 
       {s.onboarding?.sent.manager && (
         <section className="card arrive-sec">
-          <div className="card-h"><h3>Préparer l’arrivée de Journeh</h3><span className="pill good">{diffDays(s.onboarding.startDate, s.today) > 0 ? `Arrive dans ${diffDays(s.onboarding.startDate, s.today)} jours` : 'Arrivée'}</span></div>
+          <div className="card-h"><h3>Préparer l’arrivée de Leïla</h3><span className="pill good">{diffDays(s.onboarding.startDate, s.today) > 0 ? `Arrive dans ${diffDays(s.onboarding.startDate, s.today)} jours` : 'Arrivée'}</span></div>
           <ManagerTeam embedded />
         </section>
       )}
@@ -89,7 +131,7 @@ function TeamHome() {
           <table className="t resp appr">
             <thead><tr><th>Collaborateur</th><th>Demande</th><th>Période</th><th>Statut</th><th>Actions</th></tr></thead>
             <tbody>
-              {reqs.map(r => { const p = byId(r.who)!; const d = DECIDED[r.id]; return (
+              {reqs.map(r => { const p = byId(r.who)!; const d = s.decided[r.id]; return (
                 <tr key={r.id}>
                   <td className="lead"><button className="person-l" onClick={() => act.go('equipe', p.id)}><Avatar name={p.name} hue={p.hue} size="sm" /><span><b>{p.name}</b><small>{p.title}</small></span></button></td>
                   <td data-label="Demande"><b>{r.kind}</b><div><span className="pill">{r.cat}</span>{r.detail && <span className="faint"> {r.detail}</span>}</div></td>
@@ -101,7 +143,7 @@ function TeamHome() {
             </tbody>
           </table>
         </div>
-        {pending.length > 1 && <button className="btn sm" style={{ marginTop: 10 }} onClick={() => { pending.forEach(r => (DECIDED[r.id] = 'ok')); bump(n => n + 1); act.toast(`${pending.length} demandes approuvées`); }}>Tout approuver</button>}
+        {pending.length > 1 && <button className="btn sm" style={{ marginTop: 10 }} onClick={() => { act.decideReq(pending.map(r => r.id), 'ok'); act.toast(`${pending.length} demandes approuvées`); }}>Tout approuver</button>}
       </section>
 
       <section className="card">
@@ -117,63 +159,6 @@ function TeamHome() {
 const G = ({ ico, v, l }: { ico: string; v: string; l: string }) => (
   <div className="g"><span className="g-ico" aria-hidden="true">{ico}</span><div><b className="num">{v}</b><span>{l}</span></div></div>
 );
-
-function Node({ p, root, onOpen, count, onToggle, open }: { p: Mini; root?: boolean; onOpen: (id: string) => void; count?: number; onToggle?: () => void; open?: boolean }) {
-  return (
-    <div className={'onode' + (root ? ' root' : '')}>
-      <button className="onode-b" onClick={() => onOpen(p.id)} disabled={root}>
-        <Avatar name={p.name} hue={p.hue} size="lg" />
-        <b>{p.name}</b><span className="faint">{p.title}</span><span className="faint">⌖ {p.location}</span>
-      </button>
-      {count ? <button className="onode-c" onClick={onToggle} aria-expanded={open}>{open ? '−' : '+'} {count}</button> : null}
-    </div>
-  );
-}
-
-function Children({ parent, all, s, vacancies, arriving, onOpen, onVacant }: { onVacant: (id: string) => void; parent: string; all: boolean; s: ReturnType<typeof useStore>['s']; vacancies: { id: string; code: string; title: string; grade: string; managerId: string; location: string; since: string }[]; arriving: Mini | null; onOpen: (id: string) => void }) {
-  const [openSet, setOpen] = useState<Set<string>>(new Set());
-  const kids = ALL.filter(p => p.managerId === parent);
-  const vac = vacancies.filter(v => v.managerId === parent);
-  const arr = arriving && parent === ME ? arriving : null;
-  const joined = !arriving && s.onboarding?.employeeId && parent === ME ? journehMini(s) : null;
-  if (!kids.length && !vac.length && !arr && !joined) return null;
-  return (
-    <div className="okids">
-      {kids.map(k => {
-        const sub = ALL.filter(p => p.managerId === k.id).length + vacancies.filter(v => v.managerId === k.id).length;
-        const open = all || openSet.has(k.id);
-        return (
-          <div key={k.id} className="obranch">
-            <Node p={k} onOpen={onOpen} count={sub} open={open} onToggle={() => { const n = new Set(openSet); n.has(k.id) ? n.delete(k.id) : n.add(k.id); setOpen(n); }} />
-            {sub > 0 && open && <Children parent={k.id} all={all} s={s} vacancies={vacancies} arriving={null} onOpen={onOpen} onVacant={onVacant} />}
-          </div>
-        );
-      })}
-      {joined && <div className="obranch"><Node p={joined} onOpen={onOpen} /></div>}
-      {arr && (
-        <div className="obranch">
-          <div className="onode arriving">
-            <span className="ribbon">Arrive le {fmtDate(arr.hireDate!, { short: true, year: false })}</span>
-            <button className="onode-b" onClick={() => onOpen('journeh')}>
-              <Avatar name={arr.name} hue={arr.hue} size="lg" />
-              <b>{arr.name}</b><span className="faint">{arr.title}</span><span className="pill good">J-{diffDays(arr.hireDate!, s.today)} · préboarding</span>
-            </button>
-          </div>
-        </div>
-      )}
-      {vac.map(v => (
-        <div key={v.id} className="obranch">
-          <div className="onode vacant">
-            <button className="onode-b" onClick={() => onVacant(v.id)}>
-              <span className="vac-ico" aria-hidden="true">+</span>
-              <b>Poste vacant</b><span className="faint">{v.title} · {v.grade}</span><span className="pill warn">{v.code} · ouvert le {fmtDate(v.since, { short: true, year: false })}</span>
-            </button>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
 
 function Balances({ people, onOpen }: { people: Mini[]; onOpen: (id: string) => void }) {
   const rows = people.map(p => { const P = PROFILES[p.id]; const cp = P.cp[0] - P.cp[1], rtt = P.rtt[0] - P.rtt[1]; return { p, cp, rtt, rollover: P.rollover, total: cp + rtt + P.rollover }; }).sort((a, b) => b.total - a.total);
@@ -210,10 +195,8 @@ function Planning({ people, onClose }: { people: Mini[]; onClose: () => void }) 
   const start = addDays(s.today, -((new Date(s.today).getDay() + 6) % 7));
   const days = Array.from({ length: 35 }, (_, i) => addDays(start, i)).filter(d => { const w = new Date(d).getDay(); return w !== 0 && w !== 6; });
   const off = (p: Mini, d: string) => {
-    const r = REQUESTS.find(x => x.who === p.id && x.cat === 'Absence' && d >= x.from && d <= (x.to ?? x.from) && DECIDED[x.id] !== 'ko');
-    if (r) return DECIDED[r.id] === 'ok' ? 'ok' : 'pending';
-    if (d >= '2026-12-24' && d <= '2026-12-26' || d === '2027-01-01') return 'ferie';
-    return hash(p.id + d) < 0.07 ? 'ok' : hash(p.id + d + 't') < 0.2 ? 'tt' : '';
+    const k = dayInfo(s, p, d).k;
+    return k === 'abs' ? 'ok' : k === 'we' ? '' : k;
   };
   return (
     <Modal wide title="Planning de l’équipe" sub="5 semaines, jours ouvrés. Les demandes en attente apparaissent hachurées." onClose={onClose} footer={<button className="btn primary" onClick={onClose}>Fermer</button>}>
@@ -231,29 +214,25 @@ function Planning({ people, onClose }: { people: Mini[]; onClose: () => void }) 
 }
 
 // ---------- Fiche collaborateur ----------
-const KIND_ICO: Record<Step['kind'], string> = { entree: '➜', poste: '▦', promo: '▲', mobilite: '⇄', formation: '✎', revue: '◬', objectif: '◎', rem: '€' };
-const KIND_L: Record<Step['kind'], string> = { entree: 'Entrée', poste: 'Poste', promo: 'Promotion', mobilite: 'Mobilité', formation: 'Formation', revue: 'Revue', objectif: 'Jalon', rem: 'Rémunération' };
 
 function Summary({ id }: { id: string }) {
   const { s, act } = useStore();
-  const [show, setShow] = useState<Set<Step['kind']>>(new Set(Object.keys(KIND_L) as Step['kind'][]));
   const o = s.onboarding;
   const p: Mini | undefined = id === 'journeh' ? journehMini(s) ?? undefined : byId(id);
   if (!p) return <><button className="btn ghost sm" onClick={() => act.go('equipe')}>← Mon équipe</button><p className="faint">Fiche introuvable.</p></>;
   let P: Profile | undefined = PROFILES[id];
   if (id === 'journeh' && o) {
-    P = { grade: 'G9', family: 'Product Management', contract: o.hr?.contract ?? 'CDI', contractSince: o.startDate, salary: Number(o.hr?.salary) || 60000, bonus: Number(o.hr?.bonus) || 10, degree: 'Master, école de commerce', coc: o.esigned ? 'À signer à l’arrivée' : 'À signer', work: 'Lyon, 2 jours de télétravail', roleSince: o.startDate, position: s.positions.find(x => x.holderId === 'emp-journeh')?.code ?? 'POS', perf: 'Pas encore évaluée', cp: [Math.round(25 * 11 / 12), 0], rtt: [Math.round(10 * 11 / 12), 0], rollover: 0, trainedLastYear: false, reviewed: false,
+    P = { grade: 'G8', family: 'Product Management', contract: o.hr?.contract ?? 'CDI', contractSince: o.startDate, salary: Number(o.hr?.salary) || 50000, bonus: Number(o.hr?.bonus) || 10, degree: 'Master, école de commerce', coc: o.esigned ? 'À signer à l’arrivée' : 'À signer', work: 'Lyon, 2 jours de télétravail', roleSince: o.startDate, position: s.positions.find(x => x.holderId === 'emp-journeh')?.code ?? 'POS', perf: 'Pas encore évaluée', cp: [Math.round(25 * 11 / 12), 0], rtt: [Math.round(10 * 11 / 12), 0], rollover: 0, trainedLastYear: false, reviewed: false,
       timeline: [
-        { date: '2026-12-08', kind: 'entree', title: 'Candidature', detail: 'Annonce chef de produit, 5 étoiles' },
+        { date: '2026-12-08', kind: 'entree', title: 'Candidature', detail: 'Annonce product project manager, 5 étoiles' },
         { date: o.hireDate, kind: 'poste', title: 'Embauche validée', detail: 'Promesse envoyée en signature électronique' },
-        ...schedule(s).filter(e => o.sent[e.key]).map(e => ({ date: e.date, kind: 'objectif' as const, title: e.label })),
-        { date: o.startDate, kind: 'entree', title: 'Premier jour chez Orféo', detail: 'Cheffe de produit, Lyon' },
+        ...schedule(s).filter(e => o.sent[e.key]).map(e => ({ date: e.date, kind: 'entree' as const, title: e.label })),
+        { date: o.startDate, kind: 'entree', title: 'Premier jour chez Orféo', detail: 'Product project manager, Lyon' },
       ] };
   }
   const mgr = byId(p.managerId);
   const ten = p.hireDate ? diffDays(s.today, p.hireDate) : 0;
   const tenTxt = ten < 0 ? `arrive dans ${-ten} jours` : `${Math.floor(ten / 365.25)} an(s) et ${Math.floor((ten % 365.25) / 30.44)} mois chez Orféo`;
-  const steps = (P?.timeline ?? []).filter(x => show.has(x.kind)).sort((a, b) => b.date.localeCompare(a.date));
   return (
     <>
       <button className="btn ghost sm" onClick={() => act.go('equipe')} style={{ marginBottom: 10 }}>← Mon équipe</button>
@@ -291,17 +270,7 @@ function Summary({ id }: { id: string }) {
           </div>
           <section className="card">
             <div className="card-h"><h3>Parcours chez Orféo</h3></div>
-            <div className="chips" style={{ marginBottom: 12 }}>
-              {(Object.keys(KIND_L) as Step['kind'][]).filter(k => P!.timeline.some(x => x.kind === k)).map(k => <button key={k} className={'chip' + (show.has(k) ? ' on' : '')} onClick={() => { const n = new Set(show); n.has(k) ? n.delete(k) : n.add(k); setShow(n); }}>{KIND_L[k]}</button>)}
-            </div>
-            <ol className="career">
-              {steps.map((x, i) => (
-                <li key={i} className={'ck ' + x.kind + (x.date > s.today ? ' future' : '')}>
-                  <span className="ck-dot" aria-hidden="true">{KIND_ICO[x.kind]}</span>
-                  <div><span className="faint num">{fmtDate(x.date, { short: true })}{x.date > s.today ? ' · à venir' : ''}</span><b>{x.title}</b>{x.detail && <div className="faint">{x.detail}</div>}</div>
-                </li>
-              ))}
-            </ol>
+            <CareerList pid={p.id} steps={P.timeline} />
           </section>
         </div>
       )}

@@ -1,6 +1,6 @@
-// Données fictives de l'entreprise Orféo (340 salariés) et du scénario Journeh.
+// Données fictives de l'entreprise Orféo (340 salariés) et du scénario Leïla.
 
-export type Role = 'rh' | 'recruteur' | 'drh' | 'ceo' | 'manager' | 'journeh';
+export type Role = 'rh' | 'hrbp' | 'recruteur' | 'drh' | 'ceo' | 'manager' | 'collab' | 'journeh';
 
 export interface Person {
   id: string;
@@ -22,6 +22,8 @@ export const COMPANY = {
   activity: 'Éditeur SaaS pour la logistique',
   sites: ['Lyon', 'Paris', 'Nantes', 'Londres'],
 };
+
+import { ABS_TYPES, AbsType, SURVEY_HOT, SURVEY_COLD, SURVEY_COLD_MGR } from './catalog';
 
 const p = (id: string, name: string, title: string, dept: string, location: string, hue: number, extra: Partial<Person> = {}): Person => ({
   id, name, title, dept, location, hue,
@@ -109,10 +111,12 @@ export interface Position {
   contract: string;
   managerId: string;
   hrbpId: string;
+  recruiterId?: string;
   compManagerId: string;
   jobDesc: string;
   status: 'brouillon' | 'validation_drh' | 'validation_ceo' | 'approuvee' | 'pourvue' | 'refusee';
   holderId?: string;
+  leadership?: boolean;
   createdAt: string;
   approvals: { by: string; role: string; date: string; decision: 'ok' | 'ko'; comment?: string }[];
   duplicatedFrom?: string;
@@ -124,8 +128,12 @@ export const SEED_POSITIONS: Position[] = [
   { id: 'pos-002', code: 'POS-0187', title: 'Cheffe de produit senior', jobFamily: 'Product Management', grade: 'G10', dept: 'Produit', costCenter: 'CC-410', location: 'Lyon', contract: 'CDI', managerId: 'marc', hrbpId: 'ines', compManagerId: 'marc', jobDesc: '', status: 'pourvue', holderId: 'lea', createdAt: '2022-01-10', approvals: [] },
   { id: 'pos-003', code: 'POS-0214', title: 'Chef de produit', jobFamily: 'Product Management', grade: 'G9', dept: 'Produit', costCenter: 'CC-420', location: 'Paris', contract: 'CDI', managerId: 'marc', hrbpId: 'ines', compManagerId: 'marc', jobDesc: JOB_DESC_CDP, status: 'pourvue', holderId: 'hugo', createdAt: '2023-10-02', approvals: [] },
   { id: 'pos-004', code: 'POS-0251', title: 'Product designer', jobFamily: 'Design', grade: 'G8', dept: 'Produit', costCenter: 'CC-410', location: 'Lyon', contract: 'CDI', managerId: 'marc', hrbpId: 'ines', compManagerId: 'marc', jobDesc: '', status: 'pourvue', holderId: 'sami', createdAt: '2024-06-12', approvals: [] },
-  { id: 'pos-005', code: 'POS-0263', title: 'Account executive', jobFamily: 'Ventes', grade: 'G8', dept: 'Sales', costCenter: 'CC-610', location: 'Paris', contract: 'CDI', managerId: 'julien', hrbpId: 'romain', compManagerId: 'julien', jobDesc: '', status: 'approuvee', createdAt: '2026-11-18', approvals: [] },
+  { id: 'pos-005', code: 'POS-0263', title: 'Account executive', jobFamily: 'Ventes', grade: 'G8', dept: 'Sales', costCenter: 'CC-610', location: 'Paris', contract: 'CDI', managerId: 'julien', hrbpId: 'romain', recruiterId: 'camille', compManagerId: 'julien', jobDesc: '', status: 'approuvee', createdAt: '2026-11-18', approvals: [] },
+  { id: 'pos-006', code: 'POS-0259', title: 'Business developer', jobFamily: 'Ventes', grade: 'G7', dept: 'Sales', costCenter: 'CC-610', location: 'Paris', contract: 'CDI', managerId: 'julien', hrbpId: 'romain', recruiterId: 'lucie', compManagerId: 'julien', jobDesc: '', status: 'approuvee', createdAt: '2026-11-04', approvals: [], jobId: 'job-bd' },
+  { id: 'pos-007', code: 'POS-0256', title: 'Data analyst produit', jobFamily: 'Data', grade: 'G6', dept: 'Produit', costCenter: 'CC-410', location: 'Lyon', contract: 'CDI', managerId: 'lea', hrbpId: 'ines', recruiterId: 'lucie', compManagerId: 'marc', jobDesc: '', status: 'approuvee', createdAt: '2026-10-29', approvals: [], jobId: 'job-data' },
 ];
+
+export interface Offer { contract: string; salary: number; bonus: number; start: string; sentAt: string; letter: string; status: 'envoyee' | 'acceptee' }
 
 export interface Candidate {
   id: string;
@@ -139,9 +147,15 @@ export interface Candidate {
   match: number;
   reasons: string[];
   gaps: string[];
-  stage: 'nouveau' | 'entretien' | 'embauche' | 'refuse';
+  /** Identifiant d'étape du pipeline (paramétrable) : nouveau, preselection, entretien, entretien2, offre, embauche, refuse ou étape ajoutée. */
+  stage: string;
   hue: number;
   interview?: { slot?: string; form?: Record<string, string>; transcript?: string };
+  /** Offre à laquelle le candidat a postulé. Absent : l'offre du scénario de démo. */
+  jobId?: string;
+  /** Comptes rendus rattachés à une étape. */
+  notes?: { stage: string; by: string; text: string; date: string; note?: number }[];
+  offer?: Offer;
   rejectedKind?: 'vu' | 'non_vu';
   appliedAt: string;
 }
@@ -149,7 +163,7 @@ export interface Candidate {
 const c = (id: string, name: string, current: string, company: string, location: string, years: number, source: Candidate['source'], stars: number, match: number, reasons: string[], gaps: string[], hue: number, appliedAt: string): Candidate => ({ id, name, current, company, location, years, source, stars, match, reasons, gaps, stage: 'nouveau', hue, appliedAt });
 
 export const SEED_CANDIDATES: Candidate[] = [
-  c('cand-journeh', 'Journeh Karimi', 'Product owner', 'Kardinal (logistique)', 'Lyon', 6, 'LinkedIn', 5, 94, ['6 ans de produit B2B SaaS', 'Optimisation de tournées chez Kardinal', 'SQL et discovery continue'], [], 12, '2026-12-08'),
+  c('cand-journeh', 'Leïla Karimi', 'Product owner', 'Kardinal (logistique)', 'Lyon', 6, 'LinkedIn', 5, 94, ['6 ans de produit B2B SaaS', 'Optimisation de tournées chez Kardinal', 'SQL et discovery continue'], [], 12, '2026-12-08'),
   c('cand-paul', 'Paul Mercier', 'Chef de produit', 'Shippeo', 'Paris', 5, 'Welcome to the Jungle', 5, 91, ['Visibilité transport en temps réel', 'Lancements internationaux'], ['Mobilité sur Lyon à confirmer'], 205, '2026-12-07'),
   c('cand-amelie', 'Amélie Dufour', 'Product manager', 'Libeo', 'Lyon', 4, 'Indeed', 4, 84, ['SaaS B2B, cycles courts', 'Très orientée données'], ['Pas de logistique'], 330, '2026-12-08'),
   c('cand-yanis', 'Yanis Belkacem', 'Product owner', 'Geodis', 'Lyon', 7, 'Approche directe', 4, 82, ['Connaissance métier entrepôt', 'Pilotage de backlog'], ['Peu de discovery'], 160, '2026-12-09'),
@@ -171,6 +185,51 @@ export const SEED_CANDIDATES: Candidate[] = [
   c('cand-ben', 'Benjamin Roche', 'Data analyst', 'Decathlon', 'Lille', 3, 'LinkedIn', 2, 50, ['SQL et dashboards'], ['Pas de pilotage produit'], 140, '2026-12-09'),
 ];
 
+
+// Offre « Business developer » déjà en cours, affectée à Lucie (recruteuse), avec des candidats à toutes les étapes.
+const bd = (id: string, name: string, current: string, company: string, years: number, source: Candidate['source'], stars: number, match: number, reasons: string[], gaps: string[], hue: number, appliedAt: string, stage: string, extra: Partial<Candidate> = {}): Candidate =>
+  ({ id, name, current, company, location: 'Paris', years, source, stars, match, reasons, gaps, stage, hue, appliedAt, jobId: 'job-bd', ...extra });
+
+export const SEED_BD_CANDIDATES: Candidate[] = [
+  bd('bd-margaux', 'Margaux Lemaire', 'Account manager', 'Transporeon', 4, 'LinkedIn', 5, 92, ['Vente SaaS aux transporteurs', 'Cycle de vente de 3 mois'], [], 15, '2026-11-12', 'offre', {
+    notes: [
+      { stage: 'preselection', by: 'Lucie Garnier', date: '2026-11-14', text: 'CV très aligné, déjà en contact avec des chargeurs. À appeler en priorité.' },
+      { stage: 'entretien', by: 'Lucie Garnier', date: '2026-11-19', note: 5, text: 'Très claire sur sa méthode de prospection. Rémunération actuelle 42 k€ fixe et 20 % de variable. Disponible sous 2 mois.' },
+      { stage: 'entretien2', by: 'Julien Roux', date: '2026-11-26', note: 5, text: 'Excellente mise en situation sur un compte chargeur. Je veux avancer vite, on lui fait une offre.' },
+    ],
+    offer: { contract: 'CDI', salary: 46000, bonus: 20, start: '2027-02-01', sentAt: '2026-12-01', status: 'envoyee', letter: '' },
+  }),
+  bd('bd-hamza', 'Hamza Ouali', 'Business developer', 'Qonto', 3, 'Welcome to the Jungle', 4, 86, ['Prospection outbound', 'Très bon niveau d’anglais'], ['Pas de logistique'], 200, '2026-11-13', 'entretien2', {
+    notes: [
+      { stage: 'entretien', by: 'Lucie Garnier', date: '2026-11-21', note: 4, text: 'Énergique, bons résultats chiffrés. Prétentions 44 k€ fixe.' },
+    ],
+  }),
+  bd('bd-clara', 'Camélia Rossi', 'Sales development rep', 'Shippeo', 2, 'LinkedIn', 4, 81, ['Connaît le marché du transport'], ['2 ans d’expérience'], 330, '2026-11-15', 'entretien', { interview: { slot: '8 déc. à 11 h 00' } }),
+  bd('bd-theo', 'Théo Marchetti', 'Chargé d’affaires', 'Geodis', 5, 'Indeed', 4, 79, ['Réseau chez les logisticiens'], ['Pas de SaaS'], 95, '2026-11-16', 'entretien', {
+    notes: [{ stage: 'entretien', by: 'Lucie Garnier', date: '2026-12-02', note: 3, text: 'Bon réseau, discours encore très orienté prestation. À confronter au cas pratique avec Julien.' }],
+  }),
+  bd('bd-nora', 'Sabrina Kacem', 'Inside sales', 'Swile', 3, 'Welcome to the Jungle', 3, 74, ['Volume d’appels élevé'], ['Cycle de vente court'], 280, '2026-11-20', 'preselection', {
+    notes: [{ stage: 'preselection', by: 'Lucie Garnier', date: '2026-11-24', text: 'Profil intéressant, à qualifier par téléphone.' }],
+  }),
+  bd('bd-lucas', 'Lucas Fournier', 'Business developer', 'Ornikar', 2, 'Indeed', 3, 70, ['Prospection B2B'], ['Peu d’expérience grands comptes'], 140, '2026-11-22', 'preselection'),
+  bd('bd-ines', 'Inès Royer', 'Commerciale', 'DHL Freight', 6, 'Cooptation', 4, 77, ['Cooptée par Julien Roux', 'Connaissance fret'], [], 50, '2026-11-28', 'nouveau'),
+  bd('bd-samuel', 'Samuel Dupuis', 'Account executive', 'Payfit', 3, 'LinkedIn', 3, 68, ['Vente SaaS'], ['Hors secteur'], 240, '2026-12-01', 'nouveau'),
+  bd('bd-emma', 'Elsa Collin', 'Assistante commerciale', 'Kuehne+Nagel', 2, 'Indeed', 2, 52, ['Connaît le secteur'], ['Pas de prospection'], 300, '2026-12-02', 'nouveau'),
+  bd('bd-yann', 'Yann Robin', 'Technicien support', 'Sage', 4, 'Indeed', 1, 31, [], ['Profil hors cible'], 180, '2026-11-14', 'refuse', { rejectedKind: 'non_vu' }),
+  bd('bd-alice', 'Alice Ferreira', 'Business developer', 'Malt', 3, 'LinkedIn', 3, 66, ['Prospection'], ['Mobilité Paris non confirmée'], 260, '2026-11-13', 'refuse', { rejectedKind: 'vu', notes: [{ stage: 'entretien', by: 'Lucie Garnier', date: '2026-11-20', note: 2, text: 'Souhaite rester à Bordeaux, pas de mobilité possible.' }] }),
+];
+
+/** Offres déjà en ligne au début de la démo, chacune avec ses propres candidats (les autres candidats sont ceux du scénario de Leïla). */
+export const SEEDED_JOBS = ['job-bd', 'job-data'];
+const dd = (id: string, name: string, current: string, company: string, years: number, source: Candidate['source'], stars: number, match: number, reasons: string[], gaps: string[], hue: number, appliedAt: string, stage: string, extra: Partial<Candidate> = {}): Candidate =>
+  ({ id, name, current, company, location: 'Lyon', years, source, stars, match, reasons, gaps, stage, hue, appliedAt, jobId: 'job-data', ...extra });
+/** Offre Data analyst : vivier volontairement maigre, pour l'alerte de Vela au recruteur. */
+export const SEED_DATA_CANDIDATES: Candidate[] = [
+  dd('da-romane', 'Romane Vidal', 'Data analyst', 'Cdiscount', 3, 'LinkedIn', 4, 83, ['SQL, dbt et Looker', 'Analyses d’usage produit'], [], 25, '2026-11-18', 'entretien', { notes: [{ stage: 'entretien', by: 'Lucie Garnier', date: '2026-11-27', note: 4, text: 'Solide techniquement, curieuse du métier. À présenter à Léa.' }] }),
+  dd('da-kevin', 'Kévin Morin', 'Contrôleur de gestion', 'Seb', 4, 'Indeed', 2, 48, ['Excel avancé'], ['Pas de SQL', 'Pas de produit'], 210, '2026-11-21', 'preselection'),
+  dd('da-julie', 'Julie Bertin', 'Business analyst junior', 'Alten', 1, 'Welcome to the Jungle', 2, 51, ['Power BI'], ['1 an d’expérience'], 300, '2026-11-30', 'nouveau'),
+];
+
 export const LINKEDIN_SUGGESTIONS = [
   { id: 'li-1', name: 'Mathilde Vasseur', title: 'Senior product manager', company: 'Upply', why: 'Fret et transport, 6 ans de produit, basée à Lyon', hue: 15 },
   { id: 'li-2', name: 'Olivier Ngata', title: 'Product owner', company: 'Stuart', why: 'Livraison urbaine, pilotage d’API partenaires', hue: 200 },
@@ -180,11 +239,25 @@ export const LINKEDIN_SUGGESTIONS = [
 
 export const DEFAULT_CONFIG = {
   ceoGradeThreshold: 'G10',
+  /** Relance des validations en attente depuis plus de N jours (option de l'administration). */
+  staleApprovals: { on: true, days: 5 },
+  /** Objectifs individuels reliés aux priorités de l'entreprise (option de l'administration). */
+  objLink: { on: true, goals: [
+    { id: 'g-croissance', title: 'Gagner 30 % de nouveaux clients en Europe' },
+    { id: 'g-produit', title: 'Faire de la planification le module le plus utilisé' },
+    { id: 'g-fiabilite', title: 'Zéro incident majeur en production' },
+    { id: 'g-equipe', title: 'Faire grandir les équipes et les talents internes' },
+  ] as { id: string; title: string }[] },
+  /** Identité visuelle par entité (palette, fond d'accueil). Vide : valeurs par défaut de brand.ts. */
+  brand: {} as Record<string, { palette: string; bg: string; img?: string }>,
+  absTypes: ABS_TYPES.map(t => ({ ...t })) as AbsType[],
+  surveyHot: [...SURVEY_HOT], surveyCold: [...SURVEY_COLD], surveyColdMgr: [...SURVEY_COLD_MGR],
+  surveyColdMonths: 3, surveyHotDays: 1,
   welcomeDelayDays: 1,
   infoRequestDaysBefore: 30,
   managerBriefDaysBefore: 30,
   itListDaysBefore: 30,
-  surveyDaysAfter: 30,
+  surveyDaysAfter: 90,
   birthdayNotif: true,
   interviewFields: [
     { id: 'forces', label: 'Points forts', type: 'texte' },
@@ -209,8 +282,148 @@ export const DEFAULT_CONFIG = {
     { q: 'As-tu eu le matériel et les accès nécessaires dès le premier jour ?', type: 'choix', options: ['Oui', 'En partie', 'Non'] },
     { q: 'Ton rôle correspond-il à ce qui t’a été présenté en entretien ?', type: 'note' },
     { q: 'Te sens-tu intégrée dans ton équipe ?', type: 'note' },
-    { q: 'Qu’est-ce qui aurait pu rendre ton premier mois plus simple ?', type: 'texte' },
+    { q: 'Qu’est-ce qui aurait pu rendre tes trois premiers mois plus simples ?', type: 'texte' },
   ] as { q: string; type: 'note' | 'choix' | 'texte'; options?: string[] }[],
+  /** Checklists d'onboarding par acteur, en plus de celle du manager. */
+  onbChecklists: {
+    rh: ['Créer le dossier et le contrat', 'Déclaration préalable à l’embauche', 'Affiliation mutuelle et prévoyance', 'Planifier l’entretien de fin de période d’essai'],
+    it: ['Commander l’ordinateur', 'Créer le compte Microsoft 365', 'Ouvrir les accès métier demandés par le manager', 'Préparer le badge'],
+    collab: ['Compléter mes informations personnelles', 'Signer ma promesse d’embauche', 'Suivre les e-learnings du premier jour', 'Envoyer mon rapport d’étonnement à 1 mois', 'Répondre au questionnaire à 3 mois'],
+  } as Record<'rh' | 'it' | 'collab', string[]>,
+  /** Plans d'onboarding et d'offboarding : actions typées, placées par rapport à la date pivot (arrivée ou dernier jour). */
+  journeyPlans: {
+    onboarding: [
+      { id: 'on1', title: 'Compléter mes informations personnelles', type: 'formulaire', offset: -30, owner: 'collab', informed: ['rh'], fields: ['Adresse postale', 'IBAN', 'Contact d’urgence', 'Numéro de sécurité sociale', 'Pièce d’identité'] },
+      { id: 'on2', title: 'Signer ma promesse d’embauche', type: 'document', offset: -30, owner: 'collab', informed: ['rh', 'manager'] },
+      { id: 'on3', title: 'Créer le dossier et le contrat', type: 'tache', offset: -25, owner: 'rh', informed: [] },
+      { id: 'on4', title: 'Déclaration préalable à l’embauche', type: 'tache', offset: -21, owner: 'rh', informed: [] },
+      { id: 'on5', title: 'Valider la commande de matériel avec l’IT', type: 'tache', offset: -15, owner: 'manager', informed: ['it'] },
+      { id: 'on6', title: 'Commander l’ordinateur', type: 'tache', offset: -15, owner: 'it', informed: ['manager'] },
+      { id: 'on7', title: 'Préparer le planning de la première semaine', type: 'tache', offset: -10, owner: 'manager', informed: ['hrbp'] },
+      { id: 'on8', title: 'Désigner un buddy dans l’équipe', type: 'tache', offset: -10, owner: 'manager', informed: ['hrbp'] },
+      { id: 'on9', title: 'Créer le compte Microsoft 365', type: 'tache', offset: -5, owner: 'it', informed: [] },
+      { id: 'on10', title: 'Ouvrir les accès métier demandés par le manager', type: 'tache', offset: -5, owner: 'it', informed: ['manager'] },
+      { id: 'on11', title: 'Préparer le badge', type: 'tache', offset: -3, owner: 'it', informed: [] },
+      { id: 'on12', title: "Organiser un moment d'accueil avec l'équipe", type: 'evenement', offset: 0, owner: 'manager', informed: ['collab'], duration: 60 },
+      { id: 'on13', title: 'Suivre les e-learnings du premier jour', type: 'formation', offset: 0, owner: 'collab', informed: ['rh'], course: 'Sécurité, RGPD et outils Orféo · 45 min' },
+      { id: 'on14', title: 'Affiliation mutuelle et prévoyance', type: 'tache', offset: 7, owner: 'rh', informed: [] },
+      { id: 'on15', title: 'Fixer 3 objectifs pour les 90 premiers jours', type: 'tache', offset: 15, owner: 'manager', informed: ['collab', 'hrbp'] },
+      { id: 'on16', title: 'Envoyer mon rapport d’étonnement à 1 mois', type: 'formulaire', offset: 30, owner: 'collab', informed: ['manager', 'hrbp'], fields: [] },
+      { id: 'on17', title: 'Planifier l’entretien de fin de période d’essai', type: 'tache', offset: 50, owner: 'rh', informed: ['hrbp'] },
+      { id: 'on18', title: 'Planifier le point de fin de période d’essai', type: 'evenement', offset: 60, owner: 'manager', informed: ['hrbp', 'collab'], duration: 30 },
+      { id: 'on19', title: 'Répondre au questionnaire à 3 mois', type: 'formulaire', offset: 90, owner: 'collab', informed: ['hrbp'], fields: [] },
+    ],
+    offboarding: [
+      { id: 'off1', title: 'Valider la date de départ et préparer le solde de tout compte', type: 'tache', offset: -30, owner: 'rh', informed: ['hrbp'] },
+      { id: 'off2', title: 'Organiser la passation des dossiers', type: 'tache', offset: -21, owner: 'manager', informed: ['collab'] },
+      { id: 'off3', title: 'Répondre au questionnaire de départ', type: 'formulaire', offset: -14, owner: 'collab', informed: ['hrbp'], fields: [] },
+      { id: 'off4', title: 'Entretien de sortie', type: 'evenement', offset: -7, owner: 'hrbp', informed: ['manager'], duration: 45 },
+      { id: 'off5', title: 'Annoncer le départ à l’équipe', type: 'tache', offset: -5, owner: 'manager', informed: ['hrbp'] },
+      { id: 'off6', title: 'Mettre à jour mes coordonnées personnelles', type: 'formulaire', offset: -3, owner: 'collab', informed: ['rh'], fields: ['Adresse postale', 'E-mail personnel'] },
+      { id: 'off7', title: 'Pot de départ', type: 'evenement', offset: -1, owner: 'manager', informed: ['collab'], duration: 60 },
+      { id: 'off8', title: 'Restituer l’ordinateur et le badge', type: 'tache', offset: 0, owner: 'collab', informed: ['it'] },
+      { id: 'off9', title: 'Fermer les comptes et les accès', type: 'tache', offset: 0, owner: 'it', informed: ['manager'] },
+      { id: 'off10', title: 'Envoyer les documents de fin de contrat', type: 'document', offset: 1, owner: 'rh', informed: ['collab'] },
+      { id: 'off11', title: 'Proposer de rejoindre le réseau des anciens', type: 'mail', offset: 30, owner: 'rh', informed: [] },
+    ],
+  } as Record<'onboarding' | 'offboarding', JAction[]>,
+  /** Circuits de validation, façon « flows » : étapes ordonnées et conditions. */
+  flows: [
+    { id: 'position', name: 'Création de position', on: true, steps: [{ who: 'DRH', cond: '' }, { who: 'CEO', cond: 'Grade G10 et plus' }] },
+    { id: 'offre', name: 'Offre d’embauche', on: true, steps: [{ who: 'Responsable C&B', cond: 'Fixe au-dessus de la bande' }, { who: 'Hiring manager', cond: '' }] },
+    { id: 'absence', name: 'Demande d’absence', on: true, steps: [{ who: 'Manager', cond: '' }, { who: 'HRBP', cond: 'Plus de 10 jours ouvrés' }] },
+    { id: 'augmentation', name: 'Augmentation hors campagne', on: true, steps: [{ who: 'Manager N+2', cond: '' }, { who: 'HRBP', cond: '' }, { who: 'Responsable C&B', cond: '' }, { who: 'DRH', cond: 'Plus de 8 %' }] },
+    { id: 'mobilite', name: 'Mobilité interne', on: false, steps: [{ who: 'Manager actuel', cond: '' }, { who: 'Nouveau manager', cond: '' }, { who: 'HRBP', cond: '' }] },
+  ] as { id: string; name: string; on: boolean; steps: { who: string; cond: string }[] }[],
+  /** Agenda connecté utilisé pour les invitations proposées par Vela. */
+  calendar: 'outlook' as 'outlook' | 'google',
+  /** Actions proposées aux RH sur les événements de leur périmètre : remontée dans « À traiter », type d'action et modèles. */
+  hrActions: [
+    { kind: 'contrat', on: true, label: 'Préparer la décision avec {manager}', type: 'meeting', with: 'manager', before: 5, duration: 30, title: 'Décision CDI : {personne}',
+      body: "Bonjour {prenom_manager},\n\nLe CDD de {personne} se termine le {date}. Je te propose 30 minutes pour préparer la décision : bilan de la période, souhait de {prenom}, budget de la position.\n\n{signataire}" },
+    { kind: 'depart', on: true, label: 'Planifier l’entretien de sortie', type: 'meeting', with: 'person', before: 7, duration: 45, title: 'Entretien de sortie : {personne}',
+      body: "Bonjour {prenom},\n\nAvant ton départ le {date}, je te propose un entretien de sortie de 45 minutes. C'est l'occasion de nous dire ce qui a bien fonctionné et ce que nous pouvons améliorer. Tes réponses restent confidentielles.\n\n{signataire}" },
+    { kind: 'essai', on: true, label: 'Confirmer avec {manager}', type: 'choice', with: 'manager', before: 10, duration: 20, title: 'Fin de période d’essai : {personne}',
+      body: "Bonjour {prenom_manager},\n\nLa période d'essai de {personne} se termine le {date}. Peux-tu me confirmer ta décision (confirmation ou renouvellement) d'ici la fin de semaine ? Je prépare ensuite le courrier.\n\n{signataire}" },
+    { kind: 'arrivee', on: true, label: 'Suivre la checklist de {manager}', type: 'checklist', with: 'manager', before: 10, duration: 15, title: 'Arrivée de {personne}',
+      body: "Bonjour {prenom_manager},\n\n{personne} arrive le {date}. Il reste des actions dans ta checklist d'accueil : {reste}. Peux-tu t'en occuper cette semaine ?\n\n{signataire}" },
+    { kind: 'retour', on: true, label: 'Préparer l’entretien de reprise', type: 'meeting', with: 'person', before: 0, duration: 30, title: 'Entretien de reprise : {personne}',
+      body: "Bonjour {prenom},\n\nBon retour parmi nous ! Je te propose un entretien de reprise de 30 minutes pour faire le point sur ton retour et tes besoins.\n\n{signataire}" },
+    { kind: 'demission', on: false, label: 'Proposer un échange à {personne}', type: 'meeting', with: 'person', before: 0, duration: 30, title: 'Échange : {personne}', body: "Bonjour {prenom},\n\nJ'ai appris ta décision. Je te propose un échange pour préparer la suite ensemble.\n\n{signataire}" },
+    { kind: 'anciennete', on: false, label: 'Féliciter {personne}', type: 'mail', with: 'person', before: 0, duration: 0, title: 'Joyeux anniversaire chez Orféo !', body: "Bonjour {prenom},\n\nMerci pour ces années chez Orféo !\n\n{signataire}" },
+  ] as { kind: string; on: boolean; label: string; type: 'meeting' | 'mail' | 'choice' | 'checklist'; with: 'manager' | 'person'; before: number; duration: number; title: string; body: string }[],
+  /** Étapes du pipeline de recrutement. kind fixe le comportement (actions proposées), label reste modifiable. */
+  recruitStages: [
+    { id: 'nouveau', label: 'Candidats', kind: 'nouveau' },
+    { id: 'preselection', label: 'Présélection', kind: 'tri' },
+    { id: 'entretien', label: 'Entretien 1 (RH)', kind: 'entretien' },
+    { id: 'entretien2', label: 'Entretien 2 (manager)', kind: 'entretien' },
+    { id: 'offre', label: 'Offre', kind: 'offre' },
+    { id: 'embauche', label: 'Embauche', kind: 'embauche' },
+  ] as { id: string; label: string; kind: 'nouveau' | 'tri' | 'entretien' | 'offre' | 'embauche' }[],
+  offerLetter: `Paris, le {date}
+
+Objet : proposition d'embauche
+
+Bonjour {prenom},
+
+Nous avons le plaisir de vous proposer de rejoindre Orféo au poste de {poste}, rattaché(e) à {manager}.
+
+Contrat : {contrat}
+Rémunération fixe : {salaire} brut annuel
+Variable cible : {bonus} % du fixe, selon l'atteinte de vos objectifs
+Date d'arrivée : {debut}
+Lieu de travail : {lieu}, avec 2 jours de télétravail par semaine
+
+Cette proposition est valable 7 jours. Vous pouvez l'accepter en la signant électroniquement depuis le lien joint.
+
+Nous serions ravis de vous compter parmi nous.
+
+{signataire}
+Orféo SAS`,
+  offerMail: `Bonjour {prenom},\n\nSuite à nos échanges, j'ai le plaisir de vous adresser notre proposition pour le poste de {poste}. Vous trouverez la lettre d'offre en pièce jointe, à signer en ligne si elle vous convient.\n\nJe reste disponible pour en parler.\n\n{signataire}`,
+  jobBoards: [
+    { id: 'linkedin', name: 'LinkedIn Jobs', on: true, cost: 'Sponsorisé' },
+    { id: 'wttj', name: 'Welcome to the Jungle', on: true, cost: 'Abonnement' },
+    { id: 'indeed', name: 'Indeed', on: true, cost: 'Gratuit ou sponsorisé' },
+    { id: 'apec', name: 'Apec', on: false, cost: 'Gratuit (cadres France)' },
+    { id: 'hellowork', name: 'HelloWork', on: false, cost: 'Payant' },
+    { id: 'jobteaser', name: 'JobTeaser', on: false, cost: 'Écoles et stages' },
+    { id: 'totaljobs', name: 'Totaljobs', on: false, cost: 'Royaume-Uni' },
+  ],
+  multiposting: { on: false, partner: 'Talentplug' },
+  /** Champs propres à un pays, affichés sur le profil des salariés de ce pays. */
+  countryFields: [
+    { id: 'nir', country: 'France', label: 'Numéro de sécurité sociale', type: 'texte', required: true, sensitive: true },
+    { id: 'mutuelle', country: 'France', label: 'Adhésion mutuelle', type: 'liste', options: 'Adhérent, Dispense', required: true, sensitive: false },
+    { id: 'nino', country: 'Royaume-Uni', label: 'National Insurance number', type: 'texte', required: true, sensitive: true },
+    { id: 'rtw', country: 'Royaume-Uni', label: 'Right to work vérifié le', type: 'date', required: true, sensitive: false },
+    { id: 'pension', country: 'Royaume-Uni', label: 'Workplace pension', type: 'liste', options: 'Enrolled, Opted out', required: true, sensitive: false },
+  ] as { id: string; country: string; label: string; type: 'texte' | 'liste' | 'date' | 'nombre'; options?: string; required: boolean; sensitive: boolean }[],
+  /** Export paie déposé sur SFTP : colonnes construites à partir des champs du core HR. */
+  payrollExport: {
+    name: 'Export mensuel paie France',
+    host: 'sftp.paie-partenaire.fr', path: '/in/orfeo/', file: 'ORFEO_{AAAAMM}.csv', sep: ';', day: 20, on: true,
+    columns: [
+      { header: 'MATRICULE', fields: ['matricule'], sep: '', transform: 'aucune' },
+      { header: 'NOM_PRENOM', fields: ['nom', 'prenom'], sep: ' ', transform: 'majuscules' },
+      { header: 'DATE_ENTREE', fields: ['entree'], sep: '', transform: 'date_jjmmaaaa' },
+      { header: 'CONTRAT', fields: ['contrat'], sep: '', transform: 'code_contrat' },
+      { header: 'ETABLISSEMENT', fields: ['site'], sep: '', transform: 'code_site' },
+      { header: 'SALAIRE_MENSUEL', fields: ['salaire'], sep: '', transform: 'mensuel_2dec' },
+    ],
+    source: 'actifs', format: 'csv', encoding: 'UTF-8', header: true,
+    filters: { country: 'France', exits: true, delta: false, sort: 'matricule' },
+    dest: { kind: 'sftp', port: 22, user: 'orfeo_paie', auth: 'cle', pgp: true, pgpKey: 'partenaire-paie-2026.asc', url: 'https://api.paie-partenaire.fr/v2/salaries', authApi: 'oauth', clientId: 'orfeo-vela-prod', tokenUrl: 'https://auth.paie-partenaire.fr/oauth/token' },
+    schedule: { freq: 'mensuelle', hour: '06:00', notify: 'equipe-sirh@orfeo.io' },
+    precheck: { on: true, block: false },
+  } as { name: string; host: string; path: string; file: string; sep: string; day: number; on: boolean; columns: { header: string; fields: string[]; sep: string; transform: string }[];
+    source: string; format: string; encoding: string; header: boolean;
+    filters: { country: string; exits: boolean; delta: boolean; sort: string };
+    dest: { kind: 'sftp' | 'api' | 'mail'; port: number; user: string; auth: 'cle' | 'mdp'; pgp: boolean; pgpKey: string; url: string; authApi: 'oauth' | 'apikey'; clientId: string; tokenUrl: string };
+    schedule: { freq: 'unique' | 'quotidienne' | 'hebdomadaire' | 'mensuelle'; hour: string; notify: string };
+    /** Contrôle Vela avant chaque envoi (option choisie à la création de l'interface). */
+    precheck: { on: boolean; block: boolean } },
   adTemplate: {
     intro: "Orféo édite la plateforme SaaS qui permet à 600 logisticiens européens de planifier, suivre et optimiser leurs livraisons. 340 personnes entre Lyon, Paris, Nantes et Londres.",
     perks: ['Télétravail 2 jours par semaine', 'Mutuelle prise en charge à 100 %', 'Budget formation de 1 500 € par an', 'Tickets restaurant et forfait mobilité durable'],
@@ -219,5 +432,9 @@ export const DEFAULT_CONFIG = {
 };
 
 export type Config = typeof DEFAULT_CONFIG;
+export type JActionType = 'tache' | 'evenement' | 'formation' | 'formulaire' | 'document' | 'mail';
+export type JActor = 'collab' | 'manager' | 'hrbp' | 'rh' | 'it' | 'buddy';
+/** Action d'un plan d'onboarding ou d'offboarding. offset : jours par rapport à la date pivot (négatif avant). */
+export type JAction = { id: string; title: string; type: JActionType; offset: number; owner: JActor; informed: JActor[]; fields?: string[]; course?: string; duration?: number };
 
 export const TODAY = '2026-12-03';

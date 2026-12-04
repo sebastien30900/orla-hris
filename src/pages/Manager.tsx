@@ -36,12 +36,12 @@ export function ManagerTeam({ embedded }: { embedded?: boolean } = {}) {
       <div className="grid-side">
         <div className="stack">
           {!o && <Empty>Aucune arrivée prévue dans ton équipe.</Empty>}
-          {o && !showOnb && <div className="card"><h3>Arrivée de Journeh Karimi le {fmtDate(o.startDate)}</h3><p className="muted" style={{ marginTop: 6 }}>Tes consignes et ta checklist d’accueil arriveront le {fmtDate(addDays(o.startDate, -s.config.managerBriefDaysBefore))}, un mois avant son arrivée.</p></div>}
+          {o && !showOnb && <div className="card"><h3>Arrivée de Leïla Karimi le {fmtDate(o.startDate)}</h3><p className="muted" style={{ marginTop: 6 }}>Tes consignes et ta checklist d’accueil arriveront le {fmtDate(addDays(o.startDate, -s.config.managerBriefDaysBefore))}, un mois avant son arrivée.</p></div>}
           {o && showOnb && (
             <>
               <div className="card">
                 <div className="row" style={{ justifyContent: 'space-between' }}>
-                  <div className="row"><Avatar name="Journeh Karimi" hue={12} size="lg" /><div><h2>Journeh Karimi</h2><div className="faint">Cheffe de produit · arrive le {fmtDate(o.startDate, { day: true })}</div></div></div>
+                  <div className="row"><Avatar name="Leïla Karimi" hue={12} size="lg" /><div><h2>Leïla Karimi</h2><div className="faint">Product project manager · arrive le {fmtDate(o.startDate, { day: true })}</div></div></div>
                   <span className="pill warn">{diffDays(o.startDate, s.today) > 0 ? `J-${diffDays(o.startDate, s.today)}` : 'Arrivée'}</span>
                 </div>
               </div>
@@ -68,7 +68,7 @@ export function ManagerTeam({ embedded }: { embedded?: boolean } = {}) {
           <h3 style={{ marginBottom: 10 }}>Mon équipe ({team.length + (o?.employeeId ? 1 : 0)})</h3>
           <div className="col">
             {team.map(p => <div key={p.id} className="row"><Avatar name={p.name} hue={p.hue} size="sm" /><div><b>{p.name}</b><div className="faint">{p.title}</div></div></div>)}
-            {o?.employeeId && <div className="row"><Avatar name="Journeh Karimi" hue={12} size="sm" /><div><b>Journeh Karimi</b><div className="faint">Cheffe de produit · {s.today < o.startDate ? 'préboarding' : 'nouvelle arrivante'}</div></div></div>}
+            {o?.employeeId && <div className="row"><Avatar name="Leïla Karimi" hue={12} size="sm" /><div><b>Leïla Karimi</b><div className="faint">Product project manager · {s.today < o.startDate ? 'préboarding' : 'nouvelle arrivante'}</div></div></div>}
           </div>
         </div>
       </div>
@@ -79,7 +79,7 @@ export function ManagerTeam({ embedded }: { embedded?: boolean } = {}) {
 
 function EventModal({ start, onClose }: { start: string; onClose: () => void }) {
   const { act } = useStore();
-  const [title, setTitle] = useState('Petit-déjeuner d’accueil de Journeh');
+  const [title, setTitle] = useState('Petit-déjeuner d’accueil de Leïla');
   const [date, setDate] = useState(start);
   const [time, setTime] = useState('09:00');
   const [place, setPlace] = useState('Lyon, cafétéria du 3e étage');
@@ -92,7 +92,7 @@ function EventModal({ start, onClose }: { start: string; onClose: () => void }) 
       <div className="grid2"><Field label="Date"><input className="input" type="date" value={date} onChange={e => setDate(e.target.value)} /></Field><Field label="Heure"><input className="input" type="time" value={time} onChange={e => setTime(e.target.value)} /></Field></div>
       <Field label="Lieu"><input className="input" value={place} onChange={e => setPlace(e.target.value)} /></Field>
       <Field label="Invités" hint="Vela propose l’équipe, la HRBP et la nouvelle arrivante.">
-        <div className="row">{team.map(id => { const n = id === 'journeh' ? 'Journeh Karimi' : personById(id)!.name; const on = inv.includes(id); return <button key={id} className={'chip'} style={on ? { borderColor: 'var(--accent)', color: 'var(--ink)', background: 'var(--accent-soft)' } : {}} onClick={() => setInv(on ? inv.filter(x => x !== id) : [...inv, id])}>{on ? '✓ ' : ''}{n}</button>; })}</div>
+        <div className="row">{team.map(id => { const n = id === 'journeh' ? 'Leïla Karimi' : personById(id)!.name; const on = inv.includes(id); return <button key={id} className={'chip'} style={on ? { borderColor: 'var(--accent)', color: 'var(--ink)', background: 'var(--accent-soft)' } : {}} onClick={() => setInv(on ? inv.filter(x => x !== id) : [...inv, id])}>{on ? '✓ ' : ''}{n}</button>; })}</div>
       </Field>
     </Modal>
   );

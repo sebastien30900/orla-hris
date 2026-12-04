@@ -1356,6 +1356,72 @@ button.choice:hover { border-color: var(--accent); }
 .check.guard .pill { margin-left: auto; }
 .chip.static { cursor: default; }
 .cov tr.hole td:first-child b { color: var(--signal); }
+/* Reporting : rémunération */
+.bandc { display: grid; gap: 6px; }
+.bc-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) 64px; gap: 10px; align-items: center; }
+.bc-l { font-size: 13px; font-weight: 600; }
+.bc-track { position: relative; height: 18px; }
+.bc-band { position: absolute; top: 5px; height: 8px; background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: 3px; }
+.bc-mid { position: absolute; top: 2px; height: 14px; width: 1px; background: var(--line-strong); }
+.bc-box { position: absolute; top: 3px; height: 12px; background: var(--accent); opacity: .75; border-radius: 3px; }
+.bc-med { position: absolute; top: 0; height: 18px; width: 3px; margin-left: -1px; background: var(--ink); border-radius: 1px; }
+.bc-v { text-align: right; font-size: 13px; font-weight: 700; line-height: 1.2; }
+.bc-v small { display: block; font-weight: 500; color: var(--ink-3); font-size: 11px; }
+.bc-axis { display: flex; justify-content: space-between; font-size: 11px; padding: 0 74px 0 46px; }
+.tile.warn { border-color: var(--signal); }
+.tile small.faint { font-size: 12px; line-height: 1.35; }
+.rep-note { font-size: 12px; margin-top: 8px; }
+/* Administration > Reporting : indicateurs, formules, affichage par rôle */
+.ind-sec { margin-top: 14px; }
+.ind-row { padding: 10px 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.ind-row:first-of-type { border-top: 0; }
+.ind-h { display: flex; align-items: center; gap: 12px; }
+.ind-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.ind-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.ind-tags .pill { font-size: 11px; }
+.ind-val { font-family: var(--font-display); font-size: 18px; white-space: nowrap; }
+code.formula, .defs.fx code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; color: var(--ink); overflow-wrap: anywhere; white-space: pre-wrap; display: block; }
+.defs.fx code { display: inline-block; padding: 2px 6px; font-size: 12px; }
+.defs.fx { grid-template-columns: minmax(0, 220px) minmax(0, 1fr); }
+.ind-how { margin: 0; font-size: 12.5px; }
+.ind-h4 { margin: 14px 0 4px; font-size: 13px; }
+.formula-in { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; resize: vertical; }
+.input.bad { border-color: var(--bad); }
+.form-err { color: var(--bad); font-size: 12.5px; margin: -6px 0 0; font-weight: 600; }
+.chips.ins { gap: 4px; }
+.chip.sm { padding: 2px 8px; font-size: 11.5px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.chip.ghost { background: var(--surface); }
+.chip:disabled { opacity: .45; cursor: not-allowed; }
+.grid2.tight { gap: 12px; }
+.ind-prev { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+.ind-prev b { font-family: var(--font-display); font-size: 24px; }
+.chart-prev { padding: 10px 8px; }
+.vis-t th.c, .vis-t td.c { text-align: center; width: 76px; }
+.vis-t input { width: 17px; height: 17px; accent-color: var(--accent); cursor: pointer; }
+.vis-t input:disabled { cursor: not-allowed; opacity: .35; }
+.vis-t tr.vis-sec td { background: var(--surface-2); }
+.vis-t td.vis-l { padding-left: 22px; }
+@media (max-width: 900px) {
+  .vis-t th.c, .vis-t td.c { width: 52px; padding-left: 2px; padding-right: 2px; font-size: 11px; }
+  .vis-t td.vis-l { padding-left: 12px; font-size: 12.5px; }
+  .vis-t th:first-child, .vis-t td:first-child { min-width: 150px; }
+  .ind-h { flex-wrap: wrap; }
+  .defs.fx { grid-template-columns: minmax(0, 1fr); gap: 2px 0; }
+  .defs.fx dd { margin-bottom: 8px; }
+  .bc-axis { padding-right: 74px; }
+}
+.vis-t .r-short { display: none; }
+@media (max-width: 900px) {
+  .vis-t .r-long { display: none; } .vis-t .r-short { display: inline; }
+  .vis-t th.c, .vis-t td.c { width: 40px; }
+  .vis-t th:first-child, .vis-t td:first-child { min-width: 0; }
+}
+table.t.vis-t th:first-child { white-space: normal; }
+@media (max-width: 900px) {
+  table.t.vis-t th, table.t.vis-t td { padding-left: 3px; padding-right: 3px; letter-spacing: 0; }
+  table.t.vis-t th:first-child, table.t.vis-t td:first-child { padding-left: 10px; }
+  table.t.vis-t th.c, table.t.vis-t td.c { width: 36px; }
+}
 
 /* Veille du 4 déc. : contrôle de paie, calibration, vivier, relances, objectifs reliés */
 .paycheck { background: var(--surface-2); border: 1px solid var(--line); }

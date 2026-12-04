@@ -6,13 +6,16 @@ import { cap } from '../claude';
 import { Drawer } from '../ui';
 import {
   A, K0, DATA, DEPTS, SITES, COUNTRIES, CONTRACTS, JOB_FAMILIES, GRADES, Filters, DEFAULT_FILTERS, isScoped, select, kpis, K,
-  headcountSeries, flowSeries, absSeries, pay, engagement, performance, keyMessages, mLabel, mShort, managerScope,
+  headcountSeries, flowSeries, absSeries, pay, comp, engagement, performance, keyMessages, mLabel, mShort, managerScope, Row,
 } from '../reporting/engine';
-import { LineChart, FlowBars, HBars, GapBars, C_CUR, C_LY } from '../reporting/charts';
+import { LineChart, FlowBars, HBars, GapBars, BandChart, ColBars, C_CUR, C_LY } from '../reporting/charts';
+import { BUILTIN, Ind, RepSec, Unit, allInds, visibleFor, isPay, fmtUnit, evalBy, evalLine } from '../reporting/catalog';
+import { evalFormula } from '../reporting/formula';
+import { LANG } from '../i18n';
 
-export const pct = (v: number | null | undefined, d = 1) => (v === null || v === undefined ? 'n/a' : (v * 100).toFixed(d).replace('.', ',') + ' %');
-const num = (v: number | null, d = 1) => (v === null ? 'n/a' : v.toFixed(d).replace('.', ','));
-const keur = (v: number) => (v >= 1e6 ? (v / 1e6).toFixed(1).replace('.', ',') + ' M€' : Math.round(v / 1000) + ' k€');
+/** Pourcentage dans la langue de l'interface : « 42,6 % » en français, « 42.6% » en anglais (un nombre seul n'est pas retraduit). */
+export const pct = (v: number | null | undefined, d = 1) => (v === null || v === undefined ? 'n/a' : LANG === 'en' ? (v * 100).toFixed(d) + '%' : (v * 100).toFixed(d).replace('.', ',') + ' %');
+const num = (v: number | null, d = 1) => (v === null ? 'n/a' : LANG === 'en' ? v.toFixed(d) : v.toFixed(d).replace('.', ','));
 
 /** Manager Orféo du rôle « manager » de la démo : Marc Dubois, directeur Produit. */
 export const MARC_MGR = 1;
@@ -27,6 +30,7 @@ export function useScope() {
 export function Reporting() {
   const { s, act } = useStore();
   const { locked, canPay } = useScope();
+  const rep = s.report;
   const [f, setF] = useState<Filters>(() => (locked ? { ...DEFAULT_FILTERS, mgr: MARC_MGR } : s.role === 'hrbp' ? { ...DEFAULT_FILTERS, d: [0, 1] } : DEFAULT_FILTERS));
   const [e, setE] = useState(A);
   const [panel, setPanel] = useState(false);
@@ -53,14 +57,105 @@ export function Reporting() {
     }).filter(x => x.k.hc > 0);
     const scopeLabel = scopeText(ff);
     const msgs = keyMessages({ scope: scopeLabel, month: mLabel(e, true), k, ly, ref, refLabel: 'Orféo', pay: canPay ? p : null, eng });
-    return { rows, k, ly, ref, p, eng, from, hc, hcLy, flows, abs, absLy, byDept, scopeLabel, msgs, depts };
+    const c = canPay ? comp(rows, e) : null, cLy = canPay ? comp(rows, e - 12) : null, cRef = canPay && refRows ? comp(refRows, e) : null;
+    const pLy = canPay ? pay(rows, e - 12) : null, pRef = canPay && refRows ? pay(refRows, e) : null;
+    return { rows, refRows, k, ly, ref, p, eng, from, hc, hcLy, flows, abs, absLy, byDept, scopeLabel, msgs, depts, c, cLy, cRef, pLy, pRef };
   }, [JSON.stringify(ff), e, canPay]);
 
-  const { k, ly, ref } = calc;
+  const { k, ly, ref, c } = calc;
   const msgKey = (i: number) => `${calc.scopeLabel}|${e}|${i}`;
   const canEdit = s.role === 'rh' || s.role === 'drh';
   const months = Array.from({ length: 12 }, (_, i) => A - i);
   const setDept = (d: number) => !locked && setF({ ...f, d: [d], mgr: null });
+
+  // Catalogue : formules modifiées, indicateurs ajoutés et affichage par rôle (Administration > Reporting)
+  const byId = useMemo(() => Object.fromEntries(allInds(rep).map(i => [i.id, i])) as Record<string, Ind>, [rep]);
+  const show = (id: string) => { const i = byId[id]; return !!i && visibleFor(i, rep, s.role) && (canPay || !isPay(i, rep)); };
+  const srcOf = (id: string) => rep.formulas[id] ?? (byId[id]?.custom ? byId[id].formula : undefined);
+  const tagOf = (id: string) => (rep.formulas[id] ? 'Formule modifiée' : byId[id]?.custom ? 'Indicateur ajouté' : undefined);
+  const tile = (id: string, b: { cur: number | null; ly: number | null; ref?: number | null }, x: { sub?: string; vs?: string; warn?: boolean; noRef?: boolean } = {}) => {
+    if (!show(id)) return null;
+    const i = byId[id]; const src = srcOf(id);
+    const v = src ? { cur: evalFormula(src, calc.rows, e), ly: evalFormula(src, calc.rows, e - 12), ref: calc.refRows ? evalFormula(src, calc.refRows, e) : undefined } : b;
+    return <Tile key={id} id={id} label={i.label} unit={i.unit} v={fmtUnit(i.unit, v.cur)} cur={v.cur} ly={v.ly} refV={v.ref} fmt={u => fmtUnit(i.unit, u)} good={i.good}
+      noRef={x.noRef} sub={src ? undefined : x.sub} vs={src ? undefined : x.vs} warn={!src && x.warn} tag={tagOf(id)} />;
+  };
+  const chart = (id: string, sub: React.ReactNode, body: () => React.ReactNode) => {
+    if (!show(id)) return null;
+    const i = byId[id]; const src = i.kind === 'fixed' ? undefined : srcOf(id); const tag = tagOf(id);
+    return (
+      <div className="card" key={id} data-ind={id}>
+        <div className="card-h"><h3>{i.label}</h3>{tag ? <span className="pill">{tag}</span> : sub}</div>
+        {src ? <FormulaChart ind={i} src={src} rows={calc.rows} e={e} onPick={i.dim === 'departement' && !locked ? setDept : undefined} /> : body()}
+      </div>
+    );
+  };
+  const customTiles = (sec: RepSec) => rep.custom.filter(i => i.sec === sec && i.kind === 'kpi').map(i => tile(i.id, { cur: null, ly: null }));
+  const customCharts = (sec: RepSec) => rep.custom.filter(i => i.sec === sec && i.kind !== 'kpi').map(i => chart(i.id, null, () => null));
+  const tiles = (items: React.ReactNode[]) => (items.some(Boolean) ? <div className="tiles">{items}</div> : null);
+  const charts = (items: React.ReactNode[]) => { const l = items.filter(Boolean); return !l.length ? null : l.length === 1 ? <>{l}</> : <div className="grid2">{l}</div>; };
+  const any = (...l: React.ReactNode[][]) => l.flat().some(Boolean);
+
+  const effT = [
+    tile('hc', { cur: k.hc, ly: ly.hc, ref: ref?.hc }, { noRef: true }), tile('women', { cur: k.women, ly: ly.women, ref: ref?.women }),
+    tile('age', { cur: k.age, ly: ly.age, ref: ref?.age }), tile('sen', { cur: k.sen, ly: ly.sen, ref: ref?.sen }), ...customTiles('eff'),
+  ];
+  const effC = [
+    chart('hcLine', <span className="faint">{`${calc.hc.length} mois`}</span>, () => (
+      <LineChart labels={calc.hc.map((_, i) => mShort(calc.from + i))} fmt={v => String(Math.round(v))} minZero={false}
+        series={[{ label: 'Effectif', values: calc.hc, color: C_CUR }, { label: 'Un an avant', values: calc.hcLy, color: C_LY, dash: true }]} />)),
+    chart('flows', <span className="faint">{`${k.hires} entrées, ${k.leavers} sorties depuis janvier`}</span>, () => (
+      <FlowBars data={calc.flows.map(x => ({ label: mShort(x.m).split(' ')[0].replace('.', ''), hires: x.hires, exits: x.exits }))} />)),
+    ...customCharts('eff'),
+  ];
+  const retT = [
+    tile('attr', { cur: k.attr, ly: ly.attr, ref: ref?.attr }), tile('vattr', { cur: k.vattr, ly: ly.vattr, ref: ref?.vattr }),
+    tile('early', { cur: k.early, ly: ly.early, ref: ref?.early }), tile('w10', { cur: k.w10, ly: ly.w10, ref: ref?.w10 }), ...customTiles('ret'),
+  ];
+  const yearCur = e >= A - 11 ? 2026 : 2025;
+  const retC = [
+    chart('attrDept', <span className="faint">Annualisée, cette année et l’an dernier. Touche une ligne pour filtrer.</span>, () => (<>
+      <HBars fmt={v => pct(v)} rows={calc.byDept.map(x => ({ label: x.name, cur: x.k.attr, ly: x.ly.attr, onClick: locked ? undefined : () => setDept(x.d) }))} />
+      <div className="legend"><span><span className="sw" style={{ background: C_CUR }} />{yearCur}</span><span><span className="sw" style={{ background: C_LY }} />Un an avant</span></div></>)),
+    ...customCharts('ret'),
+  ];
+  const absT = [
+    tile('absRate', { cur: k.absRate, ly: ly.absRate, ref: ref?.absRate }), tile('absDays', { cur: k.absDays, ly: ly.absDays, ref: ref?.absDays }),
+    tile('trained', { cur: k.trained, ly: ly.trained, ref: ref?.trained }), tile('hours', { cur: k.hours, ly: ly.hours, ref: ref?.hours }), ...customTiles('abs'),
+  ];
+  const absC = [
+    chart('absLine', <span className="faint">Maladie et accident, jours ouvrés</span>, () => (
+      <LineChart labels={calc.abs.map((_, i) => mShort(e - 11 + i))} fmt={v => pct(v)} tickEvery={2}
+        series={[{ label: '12 derniers mois', values: calc.abs, color: C_CUR }, { label: 'Un an avant', values: calc.absLy, color: C_LY, dash: true }]} />)),
+    ...customCharts('abs'),
+  ];
+  const cl = calc.cLy, cr = calc.cRef;
+  const remT = c ? [
+    tile('mass', { cur: c.mass, ly: c.massLy, ref: null }, { sub: 'CDI et CDD, en équivalent temps plein', noRef: true }),
+    tile('median', { cur: c.median, ly: c.medianLy, ref: cr?.median }),
+    tile('compa', { cur: c.compa, ly: c.compaLy, ref: cr?.compa }, { sub: 'Salaire divisé par le milieu de bande' }),
+    tile('incAvg', { cur: c.incAvg, ly: null, ref: cr?.incAvg }, { vs: `Budget ${pct(c.budget)}`, warn: (c.incAvg ?? 0) > c.budget, sub: `Revue de mars 2026, ${c.eligible} personnes éligibles` }),
+    tile('below', { cur: c.belowN, ly: cl?.belowN ?? null, ref: null }, { sub: `Dont ${c.belowW} femmes. ${fmtUnit('eur', c.belowCost)} pour les remettre au minimum`, warn: c.belowN > 0, noRef: true }),
+    tile('promo', { cur: c.promo, ly: null, ref: cr?.promo }, { vs: `${c.promoN} promotions, dont ${c.promoW} femmes` }),
+    tile('gap', { cur: calc.p?.gap ?? null, ly: calc.pLy?.gap ?? null, ref: calc.pRef?.gap }, { sub: 'Seuil de vigilance : 3 %', warn: (calc.p?.gap ?? 0) > 0.03 }),
+    tile('incW', { cur: c.incW, ly: null, ref: cr?.incW }, { vs: `Hommes : ${pct(c.incM)}`, sub: 'Hors promotions' }),
+  ] : [];
+  const remC = c ? [
+    chart('bands', <span className="faint">France, CDI et CDD</span>, () => <BandChart rows={c.byGrade.map(g => ({ label: 'G' + g.gr, ...g }))} />),
+    chart('compaHist', <span className="faint">{`${c.n} personnes`}</span>, () => (<>
+      <ColBars data={['< 0,90', '0,90-0,97', '0,97-1,03', '1,03-1,10', '> 1,10'].map((label, i) => ({ label, v: c.hist[i], color: i === 0 ? 'var(--signal)' : i === 4 ? C_LY : C_CUR }))} />
+      <p className="faint rep-note">{`${c.belowN} personnes sous le minimum de leur bande, ${c.aboveN} au-dessus du maximum.`}</p></>)),
+    chart('incPerf', <span className="faint">Revue de mars 2026, hors promotions</span>, () => (<>
+      <HBars fmt={v => pct(v)} rows={c.byPerf.filter(p => p.n > 0).map(p => ({ label: `Note ${p.perf} (${p.n})`, cur: p.inc, ly: p.guide }))} />
+      <div className="legend"><span><span className="sw" style={{ background: C_CUR }} />Réalisé</span><span><span className="sw" style={{ background: C_LY }} />Grille de mérite</span></div>
+      <p className="faint rep-note">{`Femmes ${pct(c.incW)}, hommes ${pct(c.incM)}. Moyenne pondérée ${pct(c.incAvg)} pour un budget de ${pct(c.budget)}.`}</p></>)),
+    chart('massDept', <span className="faint">Base annuelle, cette année et l’an dernier</span>, () => (<>
+      <HBars fmt={v => fmtUnit('eur', v)} rows={c.byDept.map(x => ({ label: x.name, cur: x.cur, ly: x.ly || null, onClick: locked ? undefined : () => setDept(x.d) }))} />
+      <div className="legend"><span><span className="sw" style={{ background: C_CUR }} />{yearCur}</span><span><span className="sw" style={{ background: C_LY }} />Un an avant</span></div></>)),
+    chart('gapGrade', <span className="faint">5 femmes et 5 hommes au moins</span>, () => calc.p ? <GapBars rows={calc.p.byGrade.map(g => ({ label: 'G' + g.gr, gap: g.gap, n: g.n }))} /> : null),
+  ] : [];
+  const remCustomT = customTiles('rem'), remCustomC = customCharts('rem');
+  const remPayHidden = !canPay && BUILTIN.some(i => i.sec === 'rem');
 
   return (
     <>
@@ -76,6 +171,7 @@ export function Reporting() {
           </select>
           <button className="btn" onClick={() => setPanel(true)}>Filtres{activeCount(ff, locked) ? <span className="count-b">{activeCount(ff, locked)}</span> : null}</button>
           <button className="btn" onClick={() => exportCsv(calc.byDept, e)}>Export Excel</button>
+          {s.role === 'rh' && <button className="btn ghost" onClick={() => act.go('parametrage', 'reporting/indicateurs')}>Indicateurs et formules</button>}
         </div>
       </div>
 
@@ -84,10 +180,10 @@ export function Reporting() {
         <span className="pill accent">{calc.scopeLabel}</span>
         {locked && <span className="faint">Périmètre limité à ta ligne hiérarchique (N-1 à N-n).</span>}
         {!locked && isScoped(ff) && <button className="link" onClick={() => setF(DEFAULT_FILTERS)}>Revenir à tout Orféo</button>}
-        <span className="faint">CDI et CDD{ff.ct.length !== 2 ? ' (filtre contrat modifié)' : ''} · {k.hc} personnes</span>
+        <span className="faint">{`CDI et CDD${ff.ct.length !== 2 ? ' (filtre contrat modifié)' : ''} · ${k.hc} personnes`}</span>
       </div>
 
-      <section className="card msgs">
+      {show('msgs') && <section className="card msgs">
         <div className="card-h"><h3>Messages clés</h3><span className="ai-chip">Rédigés par Vela, modifiables</span></div>
         <ol>
           {calc.msgs.filter(Boolean).map((m, i) => (
@@ -101,39 +197,13 @@ export function Reporting() {
             </li>
           ))}
         </ol>
-      </section>
+      </section>}
 
-      <h2 className="sec-t">Effectifs</h2>
-      <div className="tiles">
-        <Tile label="Effectif fin de mois" v={String(k.hc)} cur={k.hc} ly={ly.hc} refV={ref?.hc} fmt={v => String(Math.round(v))} good="up" noRef />
-        <Tile label="Part de femmes" v={pct(k.women)} cur={k.women} ly={ly.women} refV={ref?.women} fmt={v => pct(v)} />
-        <Tile label="Âge moyen" v={num(k.age) + ' ans'} cur={k.age} ly={ly.age} refV={ref?.age} fmt={v => num(v) + ' ans'} />
-        <Tile label="Ancienneté moyenne" v={num(k.sen) + ' ans'} cur={k.sen} ly={ly.sen} refV={ref?.sen} fmt={v => num(v) + ' ans'} />
-      </div>
-      <div className="grid2">
-        <div className="card"><div className="card-h"><h3>Évolution de l’effectif</h3><span className="faint">{calc.hc.length} mois</span></div>
-          <LineChart labels={calc.hc.map((_, i) => mShort(calc.from + i))} fmt={v => String(Math.round(v))} minZero={false}
-            series={[{ label: 'Effectif', values: calc.hc, color: C_CUR }, { label: 'Un an avant', values: calc.hcLy, color: C_LY, dash: true }]} />
-        </div>
-        <div className="card"><div className="card-h"><h3>Entrées et sorties</h3><span className="faint">{k.hires} entrées, {k.leavers} sorties depuis janvier</span></div>
-          <FlowBars data={calc.flows.map(x => ({ label: mShort(x.m).split(' ')[0].replace('.', ''), hires: x.hires, exits: x.exits }))} />
-        </div>
-      </div>
+      {any(effT, effC) && <><h2 className="sec-t">Effectifs</h2>{tiles(effT)}{charts(effC)}</>}
 
-      <h2 className="sec-t">Rétention</h2>
-      <div className="tiles">
-        <Tile label="Attrition annualisée" v={pct(k.attr)} cur={k.attr} ly={ly.attr} refV={ref?.attr} fmt={v => pct(v)} good="down" />
-        <Tile label="Dont volontaire" v={pct(k.vattr)} cur={k.vattr} ly={ly.vattr} refV={ref?.vattr} fmt={v => pct(v)} good="down" />
-        <Tile label="Turnover moins d’un an" v={pct(k.early)} cur={k.early} ly={ly.early} refV={ref?.early} fmt={v => pct(v)} good="down" />
-        <Tile label="Femmes en G10 et plus" v={pct(k.w10)} cur={k.w10} ly={ly.w10} refV={ref?.w10} fmt={v => pct(v)} good="up" />
-      </div>
-      <div className="card">
-        <div className="card-h"><h3>Attrition par département</h3><span className="faint">Annualisée, cette année et l’an dernier. Touche une ligne pour filtrer.</span></div>
-        <HBars fmt={v => pct(v)} rows={calc.byDept.map(x => ({ label: x.name, cur: x.k.attr, ly: x.ly.attr, onClick: locked ? undefined : () => setDept(x.d) }))} />
-        <div className="legend"><span><span className="sw" style={{ background: C_CUR }} />{e >= A - 11 ? 2026 : 2025}</span><span><span className="sw" style={{ background: C_LY }} />Un an avant</span></div>
-      </div>
+      {any(retT, retC) && <><h2 className="sec-t">Rétention</h2>{tiles(retT)}{charts(retC)}</>}
 
-      <h2 className="sec-t">Comparaison par département</h2>
+      {show('deptTable') && <><h2 className="sec-t">Comparaison par département</h2>
       <div className="card scroll-x" style={{ padding: 0 }}>
         <table className="t resp cmp">
           <thead><tr><th>Département</th><th>Effectif</th><th>Attrition</th><th>Moins d’un an</th><th>Femmes</th><th>Absentéisme</th><th>Formés</th></tr></thead>
@@ -152,39 +222,20 @@ export function Reporting() {
             <tr className="total"><td className="lead"><b>{calc.scopeLabel}</b></td><td data-label="Effectif" className="num">{k.hc}</td><td data-label="Attrition" className="num">{pct(k.attr)}</td><td data-label="Moins d’un an" className="num">{pct(k.early)}</td><td data-label="Femmes" className="num">{pct(k.women, 0)}</td><td data-label="Absentéisme" className="num">{pct(k.absRate)}</td><td data-label="Formés" className="num">{pct(k.trained, 0)}</td></tr>
           </tbody>
         </table>
-      </div>
+      </div></>}
 
-      <h2 className="sec-t">Absences et formation</h2>
-      <div className="tiles">
-        <Tile label="Absentéisme maladie" v={pct(k.absRate)} cur={k.absRate} ly={ly.absRate} refV={ref?.absRate} fmt={v => pct(v)} good="down" />
-        <Tile label="Jours d’absence par personne" v={num(k.absDays)} cur={k.absDays} ly={ly.absDays} refV={ref?.absDays} fmt={v => num(v)} good="down" />
-        <Tile label="Salariés formés" v={pct(k.trained, 0)} cur={k.trained} ly={ly.trained} refV={ref?.trained} fmt={v => pct(v, 0)} good="up" />
-        <Tile label="Heures de formation par personne" v={num(k.hours)} cur={k.hours} ly={ly.hours} refV={ref?.hours} fmt={v => num(v)} good="up" />
-      </div>
-      <div className="card">
-        <div className="card-h"><h3>Taux d’absentéisme mensuel</h3><span className="faint">Maladie et accident, jours ouvrés</span></div>
-        <LineChart labels={calc.abs.map((_, i) => mShort(e - 11 + i))} fmt={v => pct(v)} tickEvery={2}
-          series={[{ label: '12 derniers mois', values: calc.abs, color: C_CUR }, { label: 'Un an avant', values: calc.absLy, color: C_LY, dash: true }]} />
-      </div>
+      {any(absT, absC) && <><h2 className="sec-t">Absences et formation</h2>{tiles(absT)}{charts(absC)}</>}
 
-      <h2 className="sec-t">Rémunération et égalité</h2>
-      {!canPay ? <div className="card restricted">Données réservées aux rôles autorisés (exception module rémunération).</div> : !calc.p ? <div className="card restricted">Moins de 10 personnes dans ce périmètre : les données de rémunération ne sont pas affichées.</div> : (
-        <div className="grid2">
-          <div className="col" style={{ gap: 12 }}>
-            <div className="tiles two">
-              <div className="tile"><span className="t-l">Masse salariale annuelle de base</span><b className="num">{keur(calc.p.mass)}</b><small className="faint">CDI et CDD, en équivalent temps plein</small></div>
-              <div className="tile"><span className="t-l">Salaire de base moyen</span><b className="num">{keur(calc.p.avgBase)}</b><small className="faint">Arrondi au millier</small></div>
-            </div>
-            <div className={'callout' + ((calc.p.gap ?? 0) > 0.03 ? ' warn' : '')}><span className="ico">⚖</span><div><b>Écart femmes hommes à grade égal : {pct(calc.p.gap)}</b><div className="faint">Moyenne pondérée des grades où l’on compte au moins 5 femmes et 5 hommes. Seuil de vigilance : 3 %.</div></div></div>
-            <button className="btn" onClick={() => act.go('benchmark')}>Voir le positionnement marché</button>
-          </div>
-          <div className="card"><div className="card-h"><h3>Écart de salaire par grade</h3></div>
-            <GapBars rows={calc.p.byGrade.map(g => ({ label: 'G' + g.gr, gap: g.gap, n: g.n }))} />
-          </div>
-        </div>
-      )}
+      {(any(remT, remC, remCustomT, remCustomC) || remPayHidden || (canPay && !c)) && <section data-sec="rem">
+        <h2 className="sec-t">Rémunération et égalité</h2>
+        {!canPay ? <div className="card restricted">Données réservées aux rôles autorisés (exception module rémunération).</div>
+          : !c ? <div className="card restricted">Moins de 10 personnes dans ce périmètre : les données de rémunération ne sont pas affichées.</div> : null}
+        {tiles([...remT, ...remCustomT])}
+        {charts([...remC, ...remCustomC])}
+        {canPay && c && <div className="row" style={{ marginTop: 12 }}><button className="btn" onClick={() => act.go('benchmark')}>Voir le positionnement marché</button></div>}
+      </section>}
 
-      <h2 className="sec-t">Engagement</h2>
+      {show('eng') && <><h2 className="sec-t">Engagement</h2>
       {!calc.eng ? <div className="card restricted">Moins de 5 répondants dans ce périmètre.</div> : (
         <div className="tiles">
           <Tile label="Engagement" v={pct(calc.eng.e[0], 0)} cur={calc.eng.e[0]} ly={calc.eng.e[1]} fmt={v => pct(v, 0)} good="up" pts />
@@ -193,9 +244,10 @@ export function Reporting() {
           <Tile label="Bien-être" v={pct(calc.eng.wb[0], 0)} cur={calc.eng.wb[0]} ly={calc.eng.wb[1]} fmt={v => pct(v, 0)} good="up" pts />
         </div>
       )}
-      <p className="faint" style={{ marginTop: 6 }}>Enquête d’octobre 2026, {calc.eng?.n ?? 0} répondants, comparée à octobre 2025. Résultats non affichés sous 5 répondants.</p>
+      <p className="faint" style={{ marginTop: 6 }}>Enquête d’octobre 2026, {calc.eng?.n ?? 0} répondants, comparée à octobre 2025. Résultats non affichés sous 5 répondants.</p></>}
+      {any(customTiles('eng'), customCharts('eng')) && <>{tiles(customTiles('eng'))}{charts(customCharts('eng'))}</>}
 
-      <details className="card fold" open={perfOpen} onToggle={ev => setPerfOpen((ev.target as HTMLDetailsElement).open)}>
+      {show('perf') && <details className="card fold" open={perfOpen} onToggle={ev => setPerfOpen((ev.target as HTMLDetailsElement).open)}>
         <summary><h3>Performance et bien-être</h3><span className="faint">Revue annuelle 2025, mise en avant de janvier à avril</span></summary>
         {(() => { const p = performance(calc.depts); return (
           <div className="col" style={{ marginTop: 12 }}>
@@ -207,7 +259,8 @@ export function Reporting() {
             <div className="legend"><span><span className="sw" style={{ background: 'var(--accent)' }} />4 et 5</span><span><span className="sw" style={{ background: 'var(--line-strong)' }} />3</span><span><span className="sw" style={{ background: 'var(--signal)' }} />1 et 2</span></div>
             <p className="faint">Note de bien-être moyenne {num(p.wb[0])} sur 10 ({num(p.wb[1])} un an avant), {pct(p.wbLow[0], 0)} des répondants sous 5.</p>
           </div>); })()}
-      </details>
+      </details>}
+      {any(customTiles('perf'), customCharts('perf')) && <div style={{ marginTop: 12 }}>{tiles(customTiles('perf'))}{charts(customCharts('perf'))}</div>}
 
       <details className="card fold">
         <summary><h3>Définitions et règles de calcul</h3></summary>
@@ -217,13 +270,33 @@ export function Reporting() {
           <dt>Turnover moins d’un an</dt><dd>Même calcul sur les salariés de moins de 12 mois d’ancienneté.</dd>
           <dt>Comparaison Orféo</dt><dd>Même indicateur calculé sans les filtres de périmètre (département, pays, site, manager).</dd>
           <dt>Absentéisme</dt><dd>Jours de maladie et d’accident divisés par les jours ouvrés théoriques au prorata du temps de travail.</dd>
+          <dt>Compa-ratio</dt><dd>Salaire de base divisé par le milieu de la bande du grade. Bandes du Royaume-Uni majorées de 12 %.</dd>
+          <dt>Augmentation moyenne</dt><dd>Augmentations de la revue de mars pondérées par le salaire avant revue, sur les personnes éligibles (arrivées avant octobre 2025, CDI et CDD).</dd>
           <dt>Confidentialité</dt><dd>Aucun taux sous 5 personnes, aucune donnée de rémunération sous 10, écart femmes hommes seulement avec 5 femmes et 5 hommes par grade. Jamais de nom.</dd>
+          <dt>Formules</dt><dd>Toutes les formules sont consultables, et modifiables par l’Admin HRIS, dans Administration, Reporting.</dd>
         </dl>
       </details>
 
       {panel && <FilterPanel f={ff} locked={locked} onChange={setF} onClose={() => setPanel(false)} />}
     </>
   );
+}
+
+/** Graphique calculé par une formule : barres par dimension, ou courbe sur 12 mois. */
+export function FormulaChart({ ind, src, rows, e, onPick }: { ind: Ind; src: string; rows: Row[]; e: number; onPick?: (k: number) => void }) {
+  const fmt = (v: number) => fmtUnit(ind.unit, v);
+  if (ind.kind === 'bars' && ind.dim) {
+    const g = evalBy(src, ind.dim, rows, e);
+    if (!g.some(x => x.cur !== null)) return <p className="faint">Pas assez de personnes par groupe pour afficher ce graphique.</p>;
+    return (<>
+      <HBars fmt={fmt} rows={g.map(x => ({ label: x.label, cur: x.cur, ly: x.ly, onClick: onPick ? () => onPick(x.key) : undefined }))} />
+      <div className="legend"><span><span className="sw" style={{ background: C_CUR }} />{mLabel(e, true)}</span><span><span className="sw" style={{ background: C_LY }} />Un an avant</span></div>
+    </>);
+  }
+  const l = evalLine(src, rows, e);
+  if (!l.cur.some(v => v !== null)) return <p className="faint">Pas assez de personnes pour afficher ce graphique.</p>;
+  return <LineChart labels={l.months.map(m => mShort(m))} fmt={fmt} tickEvery={2} minZero={ind.unit !== 'nb'}
+    series={[{ label: '12 derniers mois', values: l.cur, color: C_CUR }, { label: 'Un an avant', values: l.ly, color: C_LY, dash: true }]} />;
 }
 
 function scopeText(f: Filters) {
@@ -236,28 +309,29 @@ function scopeText(f: Filters) {
 }
 const activeCount = (f: Filters, locked: boolean) => f.d.length + f.co.length + f.s.length + f.jf.length + f.g.length + f.gr.length + (f.ct.length !== 2 ? 1 : 0) + (f.mgr !== null && !locked ? 1 : 0);
 
-function Delta({ cur, ly, fmt, good, abs }: { cur: number | null; ly: number | null; fmt?: (v: number) => string; good: 'up' | 'down' | 'none'; abs?: boolean }) {
+function Delta({ cur, ly, fmt, good, abs, rel }: { cur: number | null; ly: number | null; fmt?: (v: number) => string; good: 'up' | 'down' | 'none'; abs?: boolean; rel?: boolean }) {
   if (cur === null || ly === null || ly === undefined) return null;
-  const d = cur - ly;
+  const d = rel ? (ly ? cur / ly - 1 : 0) : cur - ly;
   const eps = abs ? 0.5 : 0.0005;
   if (Math.abs(d) < eps) return <span className="delta flat">=</span>;
   const better = good === 'none' ? null : (d > 0) === (good === 'up');
   const txt = abs ? (d > 0 ? '+' : '') + Math.round(d) : (d > 0 ? '+' : '') + (fmt ? fmt(d) : (d * 100).toFixed(1).replace('.', ',') + ' pt');
-  if (!abs && /^[+-]?0(,0)? (pt|ans)?$/.test(txt.trim())) return <span className="delta flat">=</span>;
+  if (!abs && /^[+-]?0([.,]0+)?( pt| ans| ?%)?$/.test(txt.trim())) return <span className="delta flat">=</span>;
   return <span className={'delta ' + (better === null ? 'flat' : better ? 'good' : 'bad')}>{d > 0 ? '▲' : '▼'} {txt}</span>;
 }
 
-function Tile({ label, v, cur, ly, refV, fmt, good = 'none', noRef, pts }: { label: string; v: string; cur: number | null; ly: number | null; refV?: number | null; fmt: (v: number) => string; good?: 'up' | 'down' | 'none'; noRef?: boolean; pts?: boolean }) {
-  const ptsFmt = (d: number) => (d * 100).toFixed(pts ? 0 : 1).replace('.', ',') + ' pt';
-  const isPct = v.includes('%');
+function Tile({ id, label, v, cur, ly, refV, fmt, good = 'none', noRef, pts, unit, sub, vs, warn, tag }: { id?: string; label: string; v: string; cur: number | null; ly: number | null; refV?: number | null; fmt: (v: number) => string; good?: 'up' | 'down' | 'none'; noRef?: boolean; pts?: boolean; unit?: Unit; sub?: string; vs?: string; warn?: boolean; tag?: string }) {
+  const u: Unit | 'x' = unit ?? (v.includes('%') ? 'pct' : label.startsWith('Effectif') ? 'nb' : 'x');
+  const dFmt = u === 'pct' ? (d: number) => (d * 100).toFixed(pts ? 0 : 1).replace('.', ',') + ' pt' : u === 'eur' ? (d: number) => pct(d) : u === 'ratio' ? (d: number) => fmtUnit('ratio', d) : (d: number) => num(d);
   return (
-    <div className="tile">
-      <span className="t-l">{label}</span>
+    <div className={'tile' + (warn ? ' warn' : '')} data-ind={id}>
+      <span className="t-l">{label}{tag && <span className="pill" style={{ marginLeft: 6 }}>{tag}</span>}</span>
       <b className="num">{v}</b>
       <span className="t-c">
-        {cur !== null && ly !== null ? <Delta cur={cur} ly={ly} good={good} abs={!isPct && label.startsWith('Effectif')} fmt={isPct ? ptsFmt : d => num(d)} /> : null}
-        <span className="faint">vs N-1 {ly === null ? 'n/a' : fmt(ly)}</span>
+        {cur !== null && ly !== null ? <Delta cur={cur} ly={ly} good={good} abs={u === 'nb'} rel={u === 'eur'} fmt={dFmt} /> : null}
+        <span className="faint">{vs ?? `vs N-1 ${ly === null ? 'n/a' : fmt(ly)}`}</span>
       </span>
+      {sub && <small className="faint">{sub}</small>}
       {refV !== undefined && refV !== null && !noRef && <span className="t-ref faint">Orféo {fmt(refV)}</span>}
     </div>
   );

@@ -16,6 +16,7 @@ import { ROLE_PERSON, candsOf } from './store';
 import type { Campaign } from './store';
 import { select, kpis, A as DATA, DEFAULT_FILTERS } from './reporting/engine';
 import { policyGaps, polTitle, ruleText } from './policies';
+import { reportAdmin } from './reportVoice';
 import { addDays } from './util';
 import { fmtDate, norm, uid } from './util';
 import { isFem } from './faces';
@@ -748,7 +749,7 @@ export function v15Voice(text: string, c: VCtx): VReply | null {
   const eng = looksEnglish(t0);
   const t = eng ? norm(toFr(t0)) : t0;
   const src = eng ? toFr(text.toLowerCase()) : text;
-  const r = veilleVoice(t, c) ?? campaign(t, c) ?? policyAdmin(t, c) ?? recruit(t, c) ?? admin(t, src, c) ?? onbLate(t, c) ?? decideTraining(t, c) ?? decideAbsences(t, c) ?? whoIsOut(t, src, c) ?? learning(t, src, c) ?? nav(t, c);
+  const r = veilleVoice(t, c) ?? campaign(t, c) ?? policyAdmin(t, c) ?? reportAdmin(text, c) ?? recruit(t, c) ?? admin(t, src, c) ?? onbLate(t, c) ?? decideTraining(t, c) ?? decideAbsences(t, c) ?? whoIsOut(t, src, c) ?? learning(t, src, c) ?? nav(t, c);
   if (r || !eng) return r;
   // Absence dite en anglais : on passe la phrase traduite au libre-service (télétravail, arrêt, congés).
   const self = selfServe(src, { s: c.s, confirm: c.confirm, act: c.act });

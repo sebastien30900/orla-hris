@@ -1,6 +1,7 @@
 // Centre d'administration : une entrée par module, une recherche transverse, des rubriques par module.
 import { JourneyPlans, ActorChecklists } from './SettingsJourney';
 import { PolicyDocs, PolicyGaps, PolicyQuestions, PolicyNote, PolicyAssistant } from './SettingsPolicies';
+import { RepIndicators, RepRoles } from './SettingsReporting';
 import React, { useState } from 'react';
 import { useStore } from '../store';
 import { SUBREASONS, GRADES, DEPARTMENTS, ABSENCE_POLICIES, COMPANY } from '../data';
@@ -39,7 +40,9 @@ export const MODULES: Mod[] = [
     { id: 'modeles', label: 'Modèles de formulaires', keys: 'revue annuelle entretien de parcours professionnel essai feedback' }, { id: 'periodes', label: 'Périodes d’objectifs', keys: 'objectif période semestre smart' }, { id: 'liens', label: 'Objectifs reliés aux priorités', keys: 'objectif priorité entreprise cascade relier okr alignement' }] },
   { id: 'compensation', label: 'Compensation', ico: '€', desc: 'Grades et bandes de salaire, règles du benchmark', secs: [
     { id: 'bandes', label: 'Grades et bandes', keys: 'grade bande salaire minimum maximum' }, { id: 'bench', label: 'Benchmark', keys: 'marché compa-ratio veille' }] },
-  { id: 'reporting', label: 'Reporting', ico: '▤', desc: 'Seuils de confidentialité, exports planifiés', secs: [
+  { id: 'reporting', label: 'Reporting', ico: '▤', desc: 'Indicateurs et formules, affichage par rôle, confidentialité, exports planifiés', secs: [
+    { id: 'indicateurs', label: 'Indicateurs et formules', keys: 'kpi indicateur formule calcul graphique ajouter attrition rémunération masse salariale compa-ratio absentéisme' },
+    { id: 'roles', label: 'Affichage par rôle', keys: 'rôle afficher masquer kpi graphique manager hrbp drh ceo visibilité' },
     { id: 'confid', label: 'Confidentialité', keys: 'seuil anonymat confidentialité' }, { id: 'exports', label: 'Exports planifiés', keys: 'export excel planifié' }] },
   { id: 'integrations', label: 'Intégrations', ico: '⇄', desc: 'Paie, SSO, agendas, signature, job boards, export SFTP', secs: [
     { id: 'liste', label: 'Toutes les intégrations', keys: 'paie sftp export csv sso entra yousign slack api' }] },
@@ -131,6 +134,8 @@ function Section({ mod, sec }: { mod: string; sec: string }) {
     case 'flux/relances': return <StaleSettings />;
     case 'compensation/bandes': return <Bands />;
     case 'compensation/bench': return <BenchRules />;
+    case 'reporting/indicateurs': return <RepIndicators />;
+    case 'reporting/roles': return <RepRoles />;
     case 'reporting/confid': return <Confid />;
     case 'reporting/exports': return <Exports />;
     case 'integrations/liste': return <Integrations />;

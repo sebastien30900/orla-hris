@@ -1,4 +1,5 @@
 import type { Done } from './journey';
+import type { RepConfig, Ind, RepRole } from './reporting/catalog';
 import { PolicyDoc, PolicyQ, SEED_POLICIES, SEED_POLICY_QS, sameQ } from './policies';
 import React, { createContext, useContext, useRef, useState, useCallback, useEffect } from 'react';
 import { Candidate, Config, DEFAULT_CONFIG, Offer, Position, Role, SEED_CANDIDATES, SEED_BD_CANDIDATES, SEED_DATA_CANDIDATES, SEEDED_JOBS, SEED_POSITIONS, TODAY, personById, PEOPLE, GRADES } from './data';
@@ -56,6 +57,8 @@ export interface State {
   org: OrgPatch; pub?: Record<string, Record<string, unknown>>; hipo: string[]; leaders: string[]; seenCands: string[]; reorgs: { date: string; label: string; by: Role }[];
   /** Campagnes d'évaluation lancées par un HRBP ou la DRH sur leur périmètre. */
   campaigns: Campaign[]; policies: PolicyDoc[]; policyQs: PolicyQ[]; guards: Record<string, boolean>;
+  /** Reporting : formules modifiées, indicateurs ajoutés et affichage par rôle, réglés par l'Admin HRIS. */
+  report: RepConfig;
   mine: Mine;
   journey: { at: number; done: Done };
   /** Décisions du manager sur les demandes de l'équipe (absences, formations, notes de frais). */
@@ -78,7 +81,7 @@ const initial = (): State => ({
   ],
   aiLog: [], config: JSON.parse(JSON.stringify(DEFAULT_CONFIG)), linkedinSent: [], toasts: [], nextCode: 300,
   objectives: seedObjectives(), forms: seedForms(),
-  org: { moves: {}, titles: {}, depts: {}, added: [], removed: [] }, campaigns: [], policies: SEED_POLICIES.map(d => ({ ...d, rules: [...d.rules] })), policyQs: SEED_POLICY_QS.map(q => ({ ...q })), guards: {}, seenCands: [...SEED_CANDIDATES, ...SEED_BD_CANDIDATES, ...SEED_DATA_CANDIDATES].filter(c => c.stage !== 'nouveau').map(c => c.id), hipo: ['lea', 'malik', 'zoe', 'sami'], leaders: ['thomas', 'helene', 'marc', 'claire', 'julien', 'kevin', 'agnes'], reorgs: [],
+  org: { moves: {}, titles: {}, depts: {}, added: [], removed: [] }, campaigns: [], policies: SEED_POLICIES.map(d => ({ ...d, rules: [...d.rules] })), policyQs: SEED_POLICY_QS.map(q => ({ ...q })), guards: {}, report: { formulas: {}, custom: [], vis: {} }, seenCands: [...SEED_CANDIDATES, ...SEED_BD_CANDIDATES, ...SEED_DATA_CANDIDATES].filter(c => c.stage !== 'nouveau').map(c => c.id), hipo: ['lea', 'malik', 'zoe', 'sami'], leaders: ['thomas', 'helene', 'marc', 'claire', 'julien', 'kevin', 'agnes'], reorgs: [],
   mine: { addr: {}, leaves: [], requests: [] },
   journey: { at: 0, done: {} },
   decided: {},
@@ -329,6 +332,11 @@ function makeActions(set: (u: Updater) => void, get: () => State) {
     updatePolicy: (id: string, patch: Partial<PolicyDoc>) => set(s => ({ ...s, policies: s.policies.map(d => d.id === id ? { ...d, ...patch } : d) })),
     removePolicy: (id: string) => set(s => ({ ...s, policies: s.policies.filter(d => d.id !== id) })),
     askPolicy: (q: string, who: string) => set(s => { const ex = s.policyQs.find(x => !x.answer && sameQ(x.q, q)); return { ...s, policyQs: ex ? s.policyQs.map(x => x === ex ? { ...x, n: x.n + 1, at: s.today } : x) : [{ id: 'pq' + Date.now(), q, who, at: s.today, n: 1 }, ...s.policyQs] }; }),
+    setRepFormula: (id: string, src: string | null) => set(s => { const f = { ...s.report.formulas }; if (src === null) delete f[id]; else f[id] = src; return { ...s, report: { ...s.report, formulas: f } }; }),
+    saveRepInd: (i: Ind) => set(s => ({ ...s, report: { ...s.report, custom: s.report.custom.some(x => x.id === i.id) ? s.report.custom.map(x => x.id === i.id ? i : x) : [...s.report.custom, i] } })),
+    removeRepInd: (id: string) => set(s => { const vis = { ...s.report.vis }; delete vis[id]; return { ...s, report: { ...s.report, custom: s.report.custom.filter(x => x.id !== id), vis } }; }),
+    setRepVis: (id: string, roles: RepRole[] | null) => set(s => { const vis = { ...s.report.vis }; if (roles === null) delete vis[id]; else vis[id] = roles; return { ...s, report: { ...s.report, vis } }; }),
+    resetRepVis: () => set(s => ({ ...s, report: { ...s.report, vis: {} } })),
     setGuard: (id: string, on: boolean) => set(s => ({ ...s, guards: { ...s.guards, [id]: on } })),
     answerPolicyQ: (id: string, answer: string) => set(s => ({ ...s, policyQs: s.policyQs.map(x => x.id === id ? { ...x, answer, answeredAt: s.today } : x) })),
     markSeen: (id: string, seen = true) => set(s => (s.seenCands.includes(id) === seen ? s : { ...s, seenCands: seen ? [...s.seenCands, id] : s.seenCands.filter(x => x !== id) })),

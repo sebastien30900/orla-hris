@@ -137,3 +137,55 @@ export function RangeBar({ p25, p50, p75, own, lo, hi }: { p25: number; p50: num
     </span>
   );
 }
+
+const k = (v: number) => Math.round(v / 1000) + ' k€';
+/** Bandes de salaire par grade : plage minimum à maximum, du 1er au 3e quartile, médiane. */
+export function BandChart({ rows }: { rows: { label: string; min: number; max: number; mid: number; p25: number | null; p50: number | null; p75: number | null; n: number }[] }) {
+  const lo = Math.floor(Math.min(...rows.map(r => Math.min(r.min, r.p25 ?? r.min))) / 10000) * 10000;
+  const hi = Math.ceil(Math.max(...rows.map(r => Math.max(r.max, r.p75 ?? r.max))) / 10000) * 10000;
+  const pc = (v: number) => `${((v - lo) / (hi - lo || 1)) * 100}%`;
+  const ticks = [0, 1, 2, 3, 4].map(i => lo + ((hi - lo) * i) / 4);
+  return (
+    <div className="bandc">
+      {rows.map(r => (
+        <div key={r.label} className="bc-row" title={`${r.label} : bande ${k(r.min)} à ${k(r.max)}${r.p50 !== null ? `, médiane ${k(r.p50)}` : ''}, ${r.n} personnes`}>
+          <span className="bc-l">{r.label}</span>
+          <span className="bc-track">
+            <span className="bc-band" style={{ left: pc(r.min), width: `calc(${pc(r.max)} - ${pc(r.min)})` }} />
+            <span className="bc-mid" style={{ left: pc(r.mid) }} />
+            {r.p25 !== null && r.p75 !== null && <span className="bc-box" style={{ left: pc(r.p25), width: `calc(${pc(r.p75)} - ${pc(r.p25)})` }} />}
+            {r.p50 !== null && <span className="bc-med" style={{ left: pc(r.p50) }} />}
+          </span>
+          <span className="bc-v num">{r.p50 === null ? <span className="faint">n/a</span> : k(r.p50)}<small>{`${r.n} pers.`}</small></span>
+        </div>
+      ))}
+      <div className="bc-axis faint num">{ticks.map(t => <span key={t}>{k(t)}</span>)}</div>
+      <Legend items={[['Bande min. à max.', 'var(--line-strong)'], ['Du 1er au 3e quartile', C_CUR], ['Médiane', 'var(--ink)']]} />
+    </div>
+  );
+}
+
+/** Colonnes simples, valeur au-dessus de chaque barre. */
+export function ColBars({ data, h = 160, fmt = (v: number) => String(v) }: { data: { label: string; v: number; color?: string }[]; h?: number; fmt?: (v: number) => string }) {
+  const [ref, w] = useWidth<HTMLDivElement>();
+  const hi = nice(Math.max(...data.map(d => d.v), 4));
+  const T = 18, B = 34, ih = h - T - B, n = data.length, slot = w / n, bw = Math.min(46, slot * 0.6);
+  const y = (v: number) => T + ih - (v / hi) * ih;
+  return (
+    <div ref={ref} className="chart">
+      <svg width={w} height={h} role="img" aria-label={data.map(d => `${d.label} ${fmt(d.v)}`).join(', ')}>
+        <line x1={0} x2={w} y1={T + ih} y2={T + ih} className="grid-l" />
+        {data.map((d, i) => {
+          const cx = slot * i + slot / 2;
+          return (
+            <g key={i}>
+              <rect x={cx - bw / 2} y={y(d.v)} width={bw} height={T + ih - y(d.v)} rx={3} fill={d.color ?? C_CUR} />
+              <text x={cx} y={y(d.v) - 5} textAnchor="middle" className="ax" style={{ fontWeight: 700, fill: 'var(--ink-2)' }}>{fmt(d.v)}</text>
+              {d.label.split('\n').map((l, j) => <text key={j} x={cx} y={T + ih + 14 + j * 12} textAnchor="middle" className="ax">{l}</text>)}
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}

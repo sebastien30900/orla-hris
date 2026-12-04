@@ -139,7 +139,7 @@ export function select(f: Filters, ignoreScope = false): Row[] {
     (!scope || (headOnly ? x.d === (f.mgr! - 1) : f.mgr === 0 || scope.has(x.mgr))));
 }
 
-const active = (x: Row, m: number) => x.h <= m && (x.t === -1 || x.t > m);
+export const active = (x: Row, m: number) => x.h <= m && (x.t === -1 || x.t > m);
 const avg = (a: number[]) => (a.length ? a.reduce((s, v) => s + v, 0) / a.length : 0);
 
 export interface K {
@@ -192,12 +192,13 @@ export function absSeries(rows: Row[], from: number, to: number) {
 export function pay(rows: Row[], e: number) {
   const a = rows.filter(x => active(x, e) && x.ct <= 1);
   if (a.length < PAY_MIN) return null;
-  const mass = a.reduce((s, x) => s + x.sal * x.fte, 0);
+  const sal = (x: Row) => salAt(x, e);
+  const mass = a.reduce((s, x) => s + sal(x) * x.fte, 0);
   const fte = a.reduce((s, x) => s + x.fte, 0);
   let wsum = 0, gsum = 0; const byGrade: { gr: number; gap: number | null; n: number }[] = [];
   for (const gr of GRADES) {
     const c = a.filter(x => x.gr === gr); const f = c.filter(x => x.g === 0), h = c.filter(x => x.g === 1);
-    if (f.length >= GAP_MIN && h.length >= GAP_MIN) { const gap = 1 - avg(f.map(x => x.sal)) / avg(h.map(x => x.sal)); byGrade.push({ gr, gap, n: c.length }); wsum += c.length; gsum += gap * c.length; }
+    if (f.length >= GAP_MIN && h.length >= GAP_MIN) { const gap = 1 - avg(f.map(sal)) / avg(h.map(sal)); byGrade.push({ gr, gap, n: c.length }); wsum += c.length; gsum += gap * c.length; }
     else byGrade.push({ gr, gap: null, n: c.length });
   }
   return { mass: Math.round(mass / 1e5) * 1e5, avgBase: Math.round(mass / fte / 1000) * 1000, gap: wsum ? gsum / wsum : null, byGrade, n: a.length };
@@ -276,4 +277,68 @@ function keyMessagesEn(f: Facts): string[] {
   if (k.absRate !== null && ly.absRate !== null) sig.push({ score: Math.abs(k.absRate - ly.absRate) / 0.005, text: `The sickness and accident absenteeism rate is ${pct(k.absRate)} since January (${pct(ly.absRate)} last year).` });
   sig.sort((a, b) => b.score - a.score);
   return [m1, sig[0]?.text ?? '', sig[1]?.text ?? ''];
+}
+
+// ---------- Rémunération : bandes, compa-ratio, revue salariale de mars 2026, promotions ----------
+/** Bandes de salaire par grade (France), alignées sur Administration > Compensation. Royaume-Uni : +12 %. */
+export const BANDS: Record<number, { min: number; mid: number; max: number }> = {
+  6: { min: 30000, mid: 34000, max: 38000 }, 7: { min: 38000, mid: 43000, max: 48000 }, 8: { min: 45000, mid: 50000, max: 56000 },
+  9: { min: 52000, mid: 58000, max: 64000 }, 10: { min: 60000, mid: 68000, max: 76000 }, 11: { min: 75000, mid: 85000, max: 95000 }, 12: { min: 100000, mid: 115000, max: 130000 },
+};
+export const REVIEW_M = mIdx(2026, 3);
+export const REVIEW_BUDGET = 0.035;
+const UK_F = 1.12;
+const band = (x: Row) => { const b = BANDS[x.gr]; const f = x.co === 1 ? UK_F : 1; return { min: b.min * f, mid: b.mid * f, max: b.max * f }; };
+/** Tirage stable par personne, pour des données fictives reproductibles. */
+const hr = (i: number, k: number) => { let t = (Math.imul(i + 1, 7919) + Math.imul(k + 1, 104729) + 0x6d2b79f5) >>> 0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const PERF_P = [0.04, 0.12, 0.5, 0.26, 0.08];
+const MERIT = [0, 0.012, 0.027, 0.041, 0.056];
+/** Revue de mars 2026 : note de performance, promotion et augmentation de chaque personne éligible (arrivée avant octobre 2025). */
+export function reviewOf(x: Row) {
+  const eligible = x.h <= mIdx(2025, 9) && x.ct <= 1;
+  let a = 0, perf = 4; const r = hr(x.i, 1);
+  for (let k = 0; k < 5; k++) { a += PERF_P[k]; if (r < a) { perf = k; break; } }
+  const promo = eligible && perf >= 3 && hr(x.i, 2) < 0.2;
+  const compaNow = x.sal / band(x).mid;
+  const adj = compaNow < 0.92 ? 0.008 : compaNow > 1.08 ? -0.008 : 0;
+  const inc = !eligible ? 0 : promo ? 0.085 : Math.max(0, MERIT[perf] + adj + (hr(x.i, 3) - 0.5) * 0.006);
+  return { eligible, perf: perf + 1, promo, inc, prev: Math.round(x.sal / (1 + inc) / 100) * 100 };
+}
+export const salAt = (x: Row, m: number) => (m >= REVIEW_M ? x.sal : reviewOf(x).prev);
+const q = (a: number[], p: number) => { if (!a.length) return 0; const s = [...a].sort((u, v) => u - v); const i = (s.length - 1) * p, lo = Math.floor(i); return s[lo] + (s[Math.min(s.length - 1, lo + 1)] - s[lo]) * (i - lo); };
+
+export function comp(rows: Row[], e: number) {
+  const at = (m: number) => rows.filter(x => active(x, m) && x.ct <= 1);
+  const a = at(e), b = at(e - 12);
+  if (a.length < PAY_MIN) return null;
+  const sal = (m: number) => (x: Row) => salAt(x, m);
+  const compa = (l: Row[], m: number) => (l.length ? avg(l.map(x => salAt(x, m) / band(x).mid)) : null);
+  const mass = (l: Row[], m: number) => l.reduce((s, x) => s + salAt(x, m) * x.fte, 0);
+  const cur = (x: Row) => salAt(x, e);
+  const below = a.filter(x => cur(x) < band(x).min), above = a.filter(x => cur(x) > band(x).max);
+  const rev = a.map(x => ({ x, r: reviewOf(x) })).filter(z => z.r.eligible && e >= REVIEW_M);
+  const revBase = rev.reduce((s, z) => s + z.r.prev, 0);
+  const incAvg = revBase ? rev.reduce((s, z) => s + z.r.prev * z.r.inc, 0) / revBase : null;
+  const incOf = (l: typeof rev) => (l.length >= MIN_GROUP ? avg(l.map(z => z.r.inc)) : null);
+  const byGrade = GRADES.map(gr => {
+    const c = a.filter(x => x.gr === gr && x.co === 0);
+    const b0 = BANDS[gr];
+    return { gr, n: c.length, ...b0, p25: c.length >= MIN_GROUP ? q(c.map(cur), 0.25) : null, p50: c.length >= MIN_GROUP ? q(c.map(cur), 0.5) : null, p75: c.length >= MIN_GROUP ? q(c.map(cur), 0.75) : null };
+  }).filter(g => g.n > 0);
+  const cr = a.map(x => cur(x) / band(x).mid);
+  const hist = [[0, 0.9], [0.9, 0.97], [0.97, 1.03], [1.03, 1.1], [1.1, 9]].map(([lo, hi]) => cr.filter(v => v >= lo && v < hi).length);
+  const byPerf = [1, 2, 3, 4, 5].map(p => { const l = rev.filter(z => z.r.perf === p && !z.r.promo); return { perf: p, n: l.length, inc: incOf(l), guide: MERIT[p - 1] }; });
+  const byDept = DEPTS.map((name, d) => ({ d, name, cur: mass(a.filter(x => x.d === d), e), ly: mass(b.filter(x => x.d === d), e - 12) })).filter(x => x.cur > 0);
+  return {
+    n: a.length, mass: mass(a, e), massLy: b.length ? mass(b, e - 12) : null,
+    median: q(a.map(sal(e)), 0.5), medianLy: b.length ? q(b.map(sal(e - 12)), 0.5) : null,
+    compa: compa(a, e), compaLy: compa(b, e - 12),
+    below: below.length / a.length, belowN: below.length, belowW: below.filter(x => x.g === 0).length, belowCost: below.reduce((s, x) => s + (band(x).min - cur(x)) * x.fte, 0),
+    above: above.length / a.length, aboveN: above.length,
+    incAvg, budget: REVIEW_BUDGET, eligible: rev.length,
+    promo: rev.length ? rev.filter(z => z.r.promo).length / rev.length : null, promoN: rev.filter(z => z.r.promo).length,
+    incW: incOf(rev.filter(z => z.x.g === 0 && !z.r.promo)), incM: incOf(rev.filter(z => z.x.g === 1 && !z.r.promo)),
+    promoW: rev.filter(z => z.r.promo && z.x.g === 0).length,
+    byGrade, hist, byPerf, byDept,
+  };
 }

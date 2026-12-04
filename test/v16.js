@@ -35,7 +35,7 @@ const fs = require('fs');
   // 1. Admin SIRH : menu, plafond de télétravail et pièce jointe à la voix
   await role('rh');
   const navTxt = (await p.locator('.nav .nav-item').allTextContents()).map(x => x.trim()).filter(Boolean);
-  check(/Accueil|Home/.test(navTxt[0]) && /Administration/.test(navTxt[4]) && /Absences|Time off/.test(navTxt[1]), 'menu Admin SIRH, Administration en dernier', navTxt.join(' / '));
+  check(/Accueil|Home/.test(navTxt[0]) && /Administration/.test(navTxt[navTxt.findIndex(x => /Démo|Demo/.test(x)) - 1]) && /Absences|Time off/.test(navTxt[1]), 'menu Admin SIRH, Administration en dernier', navTxt.join(' / '));
   let r = await say(FR ? 'Limite le télétravail à 2 jours par semaine' : 'Limit remote work to 2 days a week');
   check(/2/.test(r), 'plafond : carte préparée', r);
   r = await confirmLast();

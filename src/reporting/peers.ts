@@ -102,7 +102,23 @@ export function posText(v: number, st: PeerStat) {
 /** Mieux ou moins bien que la médiane, selon le sens d'amélioration de l'indicateur. */
 export const better = (v: number, st: PeerStat, good: 'up' | 'down' | 'none') => (good === 'none' || Math.abs(v - st.med) < 1e-9 ? null : (v > st.med) === (good === 'up'));
 
-export const canPeer = (cfg: PeerCfg, role: string) => cfg.on && cfg.share && cfg.roles.includes(role as RepRole);
+export const canPeer = (cfg: PeerCfg, role: string) => cfg.on && cfg.roles.includes(role as RepRole);
+
+/** Nombres bruts (effectif, masse salariale, nombre de personnes) : rien à comparer d'une entreprise à l'autre. Seuls les ratios, pourcentages et moyennes par personne le sont. */
+export const RAW_KEYS: PeerKey[] = ['hc', 'mass', 'below'];
+export const isRawKey = (k: string) => (RAW_KEYS as string[]).includes(k);
+export const CMP_KEYS = PEER_KEYS.filter(k => !isRawKey(k));
+/** Groupe le plus fin d'abord (secteur et taille), puis le secteur, puis la taille, quand il manque des entreprises. */
+export const LEVELS: PeerGroup[] = ['both', 'secteur', 'taille'];
+export type AutoStat = PeerStat & { g: PeerGroup; fine: boolean };
+export function autoStat(k: PeerKey): AutoStat {
+  for (const g of LEVELS) { const st = peerStat(k, g); if (st.ok) return { ...st, g, fine: g === 'both' }; }
+  return { ...peerStat(k, 'both'), g: 'both', fine: true };
+}
+/** Précision affichée quand la comparaison n'a pas pu se faire au niveau le plus fin. */
+export const fallbackText = (st: AutoStat, en: boolean) => st.fine || !st.ok ? '' : st.g === 'secteur'
+  ? (en ? 'same sector only: not enough companies of the same size' : 'même secteur seulement : pas assez d’entreprises de même taille')
+  : (en ? 'same size only: not enough companies in the sector' : 'même taille seulement : pas assez d’entreprises du secteur');
 
 /** Libellés et sens des indicateurs comparables (pour la voix et le tableau de l'administration). */
 export const PEER_META: Record<PeerKey, { label: string; unit: 'nb' | 'pct' | 'eur' | 'ans' | 'jours' | 'heures' | 'ratio'; good: 'up' | 'down' | 'none'; sec: string }> = {

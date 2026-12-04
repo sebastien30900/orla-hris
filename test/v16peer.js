@@ -25,29 +25,27 @@ const FRW = /(^|[\s(«“'’])(le|la|les|des|du|une|est|pour|avec|dans|sur|pas|
     const scan = async (sel) => { if (FR) return; const t = await p.locator(sel).allInnerTexts(); for (const x of t.join('\n').split('\n')) { const s = x.trim(); if (s && FRW.test(s.replace(/\b(Orféo|Vela)\b/g, ''))) left.add(sel + ' | ' + s.slice(0, 140)); } };
     const pick = async (g) => { await p.click(`[data-testid=peer-bar] .peer-seg button[data-g="${g}"]`); await p.waitForTimeout(350); };
 
-    // 1. DRH : comparaison au secteur, tous les indicateurs
+    // 1. DRH : comparaison affichée d'office, au groupe le plus fin, ratios et pourcentages seulement
     await role('drh'); await nav('Reporting');
-    check(await p.locator('[data-testid=peer-bar]').count() === 1 && await p.locator('.t-peer').count() === 0, vp + ' DRH : choix de comparaison, rien d’affiché par défaut');
-    await pick('secteur');
-    check(await p.locator('[data-ind="attr"] .t-peer[data-peer=ok]').count() === 1, vp + ' tuile attrition comparée au secteur');
+    check(await p.locator('[data-testid=peer-bar]').count() === 1 && await p.locator('[data-testid=peer-bar] .peer-seg').count() === 0, vp + ' DRH : comparaison affichée, sans choix de groupe');
+    check(await p.locator('[data-ind="attr"] .t-peer[data-peer=ok]').count() === 1, vp + ' tuile attrition comparée');
+    check(await p.locator('[data-ind="hc"] .t-peer').count() === 0, vp + ' effectif : nombre brut, pas comparé');
     const rows = await p.locator('[data-testid=peer-table] tbody tr').count();
-    check(rows === 24, vp + ' tableau : les 24 indicateurs comparés', rows);
+    check(rows === 21, vp + ' tableau : 21 indicateurs comparés (sans les nombres bruts)', rows);
+    check(await p.locator('[data-testid=peer-table] tr[data-key="hc"], [data-testid=peer-table] tr[data-key="mass"]').count() === 0, vp + ' tableau : ni effectif ni masse salariale');
     check(await p.locator('[data-testid=peer-table] tr[data-key="median"]').count() === 1, vp + ' DRH : rémunération comparée');
+    check(await p.locator('[data-testid=peer-table] tr[data-key="attr"][data-level="both"]').count() === 1, vp + ' attrition : secteur et taille, le niveau le plus fin');
+    check(await p.locator('[data-testid=peer-table] tr[data-key="engE"]:not([data-level="both"]):not(.few)').count() === 1, vp + ' engagement : groupe élargi, faute de 5 entreprises de même secteur et taille');
+    check(await p.locator('[data-ind="engE"] .peer-fb').count() === 1, vp + ' tuile engagement : groupe élargi précisé', await p.locator('[data-ind="engE"]').innerText().catch(() => ''));
     await scan('[data-testid=peer-bar]'); await scan('.tile .t-peer');
     await p.locator('[data-testid=peer-bar]').screenshot({ path: path.join(shots, `peer-table-${vp}-${lang}.png`) });
     check(await wide() <= W + 1, vp + ' pas de défilement horizontal (reporting comparé)', await wide());
-    // Secteur et taille : l'engagement n'a que 4 entreprises, il est masqué
-    await pick('both');
-    check(await p.locator('[data-testid=peer-table] tr[data-key="engE"].few').count() === 1, vp + ' secteur et taille : engagement masqué sous 5 entreprises');
-    check(await p.locator('[data-ind="engE"] .t-peer[data-peer=few]').count() === 1, vp + ' tuile engagement : moins de 5 entreprises');
-    await scan('[data-testid=peer-bar]'); await scan('.tile .t-peer');
     if (vp === 'd') await p.locator('.tiles').first().screenshot({ path: path.join(shots, `peer-tiles-${lang}.png`) });
     else await p.screenshot({ path: path.join(shots, `peer-mobile-${lang}.png`) });
 
     // 2. Manager : sa ligne, jamais la rémunération
     await role('manager'); await nav('Reporting');
     check(await p.locator('[data-testid=peer-bar]').count() === 1, vp + ' manager : benchmark activé par défaut');
-    await pick('taille');
     check(await p.locator('[data-testid=peer-table] tr[data-key="median"]').count() === 0 && await p.locator('[data-testid=peer-table] tr[data-key="attr"]').count() === 1, vp + ' manager : pas de rémunération dans la comparaison');
 
     // 3. Administration : rôles, partage, page tenants
@@ -65,13 +63,13 @@ const FRW = /(^|[\s(«“'’])(le|la|les|des|du|une|est|pour|avec|dans|sur|pas|
       check(await p.locator('[data-testid=peer-bar]').count() === 0, 'rôle décoché : le manager ne voit plus le benchmark');
       await role('rh'); await nav('Administration'); await p.click('.adm-tile:has-text("Reporting")'); await p.waitForTimeout(300);
       await p.click('.adm-l:has-text("' + T('Benchmark entreprises', 'Company benchmark') + '")'); await p.waitForTimeout(300);
-      await p.locator('[data-opt="share"] input').uncheck(); await p.waitForTimeout(200);
-      check(await p.locator('[data-testid=peer-noshare]').count() === 1, 'sans partage : avertissement donnant-donnant');
+      await p.locator('[data-opt="on"] input').uncheck(); await p.waitForTimeout(200);
+      check(await p.locator('[data-opt="share"]').count() === 0, 'un seul réglage : activer vaut partager (donnant-donnant)');
       await role('drh'); await nav('Reporting');
-      check(await p.locator('[data-testid=peer-bar]').count() === 0, 'sans partage : plus de comparaison');
+      check(await p.locator('[data-testid=peer-bar]').count() === 0 && await p.locator('.t-peer').count() === 0, 'désactivé : plus aucune comparaison dans le reporting');
       await role('rh'); await nav('Administration'); await p.click('.adm-tile:has-text("Reporting")'); await p.waitForTimeout(300);
       await p.click('.adm-l:has-text("' + T('Benchmark entreprises', 'Company benchmark') + '")'); await p.waitForTimeout(300);
-      await p.locator('[data-opt="share"] input').check(); await p.locator('[data-role="manager"] input').check(); await p.waitForTimeout(200);
+      await p.locator('[data-opt="on"] input').check(); await p.locator('[data-role="manager"] input').check(); await p.waitForTimeout(200);
 
       // 4. Voix
       if (!(await p.locator('#vela-input').count())) { await p.locator('.fab').click(); await p.waitForTimeout(300); }
@@ -90,7 +88,9 @@ const FRW = /(^|[\s(«“'’])(le|la|les|des|du|une|est|pour|avec|dans|sur|pas|
       r = await say(T('Comment se situe notre attrition par rapport au secteur ?', 'How does our attrition compare with our sector?'));
       check(/(médiane|median)/i.test(r) && /(entreprises|companies)/.test(r) && await p.locator('[data-testid=peer-table]').count() === 1, 'voix : attrition comparée au secteur, reporting ouvert', r);
       r = await say(T('Et l’engagement par rapport aux entreprises du même secteur et de la même taille ?', 'And engagement compared with companies of the same sector and same size?'));
-      check(/(Pas de comparaison possible|No comparison possible)/.test(r), 'voix : engagement sous le seuil de 5 entreprises', r);
+      check(/(même secteur seulement|same sector only)/.test(r), 'voix : engagement comparé au secteur, groupe élargi précisé', r);
+      r = await say(T('Compare notre effectif avec les autres entreprises', 'Compare our headcount with other companies'));
+      check(/(ratios|raw number|nombre brut)/.test(r), 'voix : effectif non comparé, nombre brut', r);
       r = await say(T('Compare-nous aux entreprises de notre taille', 'Compare us with companies of our size'));
       check(/(Je compare|I’m comparing)/.test(r), 'voix : vue d’ensemble par taille', r);
       await role('manager');

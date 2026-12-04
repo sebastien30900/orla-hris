@@ -4,7 +4,7 @@
 import type { VCtx, VReply } from './v15Voice';
 import { LANG, t as tx } from './i18n';
 import { REP_ROLES, RepRole, fmtUnit } from './reporting/catalog';
-import { PeerGroup, PeerKey, PEER_KEYS, PEER_META, MIN_CO, peerStat, groupLabel, canPeer, better, posText, isPayKey, ownValues } from './reporting/peers';
+import { PeerKey, PEER_META, MIN_CO, groupLabel, canPeer, better, posText, isPayKey, ownValues, isRawKey, CMP_KEYS, autoStat, fallbackText } from './reporting/peers';
 
 const L = (fr: string, en: string) => (LANG === 'en' ? en : fr);
 const ROLE_L: Record<RepRole, [string, string]> = { manager: ['les managers', 'managers'], hrbp: ['les HRBP', 'HRBPs'], drh: ['la DRH', 'the HR Director'], rh: ['l’Admin HRIS', 'the HRIS admin'], ceo: ['le CEO', 'the CEO'] };
@@ -37,11 +37,6 @@ function keyOf(t: string): PeerKey | null {
   if (/(effectif|headcount)/.test(t)) return 'hc';
   return null;
 }
-const groupIn = (t: string): PeerGroup => {
-  const size = /(taille|\bsize\b|nombre de (salaries|collaborateurs)|effectif similaire|headcount band)/.test(t);
-  const sec = /(secteur|sector|industry)/.test(t);
-  return size && sec ? 'both' : size ? 'taille' : 'secteur';
-};
 
 export function peerVoice(t0: string, raw: string, c: VCtx): VReply | null {
   const t = t0 === raw ? t0 : `${t0} ${raw}`;
@@ -53,7 +48,7 @@ export function peerVoice(t0: string, raw: string, c: VCtx): VReply | null {
   if (adminAsk) {
     const off = /(desactive|disable|turn off|coupe|arrete|ferme|retire|stop)/.test(t);
     if (/(partage|share|sharing)/.test(t)) {
-      act.setPeer({ share: !off });
+      act.setPeer({ share: !off, on: !off });
       return { text: off ? L('Orféo ne partage plus ses indicateurs : ses agrégats seront retirés du benchmark sous 30 jours, et la comparaison n’est plus disponible.', 'Orféo no longer shares its indicators: its aggregates will be removed from the benchmark within 30 days, and the comparison is no longer available.') : L('Orféo partage de nouveau ses indicateurs agrégés, la comparaison est disponible.', 'Orféo shares its aggregated indicators again, the comparison is available.') };
     }
     const roles = REP_ROLES.map(r => r[0]).filter(r => (r === 'manager' && /\bmanagers?\b/.test(t)) || (r === 'hrbp' && /\bhrbps?\b/.test(t)) || (r === 'drh' && /\b(drh|hr director)\b/.test(t)) || (r === 'rh' && /\b(admin|hris|sirh)\b/.test(t)) || (r === 'ceo' && /\bceo\b/.test(t)));
@@ -63,34 +58,37 @@ export function peerVoice(t0: string, raw: string, c: VCtx): VReply | null {
       const who = roles.map(r => L(ROLE_L[r][0], ROLE_L[r][1])).join(L(' et ', ' and '));
       return { text: off ? L(`C’est fait : ${who} ne voient plus le benchmark entre entreprises.`, `Done: ${who} no longer see the company benchmark.`) : L(`C’est fait : ${who} voient le benchmark entre entreprises.`, `Done: ${who} now see the company benchmark.`) };
     }
-    act.setPeer({ on: !off });
+    act.setPeer({ on: !off, share: !off });
     return { text: off ? L('Le benchmark entre entreprises est désactivé dans le reporting.', 'The company benchmark is now off in Reporting.') : L('Le benchmark entre entreprises est activé dans le reporting, pour les rôles cochés dans l’administration.', 'The company benchmark is now on in Reporting, for the roles ticked in Administration.') };
   }
 
   // Comparaison : rôles du reporting seulement
   if (!['manager', 'hrbp', 'drh', 'rh', 'ceo'].includes(role)) return null;
   if (!cfg.on) return { text: L('Le benchmark entre entreprises n’est pas activé. L’Admin HRIS peut l’activer dans Administration, Reporting.', 'The company benchmark is not enabled. The HRIS admin can turn it on in Administration, Reporting.') };
-  if (!cfg.share) return { text: L('Orféo ne partage pas ses indicateurs agrégés, la comparaison avec les autres entreprises n’est donc pas disponible.', 'Orféo does not share its aggregated indicators, so the comparison with other companies is not available.') };
   if (!canPeer(cfg, role)) return { text: L('Le benchmark entre entreprises n’est pas ouvert à ton rôle.', 'The company benchmark is not open to your role.') };
-  const g = groupIn(t); const mgr = role === 'manager';
+  const mgr = role === 'manager';
   const who = mgr ? L('ta ligne', 'your team') : 'Orféo'; const Who = mgr ? L('Ta ligne', 'Your team') : 'Orféo';
   const k = keyOf(t);
   if (k && isPayKey(k) && mgr) return { text: L('La rémunération n’est pas accessible aux managers, même en benchmark.', 'Pay data is not available to managers, even in the benchmark.') };
   const own = ownValues(mgr);
-  act.go('reporting', 'peer:' + g);
-  const grp = tx(groupLabel(g));
+  act.go('reporting');
+  const grp = tx(groupLabel('both'));
+  const EN = LANG === 'en';
   if (k) {
-    const m = PEER_META[k]; const st = peerStat(k, g); const v = own[k]; const lab = tx(m.label);
-    if (!st.ok) return { text: L(`Pas de comparaison possible pour ${lab.toLowerCase()} : seules ${st.n} entreprises l’ont partagé dans ce groupe (${grp}), il en faut ${MIN_CO}.`, `No comparison possible for ${lab.toLowerCase()}: only ${st.n} companies shared it in this group (${grp}), ${MIN_CO} are needed.`) };
+    const m = PEER_META[k]; const lab = tx(m.label);
+    if (isRawKey(k)) return { text: L(`Le benchmark ne compare que des ratios et des pourcentages : ${lab.toLowerCase()} est un nombre brut, qui dépend surtout de la taille de l’entreprise. Compare plutôt l’attrition, la part de femmes ou l’absentéisme.`, `The benchmark only compares ratios and percentages: ${lab.toLowerCase()} is a raw number that mostly depends on company size. Compare attrition, share of women or absence rate instead.`) };
+    const st = autoStat(k); const v = own[k];
+    if (!st.ok) return { text: L(`Pas de comparaison possible pour ${lab.toLowerCase()} : moins de ${MIN_CO} entreprises l’ont partagé, même en élargissant au secteur ou à la taille.`, `No comparison possible for ${lab.toLowerCase()}: fewer than ${MIN_CO} companies shared it, even widening to sector or size.`) };
+    const grpK = tx(groupLabel(st.g)) + (st.fine ? '' : (EN ? ', ' : ', ') + fallbackText(st, EN));
     if (v === null || v === undefined) return { text: L(`Pas assez de personnes dans ${who} pour calculer cet indicateur.`, `Not enough people in ${who} to compute this indicator.`) };
     const f = (x: number) => fmtUnit(m.unit, x); const b = better(v, st, m.good);
     const pos = LANG === 'en' ? ({ 'dans le quart le plus bas': 'in the lowest quarter', 'sous la médiane': 'below the median', 'au-dessus de la médiane': 'above the median', 'dans le quart le plus haut': 'in the highest quarter' } as Record<string, string>)[posText(v, st)] : posText(v, st);
     const verdict = b === null ? '' : b ? L(', c’est mieux que la plupart', ', better than most') : L(', c’est un point d’attention', ', a point to watch');
-    return { text: L(`${lab} : ${f(v)} pour ${who}, contre une médiane de ${f(st.med)} chez ${st.n} entreprises (${grp}). ${Who} est ${pos}${verdict}. J’ai ouvert le reporting avec la comparaison.`,
-      `${lab}: ${f(v)} for ${who}, against a median of ${f(st.med)} across ${st.n} companies (${grp}). ${Who} is ${pos}${verdict}. I opened Reporting with the comparison.`) };
+    return { text: L(`${lab} : ${f(v)} pour ${who}, contre une médiane de ${f(st.med)} chez ${st.n} entreprises (${grpK}). ${Who} est ${pos}${verdict}. J’ai ouvert le reporting avec la comparaison.`,
+      `${lab}: ${f(v)} for ${who}, against a median of ${f(st.med)} across ${st.n} companies (${grpK}). ${Who} is ${pos}${verdict}. I opened Reporting with the comparison.`) };
   }
   // Vue d'ensemble : meilleurs et moins bons indicateurs par rapport à la médiane
-  const rows = PEER_KEYS.filter(x => PEER_META[x].good !== 'none' && !(mgr && isPayKey(x))).map(x => ({ x, st: peerStat(x, g), v: own[x] }))
+  const rows = CMP_KEYS.filter(x => PEER_META[x].good !== 'none' && !(mgr && isPayKey(x))).map(x => ({ x, st: autoStat(x), v: own[x] }))
     .filter(r => r.st.ok && r.v !== null && r.v !== undefined && r.st.med)
     .map(r => ({ ...r, d: ((r.v as number) - r.st.med) / Math.abs(r.st.med) * (PEER_META[r.x].good === 'up' ? 1 : -1) }))
     .sort((a, b) => b.d - a.d);

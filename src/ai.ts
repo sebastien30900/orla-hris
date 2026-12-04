@@ -1,6 +1,6 @@
 import { cap } from './claude';
 
-export const DEMO_INTERVIEW = "Très bon entretien avec Journeh. Points forts : elle connaît parfaitement l'optimisation de tournées, elle a mené la refonte du module de planification chez Kardinal, et elle est très structurée dans sa façon de prioriser avec la donnée. Point d'attention : elle n'a pas encore managé de chefs de produit et elle a une autre offre en cours, il faudra aller vite. Je lui mets 5 sur 5. Elle est aujourd'hui à 54 000 euros fixe avec 8 % de variable, chez un éditeur SaaS d'environ 300 personnes. Ses prétentions sont à 60 000 euros. À long terme elle veut devenir Head of Product et encadrer une équipe.";
+export const DEMO_INTERVIEW = "Très bon entretien avec Leïla. Points forts : elle connaît parfaitement l'optimisation de tournées, elle a mené la refonte du module de planification chez Kardinal, et elle est très structurée dans sa façon de prioriser avec la donnée. Point d'attention : elle n'a pas encore managé de chefs de produit et elle a une autre offre en cours, il faudra aller vite. Je lui mets 5 sur 5. Elle est aujourd'hui à 54 000 euros fixe avec 8 % de variable, chez un éditeur SaaS d'environ 300 personnes. Ses prétentions sont à 60 000 euros. À long terme elle veut devenir Head of Product et encadrer une équipe.";
 
 type Field = { id: string; label: string; type: string };
 

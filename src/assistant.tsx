@@ -1,29 +1,86 @@
+import { SEEDED_JOBS } from './data';
+import { LANG, trText, t as tx } from './i18n';
 import React, { useEffect, useRef, useState } from 'react';
-import { useStore, State, ROLE_LABEL, schedule, needsCeo } from './store';
+import { useStore, State, ROLE_LABEL, ROLE_PERSON, schedule, needsCeo, candsOf } from './store';
 import { PEOPLE, personById, JOB_DESC_CDP, Role, ABSENCE_POLICIES } from './data';
 import { cap, speak, stopSpeaking, warmup } from './claude';
 import { MicButton } from './voice';
-import { fmtDate, norm, addDays, firstName } from './util';
+import { fmtDate, norm, addDays, firstName, euros } from './util';
 import { structureInterview } from './ai';
 import { askData } from './pages/Reporting';
 import { benchSummary } from './reporting/benchText';
-import { slotsFrom, inviteBody, managerUpdate, REJECT_VU, REJECT_NON_VU } from './pages/Recruiting';
+import { journeyVoice, JCtx } from './journeyVoice';
+import { journeyTodos } from './journey';
+import { eventsOf } from './scope';
+import { formVoice, isFormIntent, FReply } from './formVoice';
+import { pubVoice, isPubIntent } from './pubVoice';
+import { v15Voice, openUpdate, frOf } from './v15Voice';
+import { isGamifIntent } from './gamifVoice';
+import { orgPeople } from './OrgChart';
+import { deN } from './pages/FormDoc';
+import { selfServe, selfFacts, POLICY_TEXT, prepareLeave, prepareAddress, departSim, balanceText, SelfCtx, ConfirmAttach } from './selfservice';
+import { policyText, docForLink, polTitle } from './policies';
+import type { AbsFile } from './catalog';
+import { AttachIcon, AttachChip } from './pages/Absences';
+import { slotsFrom, inviteBody, managerUpdate, REJECT_VU, REJECT_NON_VU, offerDefaults, offerTexts, parseOffer } from './pages/Recruiting';
 
 type Msg =
   | { id: string; kind: 'user' | 'bot' | 'sys'; text: string; links?: { label: string; run: () => void }[] }
-  | { id: string; kind: 'confirm'; title: string; rows: [string, string][]; run: () => string; state: 'pending' | 'done' | 'cancelled'; confirmLabel?: string };
+  | { id: string; kind: 'confirm'; title: string; rows: [string, string][]; run: (file?: AbsFile) => string; state: 'pending' | 'done' | 'cancelled'; confirmLabel?: string; attach?: ConfirmAttach; file?: AbsFile };
 
 const mid = () => Math.random().toString(36).slice(2, 9);
+const lcFirst = (x: string) => x.charAt(0).toLowerCase() + x.slice(1);
 
 const WORDS: Record<string, number> = { un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5 };
 
 const SUGGESTIONS: Record<Role, string[]> = {
-  rh: ['Où sommes-nous sous le marché en rémunération ?', 'Quelle est l’attrition du département Tech ?', 'Crée deux positions de chef de produit sous Marc', 'Génère l’annonce et diffuse-la', 'Passe Journeh en entretien', 'Refuse poliment tous les autres candidats', 'Où en est l’arrivée de Journeh ?'],
+  rh: ['Où sommes-nous sous le marché en rémunération ?', 'Quelle est l’attrition du département Tech ?', 'Crée deux positions de product project manager sous Marc', 'Génère l’annonce et diffuse-la', 'Passe Leïla en entretien', 'Refuse poliment tous les autres candidats', 'Où en est l’arrivée de Leïla ?'],
+  hrbp: ['Quels événements RH sur mon périmètre ce mois-ci ?', 'Quelle est l’attrition du département Tech ?', 'Quelle fourchette de marché pour un product manager G9 ?'],
   recruteur: ['Quelle fourchette de marché pour un product manager G9 ?', 'Quels sont les meilleurs candidats ?', 'Passe Paul Mercier en entretien'],
   drh: ['Quel est l’absentéisme à Nantes ?', 'Où sommes-nous sous le marché en rémunération ?', 'Valide les positions en attente', 'Qu’est-ce qui attend ma validation ?'],
-  ceo: ['Quelle est l’attrition du département Tech ?', 'Combien de salariés à Londres ?', 'Valide les positions de chef de produit', 'Combien coûtent ces deux postes ?'],
-  manager: ['Comment se situe le turnover de mon équipe ?', 'Comment progresser sur le feedback ?', 'Je dois recruter un product designer', 'Quelque chose à surveiller dans mon équipe ?', 'Crée un petit-déjeuner d’accueil pour Journeh'],
-  journeh: ['Combien de jours de congés j’aurai en 2027 ?', 'Qu’est-ce que je dois faire avant mon arrivée ?'],
+  ceo: ['Quelle est l’attrition du département Tech ?', 'Combien de salariés à Londres ?', 'Valide les positions de product project manager', 'Combien coûtent ces deux postes ?'],
+  manager: ['Comment se situe le turnover de mon équipe ?', 'Comment progresser sur le feedback ?', 'Je dois recruter un product designer', 'Quelque chose à surveiller dans mon équipe ?', 'Crée un petit-déjeuner d’accueil pour Leïla'],
+  collab: ['Il me reste combien de jours de RTT ?', 'Quelle est la politique de télétravail ?', 'Comment marche l’intéressement ?'],
+  journeh: ['Il me reste combien de jours de RTT ?', 'J’ai déménagé, j’ai droit à combien de jours ?', 'Pose-moi 4 jours de RTT entre le 25/11 et le 29/11', 'Si je démissionne demain, combien me sera payé ?', 'Comment marche l’intéressement ?', 'Je peux télétravailler depuis le Portugal ?', 'Ajoute ma fille à la mutuelle', 'Qu’est-ce que je dois faire avant mon arrivée ?'],
+};
+
+/** Suggestions de la page ouverte : absences, formation, administration. */
+const PAGE_CHIPS: Record<string, Partial<Record<Role, string[]>>> = {
+  absences: {
+    manager: ['Qui est absent aujourd’hui ?', 'Valide les congés de Léa'], hrbp: ['Qui est absent aujourd’hui ?'], drh: ['Qui est absent aujourd’hui ?'],
+    collab: ['Je suis en télétravail vendredi', 'Pose-moi le 8 janvier en RTT'], rh: ['Le télétravail doit être validé par le manager'],
+  },
+  formation: {
+    manager: ['Valide la formation d’Élise', 'Inscris-moi à la formation feedback'], hrbp: ['Où en est le module phishing ?', 'Assigne la formation négociation à Hugo et Sami', 'Crée une formation Pitcher son produit en présentiel le 15 février à Lyon, 12 places, validation manager'],
+    drh: ['Où en est le module phishing ?'], collab: ['Quelles formations sont obligatoires ?', 'Lance l’e-learning phishing', 'Inscris-moi à la formation prise de parole'], recruteur: ['Quelles formations sont obligatoires ?'], ceo: ['Quelles formations sont obligatoires ?'],
+  },
+  parametrage: { rh: ['Passe Orféo UK en palette Forêt', 'Le télétravail doit être validé par le manager', 'Envoie l’enquête à froid à 2 mois'], drh: ['Passe Orféo UK en palette Forêt'] },
+};
+const pageChips = (st: State) => PAGE_CHIPS[st.page]?.[st.role] ?? [];
+
+/** Suggestions liées aux formulaires réellement à remplir : elles ouvrent le formulaire et Vela guide la saisie. */
+function formChips(st: State): string[] {
+  if (st.role === 'journeh') return [];
+  const me = ROLE_PERSON[st.role];
+  const live = st.forms.filter(f => !f.past);
+  const out: string[] = [];
+  if (st.role === 'manager') {
+    const team = orgPeople(st).filter(p => p.managerId === me);
+    const todo = live.filter(f => f.tpl === 'revue' && f.mgrStatus !== 'termine' && f.selfStatus === 'termine' && team.some(p => p.id === f.person)).sort((a, b) => Number(b.person === 'hugo') - Number(a.person === 'hugo'));
+    const p = todo[0] && team.find(x => x.id === todo[0].person);
+    if (p) out.push(`Aide-moi à remplir la revue annuelle ${deN(p.name)}`);
+  }
+  if (live.some(f => f.person === me && f.tpl === 'revue' && f.selfStatus !== 'termine')) out.push('Je veux faire mon auto-évaluation');
+  if (live.some(f => f.person === me && f.tpl === 'bienetre' && f.selfStatus !== 'termine')) out.push('Je veux répondre au questionnaire Bien-être 2026');
+  return out;
+}
+
+const J_PHRASE: Record<string, string> = {
+  'journeh:j-secu': 'Lance ma formation sécurité', 'journeh:j-revue': 'Je veux faire mon auto-évaluation', 'journeh:j-path': 'Inscris-moi au parcours manager', 'journeh:j-engag': 'Ouvre le baromètre d’engagement',
+  'manager:j-conges': 'Valide les congés de Leïla', 'manager:j-anniv': 'Envoie un kudos à Leïla', 'manager:j-revue': 'Évalue Leïla', 'manager:j-augm': 'Propose une augmentation pour Leïla', 'manager:j-key': 'Propose Leïla en key people', 'manager:j-path': 'Valide l’inscription de Leïla au parcours', 'manager:j-promo': 'Propose la promotion de Leïla',
+  'hrbp:j-augm': 'Valide la revue de rémunération', 'hrbp:j-key': 'Marque Leïla high potential', 'hrbp:j-promo': 'Valide la promotion de Leïla', 'hrbp:j-reorg': 'Applique la réorganisation', 'hrbp:j-engag': 'Planifie des stay interviews',
+  'recruteur:j-rehire': 'Recontacte Leïla',
+  'rh:j-revue': 'Lance la campagne d’évaluation de la performance', 'rh:j-augm': 'Lance la campagne de rémunération', 'rh:j-newhr': 'Donne à Sophie Arnaud les droits HRBP sur le Marketing', 'rh:j-reorg': 'Fusionne le Marketing et le Branding',
 };
 
 export const MANAGER_FACTS = `Données de l'équipe Produit de Marc Dubois (14 personnes en N-n) : turnover sur 12 mois 14 % (2 départs, dont 1 avant 1 an d'ancienneté), contre 9 % pour les équipes produit comparables et 11 % pour Orféo. Motifs de départ : évolution de carrière, manque de feedback (questionnaire de sortie). Contenus utiles : guide « Réussir ses 1:1 » (8 min), podcast « Retenir ses talents produit » (15 min), modèle de plan de développement. Formation « Donner un feedback qui fait progresser » : prochaine session à distance le 14 janvier 2027, 9 h 30 à 12 h 30 sur Teams, 3 places restantes. Vivier : Paul Mercier (5 étoiles, vu en entretien pour chef de produit), Amélie Dufour (4 étoiles), Élise Morel (UX researcher, 2 étoiles, intéressée par le design), mobilité interne : Camille Roy, designer au marketing. Congés : Léa Fontaine doit solder 9 jours et Hugo Martin 7 jours avant le 31 mai 2027 (politique congés Orféo : report impossible au-delà). Rémunération : Hugo Martin est à 52 500 €, compa-ratio 0,91, sous la médiane du grade G9 alors que sa performance est « au-dessus des attentes ». Égalité : écart de salaire femmes hommes de 6 % à poste et grade comparables dans l'équipe, contre 2 % au niveau d'Orféo.`;
@@ -31,7 +88,7 @@ export const MANAGER_FACTS = `Données de l'équipe Produit de Marc Dubois (14 p
 function summary(s: State) {
   const pos = s.positions.filter(p => !['pos-001', 'pos-002', 'pos-004'].includes(p.id)).map(p => `${p.code} ${p.title} [${p.status}] manager=${personById(p.managerId)?.name} grade=${p.grade}${p.jobId ? ' annonce=' + p.jobId : ''}`).join('\n');
   const jobs = s.jobs.map(j => `${j.id} ${j.title} statut=${j.status} postes=${j.positionIds.length} pourvus=${j.filled}`).join('\n') || 'aucune';
-  const cands = s.jobs.some(j => j.status !== 'brouillon') ? s.candidates.filter(c => s.today >= c.appliedAt).map(c => `${c.name} ${c.stars}★ ${c.match}% étape=${c.stage}${c.interview?.form ? ' fiche=oui' : ''}`).join('\n') : 'pas encore de candidatures visibles';
+  const cands = s.jobs.some(j => j.status !== 'brouillon') ? s.candidates.filter(c => s.today >= c.appliedAt).map(c => `${c.name} ${c.stars}★ ${c.match}% offre=${c.jobId ?? 'demo'} étape=${c.stage}${c.interview?.form ? ' fiche=oui' : ''}${c.offer ? ` proposition=${c.offer.salary}€+${c.offer.bonus}%` : ''}`).join('\n') : 'pas encore de candidatures visibles';
   const o = s.onboarding;
   const onb = o ? `Embauche de ${s.candidates.find(c => c.id === o.candidateId)?.name} le ${o.hireDate}, arrivée ${o.startDate}. Étapes : ${schedule(s).map(e => `${e.label} (${e.date}) ${o.sent[e.key] ? 'envoyé' : 'planifié'}`).join(' ; ')}. Promesse signée: ${o.esigned ? 'oui' : 'non'}. Infos perso: ${o.info ? 'oui' : 'non'}. Checklist manager: ${o.checklist.filter(c => c.done).length}/${o.checklist.length}.` : 'aucun onboarding en cours';
   return `Date simulée : ${s.today}. Utilisateur actuel : ${ROLE_LABEL[s.role]}.\n${s.role === 'manager' ? MANAGER_FACTS + '\n' : ''}Positions :\n${pos}\nAnnonces :\n${jobs}\nCandidatures :\n${cands}\nOnboarding : ${onb}\nParamètres : bienvenue J+${s.config.welcomeDelayDays}, infos J-${s.config.infoRequestDaysBefore}, manager J-${s.config.managerBriefDaysBefore}, IT J-${s.config.itListDaysBefore}, questionnaire J+${s.config.surveyDaysAfter}.`;
@@ -50,32 +107,35 @@ export function Assistant({ onClose }: { onClose: () => void }) {
 
   useEffect(() => { warmup(); cap('sample').then(x => setMode(x ? 'ia' : 'local')); }, []);
   useEffect(() => {
+    pending.current = null;
+    // Chaque persona repart d'une conversation propre : on ne garde pas l'accueil d'un autre rôle.
+    setMsgs(x => x.filter(m => m.id === 'hello')); histRef.current = [];
     if (s.role === 'manager') bot('Bonjour Marc. Trois points d’attention dans ton équipe : des congés à solder avant le 31 mai, le positionnement salarial de Hugo, et un écart femmes hommes de 6 %. Demande-moi le détail quand tu veux.', false);
   }, [s.role]);
   useEffect(() => { logRef.current?.scrollTo({ top: 1e6, behavior: 'smooth' }); }, [msgs]);
 
   const push = (m: Msg) => setMsgs(x => [...x, m]);
-  const bot = (text: string, say = true, links?: { label: string; run: () => void }[]) => { push({ id: mid(), kind: 'bot', text, links }); histRef.current.push({ role: 'assistant', content: text }); if (say && voiceOut) speak(text); };
-  const confirm = (title: string, rows: [string, string][], run: () => string, confirmLabel?: string) => push({ id: mid(), kind: 'confirm', title, rows, run, state: 'pending', confirmLabel });
+  const bot = (raw: string, say = true, links?: { label: string; run: () => void }[]) => { const text = trText(raw); push({ id: mid(), kind: 'bot', text, links }); histRef.current.push({ role: 'assistant', content: text }); if (say && voiceOut) speak(text); };
+  const confirm = (title: string, rows: [string, string][], run: (file?: AbsFile) => string, confirmLabel?: string, attach?: ConfirmAttach) => push({ id: mid(), kind: 'confirm', title, rows, run, state: 'pending', confirmLabel, attach });
 
   // ---------- Outils partagés (IA et mode local) ----------
   const findCand = (name: string) => { const n = norm(name); return get().candidates.find(c => norm(c.name) === n || norm(c.name).includes(n) || n.includes(norm(firstName(c.name)))); };
   const findPerson = (name?: string) => { if (!name) return undefined; const n = norm(name); return PEOPLE.find(p => norm(p.name).includes(n) || n.includes(norm(firstName(p.name)))); };
-  const curJob = () => get().jobs.find(j => j.status === 'publiee') ?? get().jobs[0];
+  const curJob = () => { const g = get(); const here = g.page === 'recrutement' ? g.jobs.find(j => j.id === g.pageArg) : undefined; return here ?? g.jobs.find(j => !SEEDED_JOBS.includes(j.id) && j.status === 'publiee') ?? g.jobs.find(j => !SEEDED_JOBS.includes(j.id)); };
 
   const tools = {
     naviguer: ({ page }: any) => { act.go(page); return `Page ${page} ouverte.`; },
     creer_positions: (a: any) => {
       const mgr = findPerson(a.manager) ?? personById('marc')!;
-      const similar = get().positions.find(p => norm(p.title).includes(norm(a.titre).slice(0, 8)));
+      const similar = get().positions.find(p => norm(p.title).includes(norm(a.titre).slice(0, 8))) ?? (/product/i.test(a.titre) ? get().positions.find(p => p.id === 'pos-003') : undefined);
       const d = {
-        title: a.titre[0].toUpperCase() + a.titre.slice(1), jobFamily: a.job_family || similar?.jobFamily || 'Product Management', grade: a.grade || similar?.grade || 'G9',
+        title: a.titre[0].toUpperCase() + a.titre.slice(1), jobFamily: a.job_family || similar?.jobFamily || 'Product Management', grade: a.grade || (/project/i.test(a.titre) ? 'G8' : similar?.grade) || 'G9',
         dept: a.departement || mgr.dept, costCenter: a.cost_center || (a.site === 'Paris' ? 'CC-420' : 'CC-410'), location: a.site || mgr.location, contract: a.contrat || 'CDI',
         managerId: mgr.id, hrbpId: findPerson(a.hrbp)?.id || 'ines', compManagerId: mgr.id, jobDesc: /produit/i.test(a.titre) ? JOB_DESC_CDP : '',
       };
       const n = Number(a.nombre) || 1;
       confirm(`Créer ${n} position${n > 1 ? 's' : ''} « ${d.title} »`, [
-        ['Rattachement', `${mgr.name}, ${mgr.title}`], ['Job family', d.jobFamily], ['Grade', d.grade + (similar ? ` (comme ${similar.code})` : '')], ['Département', d.dept], ['Cost center', d.costCenter], ['Site', d.location], ['HRBP', personById(d.hrbpId)!.name], ['Comp. manager', mgr.name], ['Fiche de poste', d.jobDesc ? 'Rédigée par Vela' : 'À compléter'], ['Circuit', needsCeo(d.grade, get().config) ? 'DRH puis CEO' : `DRH seule (CEO à partir de ${get().config.ceoGradeThreshold})`],
+        ['Rattachement', `${mgr.name}, ${mgr.title}`], ['Job family', d.jobFamily], ['Grade', d.grade + (similar ? (d.grade !== similar.grade ? ` (un cran sous ${similar.code}, ${similar.title})` : ` (comme ${similar.code})`) : '')], ['Département', d.dept], ['Cost center', d.costCenter], ['Site', d.location], ['HRBP', personById(d.hrbpId)!.name], ['Comp. manager', mgr.name], ['Fiche de poste', d.jobDesc ? 'Rédigée par Vela' : 'À compléter'], ['Circuit', needsCeo(d.grade, get().config) ? 'DRH puis CEO' : `DRH seule (CEO à partir de ${get().config.ceoGradeThreshold})`],
       ], () => { act.createPositions(d, n, true); act.go('positions'); return `${n} position${n > 1 ? 's créées' : ' créée'} et envoyée${n > 1 ? 's' : ''} en validation à Hélène Marchal (DRH).`; }, 'Créer et envoyer en validation');
       return 'Carte de confirmation affichée à l’utilisateur. Attends sa validation, ne recrée pas les positions.';
     },
@@ -108,31 +168,38 @@ export function Assistant({ onClose }: { onClose: () => void }) {
       return `Fiche de ${c.name} remplie : ${JSON.stringify(r.values)}`;
     },
     point_hiring_manager: () => {
-      const j = curJob(); if (!j) return 'Pas d’annonce en cours.';
-      const m = managerUpdate(get(), j);
-      confirm('Envoyer le point à Marc Dubois', [['Objet', m.subject], ['Message', m.body.slice(0, 420) + '…']], () => { act.sendManagerUpdate(m.body, m.subject); return 'Point envoyé à Marc.'; }, 'Envoyer');
+      const who = openUpdate(get(), act); if (!who) return 'Pas d’annonce en cours.';
+      return `Fenêtre du point à ${who} ouverte, pré-remplie : l’utilisateur peut modifier puis envoyer.`;
+    },
+    faire_offre: ({ candidat, salaire, bonus, date_arrivee, contrat, phrase }: any) => {
+      const c = findCand(candidat); if (!c) return `Candidat introuvable : ${candidat}.`;
+      let o = offerDefaults(get(), c);
+      if (phrase) o = parseOffer(norm(phrase), o);
+      if (salaire) o.salary = Number(salaire) < 1000 ? Number(salaire) * 1000 : Number(salaire);
+      if (bonus !== undefined && bonus !== null && bonus !== '') o.bonus = Number(bonus);
+      if (date_arrivee) o.start = date_arrivee;
+      if (contrat) o.contract = contrat;
+      const tx = offerTexts(get(), c, o);
+      confirm(`Faire une offre à ${c.name}`, [['Contrat', o.contract], ['Fixe', euros(o.salary) + ' brut annuel'], ['Variable', `${o.bonus} % du fixe`], ['Arrivée', fmtDate(o.start, { day: true })], ['Lettre', 'Générée depuis le modèle Orféo, envoyée au candidat pour signature électronique']],
+        () => { act.makeOffer(c.id, { ...o, letter: tx.letter }, tx.mail); return `Offre envoyée à ${c.name}. Dès qu’elle signe, tu pourras passer en embauche.`; }, 'Envoyer l’offre');
       return 'Carte affichée.';
     },
     embaucher: ({ candidat, date_arrivee }: any) => {
       const c = findCand(candidat); if (!c) return `Candidat introuvable : ${candidat}.`;
-      const start = date_arrivee || '2027-02-01';
-      confirm(`Embaucher ${c.name}`, [['Arrivée', fmtDate(start, { day: true })], ['Déclenche', 'Bienvenue J+1, infos M-1, consignes manager, IT, jour 1, questionnaire M+1']], () => { act.hire(c.id, start); act.go('recrutement'); return `${c.name} est embauchée. Le parcours d’onboarding est lancé. Veux-tu que je réponde aux autres candidats ?`; }, 'Confirmer l’embauche');
+      const start = date_arrivee || c.offer?.start || '2027-02-01';
+      confirm(`Embaucher ${c.name}`, [['Arrivée', fmtDate(start, { day: true })], ['Déclenche', 'Bienvenue J+1, infos M-1, consignes manager, IT, jour 1, questionnaire M+3']], () => { act.hire(c.id, start); act.go('recrutement'); return `${c.name} est embauchée. Le parcours d’onboarding est lancé. Veux-tu que je réponde aux autres candidats ?`; }, 'Confirmer l’embauche');
       return 'Carte affichée.';
     },
     refuser_autres: ({ sauf }: any) => {
       const j = curJob(); if (!j) return 'Pas d’annonce.';
       const keep = (sauf || []).map((n: string) => findCand(n)?.id).filter(Boolean);
-      const list = get().candidates.filter(c => get().today >= c.appliedAt && (c.stage === 'nouveau' || c.stage === 'entretien') && !keep.includes(c.id));
-      const vu = list.filter(c => c.stage === 'entretien').length;
+      const list = candsOf(get(), j).filter(c => !['offre', 'embauche', 'refuse'].includes(c.stage) && !keep.includes(c.id));
+      const vu = list.filter(c => !['nouveau', 'preselection'].includes(c.stage) || c.interview?.form).length;
       confirm(`Répondre à ${list.length} candidats`, [['Vus en entretien', `${vu}, mail personnalisé`], ['Non rencontrés', `${list.length - vu}, mail standard`], ['Gardés', keep.length ? keep.map((id: string) => get().candidates.find(c => c.id === id)!.name).join(', ') : 'Aucun'], ['Annonce', 'Reste ouverte pour le second poste']],
         () => { act.rejectOthers(j.id, list.map(c => c.id), REJECT_VU, REJECT_NON_VU); return `${list.length} mails envoyés. L’annonce reste en ligne pour le second poste.`; }, 'Envoyer les réponses');
       return 'Carte affichée.';
     },
-    inscrire_formation: () => {
-      confirm('Inscription à « Donner un feedback qui fait progresser »', [['Session', 'Jeudi 14 janvier 2027, 9 h 30 à 12 h 30'], ['Format', 'À distance sur Teams, lien envoyé à l’inscription'], ['Places', '3 restantes'], ['Validation', 'Aucune, prise en charge par le budget formation managers']],
-        () => { act.toast('Inscription confirmée, invitation Teams envoyée'); return 'Tu es inscrit. L’invitation Teams est dans ton agenda.'; }, 'M’inscrire');
-      return 'Carte affichée.';
-    },
+    inscrire_formation: () => v15Voice('inscris-moi à la formation feedback', { s: get(), act, confirm })?.text ?? 'Carte affichée.',
     relancer_conges: () => {
       confirm('Rappel de congés à solder avant le 31 mai', [['Léa Fontaine', '9 jours à poser'], ['Hugo Martin', '7 jours à poser'], ['Message', 'Rappel bienveillant avec le lien vers la politique et le calendrier d’équipe']],
         () => { act.toast('2 rappels envoyés'); return 'Rappels envoyés à Léa et Hugo, avec le lien vers la politique de congés.'; }, 'Envoyer les rappels');
@@ -145,11 +212,20 @@ export function Assistant({ onClose }: { onClose: () => void }) {
     creer_evenement: ({ titre, date, heure, lieu }: any) => {
       const o = get().onboarding; if (!o) return 'Pas d’arrivée prévue.';
       const d = date || o.startDate;
-      confirm(`Créer « ${titre || 'Petit-déjeuner d’accueil'} »`, [['Quand', `${fmtDate(d, { day: true })} à ${heure || '09:00'}`], ['Où', lieu || 'Lyon, cafétéria du 3e étage'], ['Invités', 'Léa, Hugo, Sami, Inès, Journeh']],
-        () => { act.addEvent({ title: titre || 'Petit-déjeuner d’accueil de Journeh', date: d, time: heure || '09:00', place: lieu || 'Lyon, cafétéria du 3e étage', invitees: ['lea', 'hugo', 'sami', 'ines', 'journeh'] }); return 'Événement créé et invitations envoyées.'; }, 'Créer et inviter');
+      confirm(`Créer « ${titre || 'Petit-déjeuner d’accueil'} »`, [['Quand', `${fmtDate(d, { day: true })} à ${heure || '09:00'}`], ['Où', lieu || 'Lyon, cafétéria du 3e étage'], ['Invités', 'Léa, Hugo, Sami, Inès, Leïla']],
+        () => { act.addEvent({ title: titre || 'Petit-déjeuner d’accueil de Leïla', date: d, time: heure || '09:00', place: lieu || 'Lyon, cafétéria du 3e étage', invitees: ['lea', 'hugo', 'sami', 'ines', 'journeh'] }); return 'Événement créé et invitations envoyées.'; }, 'Créer et inviter');
       return 'Carte affichée.';
     },
+    poser_absence: ({ type, debut, fin, nombre_annonce }: any) => prepareLeave(selfCtx(), type || 'Congés payés', debut, fin || debut, Number(nombre_annonce) || undefined).text,
+    mettre_a_jour_adresse: ({ adresse }: any) => prepareAddress(selfCtx(), adresse).text,
+    simuler_depart: () => departSim(get()),
+    mes_soldes: () => balanceText(get()),
+    action_parcours: ({ demande }: any) => journeyVoice(String(demande || ''), jCtx())?.text ?? 'Action non reconnue. Demande la précision qui manque à l’utilisateur.',
+    absences_formation: ({ demande }: any) => v15Voice(String(demande || ''), { s: get(), act, confirm })?.text ?? 'Demande non reconnue. Demande la précision qui manque (personne, formation, dates).',
+    libre_service: ({ demande }: any) => selfServe(String(demande || ''), selfCtx())?.text ?? 'Demande non reconnue, réponds avec les politiques.',
   } as Record<string, (a: any) => any>;
+  function selfCtx(): SelfCtx { return { s: get(), confirm, act }; }
+  function jCtx(): JCtx { return { s: get(), confirm, act }; }
 
   const TOOL_DEFS = [
     { name: 'naviguer', description: 'Ouvre une page de l’outil.', inputSchema: { type: 'object', properties: { page: { type: 'string', enum: ['accueil', 'positions', 'recrutement', 'onboarding', 'salarie', 'equipe', 'portail', 'mails', 'parametrage', 'acces', 'reporting', 'benchmark'] } }, required: ['page'] } },
@@ -160,22 +236,30 @@ export function Assistant({ onClose }: { onClose: () => void }) {
     { name: 'passer_en_entretien', description: 'Passe un candidat en entretien et lui propose 3 créneaux de l’agenda.', inputSchema: { type: 'object', properties: { candidat: { type: 'string' } }, required: ['candidat'] } },
     { name: 'remplir_fiche_entretien', description: 'Remplit la fiche d’entretien d’un candidat à partir de notes dictées.', inputSchema: { type: 'object', properties: { candidat: { type: 'string' }, notes: { type: 'string' } }, required: ['candidat', 'notes'] } },
     { name: 'point_hiring_manager', description: 'Prépare le mail de point d’étape au hiring manager.', inputSchema: { type: 'object', properties: {} } },
+    { name: 'faire_offre', description: 'Fait une offre à un candidat : génère la lettre d’offre depuis le modèle et l’envoie. Salaire en euros brut annuel, bonus en % du fixe.', inputSchema: { type: 'object', properties: { candidat: { type: 'string' }, salaire: { type: 'number' }, bonus: { type: 'number' }, date_arrivee: { type: 'string', description: 'AAAA-MM-JJ' }, contrat: { type: 'string', enum: ['CDI', 'CDD', 'Alternance', 'Stage'] } }, required: ['candidat'] } },
     { name: 'embaucher', description: 'Passe un candidat en embauche, ce qui lance l’onboarding.', inputSchema: { type: 'object', properties: { candidat: { type: 'string' }, date_arrivee: { type: 'string', description: 'AAAA-MM-JJ' } }, required: ['candidat'] } },
     { name: 'refuser_autres', description: 'Envoie un refus poli aux autres candidats (mail différent selon vu en entretien ou non).', inputSchema: { type: 'object', properties: { sauf: { type: 'array', items: { type: 'string' } } } } },
-    { name: 'inscrire_formation', description: 'Manager : inscrit l’utilisateur à la prochaine session de la formation feedback.', inputSchema: { type: 'object', properties: {} } },
+    { name: 'inscrire_formation', description: 'Manager : inscrit l’utilisateur à la prochaine session de la formation feedback (pour toute autre formation, utilise absences_formation).', inputSchema: { type: 'object', properties: {} } },
     { name: 'relancer_conges', description: 'Manager : envoie un rappel aux collaborateurs qui doivent solder des congés, avec le lien vers la politique.', inputSchema: { type: 'object', properties: {} } },
     { name: 'changer_date', description: 'Change la date simulée de la démo.', inputSchema: { type: 'object', properties: { date: { type: 'string', description: 'AAAA-MM-JJ' } }, required: ['date'] } },
     { name: 'changer_parametre', description: 'Modifie un délai d’onboarding.', inputSchema: { type: 'object', properties: { cle: { type: 'string', enum: ['welcomeDelayDays', 'infoRequestDaysBefore', 'managerBriefDaysBefore', 'itListDaysBefore', 'surveyDaysAfter'] }, valeur: { type: 'number' } }, required: ['cle', 'valeur'] } },
     { name: 'interroger_donnees', description: 'Répond à une question chiffrée sur les indicateurs RH (effectif, attrition, absentéisme, formation, égalité, engagement), avec les règles de confidentialité et le périmètre de sécurité du rôle. Utilise le texte renvoyé tel quel.', inputSchema: { type: 'object', properties: { question: { type: 'string' } }, required: ['question'] } },
     { name: 'benchmark_remuneration', description: 'Donne le positionnement de rémunération d’Orféo face au marché (benchmark alimenté par les entretiens et les offres publiées), par job family et grade.', inputSchema: { type: 'object', properties: { question: { type: 'string' } }, required: ['question'] } },
     { name: 'creer_evenement', description: 'Manager : crée un événement d’accueil pour la nouvelle arrivante et invite l’équipe.', inputSchema: { type: 'object', properties: { titre: { type: 'string' }, date: { type: 'string' }, heure: { type: 'string' }, lieu: { type: 'string' } } } },
+    { name: 'poser_absence', description: 'Collaborateur : prépare une demande d’absence ou une déclaration de télétravail pour lui-même (carte à valider), calcule les jours ouvrés hors week-ends et fériés. Les types informatifs (télétravail, enfant malade, arrêt) sont enregistrés sans validation, le manager est informé.', inputSchema: { type: 'object', properties: { type: { type: 'string', enum: ['Congés payés', 'RTT', 'Télétravail', 'Congé déménagement', 'Mariage ou PACS', 'Naissance ou adoption', 'Décès d’un proche', 'Enfant malade', 'Arrêt maladie', 'Congé sans solde', 'Annual leave', 'Working from home', 'Moving day', 'Compassionate leave', 'Sickness absence'] }, debut: { type: 'string', description: 'AAAA-MM-JJ' }, fin: { type: 'string', description: 'AAAA-MM-JJ' }, nombre_annonce: { type: 'number', description: 'Nombre de jours annoncé par l’utilisateur, s’il en donne un' } }, required: ['type', 'debut'] } },
+    { name: 'mettre_a_jour_adresse', description: 'Collaborateur : met à jour son adresse postale (carte à valider).', inputSchema: { type: 'object', properties: { adresse: { type: 'string' } }, required: ['adresse'] } },
+    { name: 'simuler_depart', description: 'Collaborateur : simulation privée de ce qui lui serait payé en cas de démission (préavis, congés et RTT non pris, bonus, intéressement).', inputSchema: { type: 'object', properties: {} } },
+    { name: 'mes_soldes', description: 'Collaborateur : ses soldes de congés payés et RTT.', inputSchema: { type: 'object', properties: {} } },
+    { name: 'action_parcours', description: 'Actions du parcours de Leïla Karimi selon le rôle : valider des congés, kudos, auto-évaluation, note manager, proposition ou validation d’augmentation, key people et High potential, inscription et validation du parcours manager, promotion, réorganisation, stay interviews, démission, recontact et réembauche. Passe la demande avec toutes les valeurs (note, pourcentage). S’il manque une valeur, demande-la d’abord à l’utilisateur.', inputSchema: { type: 'object', properties: { demande: { type: 'string' } }, required: ['demande'] } },
+    { name: 'absences_formation', description: 'Absences, formation et administration, selon le rôle : qui est absent ou en télétravail tel jour ; manager : valider ou refuser les absences et les demandes de formation de son équipe ; collaborateur : formations obligatoires, où en sont mes formations, m’inscrire à une formation, lancer un e-learning ; HRBP ou DRH : assigner une formation à des personnes, annuler une participation avec son motif, taux de réalisation d’un module et relance ; Admin learning (HRBP) : créer une formation (titre, format, date, lieu, places, validation), la publier, inviter un contributeur, ajouter un formateur externe ; Admin SIRH : palette de couleurs ou image d’accueil par entité, circuit de validation d’un type d’absence, nouveau type d’absence, réglage des enquêtes de satisfaction. Passe la demande de l’utilisateur telle quelle, en français, avec toutes les valeurs.', inputSchema: { type: 'object', properties: { demande: { type: 'string' } }, required: ['demande'] } },
+    { name: 'libre_service', description: 'Collaborateur : autres démarches personnelles (ajout d’un ayant droit à la mutuelle, changement de RIB, attestation employeur, choix pour l’intéressement, acompte). Passe la demande telle quelle.', inputSchema: { type: 'object', properties: { demande: { type: 'string' } }, required: ['demande'] } },
   ];
 
   // ---------- Moteur IA ----------
   const runClaude = async (text: string) => {
     const sample = await cap('sample');
     if (!sample) return false;
-    const system = `Tu es Vela, l'assistant vocal d'un SIRH pour l'entreprise Orféo (340 salariés). Tu agis dans l'outil avec les outils fournis. Règles : réponds en français, en une à trois phrases courtes et naturelles, sans markdown, sans tiret long, sans astérisques. Si une information obligatoire manque pour une action, pose UNE question précise à la fois, en proposant une valeur par défaut. Les actions engageantes passent par une carte de confirmation : après l'avoir affichée, dis simplement que tu as préparé l'action et qu'elle attend sa validation. Respecte le rôle de l'utilisateur. Avec un manager, sois proactif comme un HRBP : compare ses indicateurs à des équipes similaires et dis si c'est bien ou pas, propose des contenus ou une formation, des candidats du vivier, et signale les alertes (congés à solder, positionnement salarial, écart femmes hommes) en proposant une action concrète. Pour toute question chiffrée sur les indicateurs RH, appelle interroger_donnees ; pour le marché des salaires, benchmark_remuneration. Ne donne jamais de chiffre sur une personne nommée hors de ces outils.\n\nÉtat actuel de l'outil :\n${summary(get())}`;
+    const system = `Tu es Vela, l'assistant vocal d'un SIRH pour l'entreprise Orféo (340 salariés). Tu agis dans l'outil avec les outils fournis. Règles : réponds en ${LANG === 'en' ? 'anglais (l’interface est en anglais)' : 'français'}, en une à trois phrases courtes et naturelles, sans markdown, sans tiret long, sans astérisques. Si une information obligatoire manque pour une action, pose UNE question précise à la fois, en proposant une valeur par défaut. Les actions engageantes passent par une carte de confirmation : après l'avoir affichée, dis simplement que tu as préparé l'action et qu'elle attend sa validation. Respecte le rôle de l'utilisateur. Avec un manager, sois proactif comme un HRBP : compare ses indicateurs à des équipes similaires et dis si c'est bien ou pas, propose des contenus ou une formation, des candidats du vivier, et signale les alertes (congés à solder, positionnement salarial, écart femmes hommes) en proposant une action concrète. Pour toute question chiffrée sur les indicateurs RH, appelle interroger_donnees ; pour le marché des salaires, benchmark_remuneration. Ne donne jamais de chiffre sur une personne nommée hors de ces outils. Pour toute question du collaborateur sur les politiques RH ou sur sa propre situation (congés, RTT, télétravail, avantages, mutuelle, bonus, intéressement, participation, départ, adresse, RIB, attestation), réponds avec les politiques et ses données ci-dessous, en chiffrant quand c'est possible, puis propose l'action : poser_absence pour poser des jours (vérifie le nombre de jours ouvrés et signale un écart avec ce qu'il annonce), mettre_a_jour_adresse, simuler_depart pour une démission, mes_soldes, et libre_service pour les autres démarches personnelles (mutuelle, RIB, attestation, intéressement, acompte). Ses données personnelles ne concernent que lui.\n\n${policyText(get())}\n\n${selfFacts(get())}\n\nÉtat actuel de l'outil :\n${summary(get())}`;
     const history = histRef.current.slice(-12);
     const messages = [...history.slice(0, -1), { role: 'user' as const, content: `${system}\n\nDemande de l'utilisateur : ${text}` }];
     const live = { id: mid(), kind: 'bot' as const, text: '…' };
@@ -199,9 +283,29 @@ export function Assistant({ onClose }: { onClose: () => void }) {
   };
 
   // ---------- Moteur local (secours scénarisé) ----------
-  const runLocal = async (text: string) => {
-    const t = norm(text);
+  const fCtx = () => ({ s: get(), act });
+  const formReply = (r: FReply) => {
+    pending.current = r.pending ? { intent: r.pending, slots: {} } : null;
+    const end = !r.pending || r.pending.endsWith('|end');
+    const fid = r.open ?? (r.pending ? r.pending.split('|')[1] : undefined);
+    const small = window.innerWidth <= 900;
+    const links = fid && ((small && (r.open || end)) || (end && get().page !== 'formulaire')) ? [{ label: 'Voir le formulaire', run: () => { act.go('formulaire', fid); if (small) onClose(); } }] : undefined;
+    bot(r.text, true, links);
+  };
+  /** Moteur local. Avec quiet, ne répond rien quand la demande n'est pas reconnue (l'IA prend le relais). */
+  const runLocal = async (text: string, quiet = false): Promise<boolean | void> => {
+    const t = norm(frOf(text));
     const s0 = get();
+    const selfReply = (r: ReturnType<typeof selfServe>) => { if (!r) return false; pending.current = r.pending ? { intent: r.pending, slots: {} } : null; bot(r.text, true, r.links?.map(l => ({ label: l, run: () => linkRun(l) }))); return true; };
+    // Une nouvelle demande de formulaire (ou de profil public) interrompt le formulaire en cours, qui reste en brouillon.
+    if (pending.current?.intent.startsWith('f|') && (isFormIntent(text, s0) || isPubIntent(text)) && text.length > 12) pending.current = null;
+    if (pending.current?.intent.startsWith('f|')) { const r = formVoice(text, fCtx(), pending.current.intent); if (r) { formReply(r); return true; } pending.current = null; }
+    if (pending.current?.intent.startsWith('j:')) { const k = pending.current.intent.slice(2); pending.current = null; const r = journeyVoice(text, jCtx(), k); if (r) { if (r.pending) pending.current = { intent: 'j:' + r.pending, slots: {} }; bot(r.text); return; } }
+    { const r = journeyVoice(text, jCtx()); if (r) { if (r.pending) pending.current = { intent: 'j:' + r.pending, slots: {} }; bot(r.text); return; } }
+    { const r = formVoice(text, fCtx()); if (r) { formReply(r); return true; } }
+    { const r = pubVoice(text, { s: get(), act }); if (r) { pending.current = null; bot(r.text); return true; } }
+    { const r = v15Voice(text, { s: get(), act, confirm }); if (r) { pending.current = null; bot(r.text, true, r.links); return true; } }
+    if (pending.current?.intent === 'addr' || pending.current?.intent === 'iban') { const k = pending.current.intent; pending.current = null; selfReply(selfServe(text, selfCtx(), k)); return; }
     // Suite d'un dialogue de création de position
     if (pending.current?.intent === 'pos') {
       const sl = pending.current.slots;
@@ -209,13 +313,21 @@ export function Assistant({ onClose }: { onClose: () => void }) {
       else if (!sl.manager) { const p = findPerson(text); if (p) sl.manager = p.name; }
       return askPos();
     }
+    if (selfReply(selfServe(text, selfCtx()))) return;
     const low = text.toLowerCase();
     if (/(benchmark|march[ée]|compa|fourchette)/.test(low) && s0.role !== 'journeh') { act.go('benchmark'); return bot(benchSummary(low, s0.role)); }
     if (s0.role !== 'journeh' && s0.role !== 'recruteur' && /(attrition|absent|effectif|combien de salari|formés|formation|engagement|femmes|parité)/.test(low) && !(s0.role === 'manager' && /mon équipe|turnover/.test(low))) { const r = askData(low, s0.role); if (r) { act.go('reporting'); return bot(r); } }
+    if (['hrbp', 'drh', 'rh'].includes(s0.role) && /(evenement|quoi de neuf|actualite|a venir)/.test(t) && /(perimetre|mois|semaine|scope|venir)/.test(t)) {
+      const ev = eventsOf(s0).filter(e => e.date >= addDays(s0.today, -10) && e.date <= addDays(s0.today, 31));
+      if (s0.role !== 'rh') act.go('scope');
+      if (!ev.length) return bot('Aucun événement RH sur ton périmètre dans les 30 prochains jours.');
+      const todo = ev.filter(e => e.action && e.date >= s0.today);
+      return bot([tx(`${ev.length} événements sur ton périmètre autour de ce mois-ci.`), ...ev.slice(0, 6).map(e => `${tx(fmtDate(e.date, { short: true }))} : ${tx(e.title)}.`), todo.length ? `${tx('À traiter :')} ${todo.map(e => lcFirst(tx(e.action!))).join(', ')}.` : ''].filter(Boolean).join(' '));
+    }
     if (s0.role === 'manager') {
       const policy = { label: 'Politique congés Orféo', run: () => act.toast('Politique congés : report impossible au-delà du 31 mai') };
       if (/turnover|depart|rotation|partent/.test(t)) return bot('Le turnover de ton équipe est de 14 % sur 12 mois, avec 2 départs dont un avant un an d’ancienneté. Les équipes produit comparables sont à 9 % et Orféo à 11 %, donc c’est au-dessus. Les questionnaires de sortie citent l’évolution de carrière et le manque de feedback. Voici trois contenus pour agir.', true, [{ label: 'Guide : réussir ses 1:1 (8 min)', run: () => act.toast('Guide ouvert') }, { label: 'Podcast : retenir ses talents produit', run: () => act.toast('Podcast ouvert') }, { label: 'Modèle de plan de développement', run: () => act.toast('Modèle ouvert') }]);
-      if (/feedback/.test(t)) { tools.inscrire_formation({}); return bot('La formation « Donner un feedback qui fait progresser » est faite pour ça : 3 heures, très pratique, avec des mises en situation. La prochaine session à distance a lieu le 14 janvier sur Teams et il reste 3 places. Je t’inscris ?'); }
+      if (/feedback/.test(t)) { tools.inscrire_formation({}); return bot('La formation « Donner un feedback qui fait progresser » est faite pour ça : 3 heures, très pratique, avec des mises en situation. La prochaine session à distance a lieu le 12 janvier sur Teams et il reste 3 places. Je t’ai préparé l’inscription.'); }
       if (/(recrut|embaucher|besoin d)/.test(t) && !/journeh|ou en est/.test(t)) return bot('Avant d’ouvrir une annonce, voici des profils déjà dans la base. Paul Mercier, 5 étoiles, vu en entretien pour le poste de chef de produit. Élise Morel, UX researcher, intéressée par le design. En mobilité interne, Camille Roy, designer au marketing depuis 3 ans. Je peux créer la demande de position et prévenir Camille Laurent au recrutement.', true, [{ label: 'Voir le vivier', run: () => act.go('recrutement') }, { label: 'Créer la demande de position', run: () => act.toast('Demande transmise au recrutement') }]);
       if (/conges|solder|vacances/.test(t)) { tools.relancer_conges({}); return bot('Léa doit encore poser 9 jours et Hugo 7 jours avant le 31 mai, sinon ils seront perdus. Je peux leur envoyer un rappel avec le lien vers la politique.', true, [policy]); }
       if (/(salaire|remuneration|positionnement|ecart|egalite|paye)/.test(t)) return bot('Hugo Martin est à 52 500 €, sous la médiane de son grade G9 (compa-ratio 0,91), alors que sa performance est au-dessus des attentes. Il y a un risque de départ. Par ailleurs, l’écart de salaire femmes hommes à poste comparable est de 6 % dans ton équipe, contre 2 % chez Orféo. Je te conseille d’en parler avec Inès, ta HRBP, avant la revue de rémunération.');
@@ -235,23 +347,34 @@ export function Assistant({ onClose }: { onClose: () => void }) {
     if (/(diffuse|publie)/.test(t)) return bot(tools.diffuser_annonce({}));
     if (/refuse.*(autres|tous|reste)/.test(t)) { const sauf = s0.candidates.filter(c => t.includes('sauf') && t.split('sauf')[1].includes(norm(firstName(c.name)))).map(c => c.name); tools.refuser_autres({ sauf }); return bot('J’ai préparé les réponses : un mail personnalisé pour ceux vus en entretien, un mail standard pour les autres. Tu confirmes ?'); }
     if (/entretien/.test(t) && /(passe|invite|convoque)/.test(t)) { const c = s0.candidates.find(c => t.includes(norm(firstName(c.name)))); if (!c) return bot('Quel candidat veux-tu passer en entretien ?'); tools.passer_en_entretien({ candidat: c.name }); return bot(`J’ai trouvé trois créneaux libres dans ton agenda pour ${firstName(c.name)}. Je t’affiche l’invitation.`); }
+    if (/(offre|proposition)/.test(t) && /(fai|envoi|prepare|propose)/.test(t) && !/annonce/.test(t)) { const c = s0.candidates.find(c => t.includes(norm(firstName(c.name)))); if (!c) return bot('À quel candidat veux-tu faire une offre ?'); tools.faire_offre({ candidat: c.name, phrase: text }); return bot(`J’ai préparé l’offre de ${firstName(c.name)} et généré la lettre. Tu confirmes l’envoi ?`); }
     if (/(embauche|recrute|retient|choisi)/.test(t)) { const c = s0.candidates.find(c => t.includes(norm(firstName(c.name)))); if (!c) return bot('Quel candidat veux-tu embaucher ?'); tools.embaucher({ candidat: c.name }); return bot(`Je prépare l’embauche de ${firstName(c.name)} avec une arrivée le 1er février. Tu confirmes ?`); }
-    if (/(point|mail|resume).*(manager|marc)/.test(t)) { tools.point_hiring_manager({}); return bot('Voici le point d’étape pour Marc, prêt à partir.'); }
-    if (/(petit|dejeuner|evenement|accueil)/.test(t) && s0.role === 'manager') { tools.creer_evenement({}); return bot('Je propose le premier jour à 9 h, avec l’équipe, Inès et Journeh.'); }
-    if (/conges|vacances|jours/.test(t) && s0.role === 'journeh') { void ABSENCE_POLICIES; return bot(`Avec la politique cadre forfait jours, tu acquiers 25 jours de congés payés et 10 RTT par an. Comme tu arrives le 1er février, tu auras environ ${Math.round(25 * 11 / 12)} jours de congés et ${Math.round(10 * 11 / 12)} RTT au prorata en 2027.`); }
+    if (/(point|mail|resume).*(manager|marc)/.test(t)) { const who = openUpdate(s0, act, t); return bot(who ? `Voici ce que je te propose pour ${firstName(who)}. Tu peux modifier le texte avant de l’envoyer.` : 'Aucune annonce en ligne pour le moment.'); }
+    if (/(petit|dejeuner|evenement|accueil)/.test(t) && s0.role === 'manager') { tools.creer_evenement({}); return bot('Je propose le premier jour à 9 h, avec l’équipe, Inès et Leïla.'); }
+    if (/conges|vacances/.test(t) && s0.role === 'journeh') { void ABSENCE_POLICIES; return bot(`Avec la politique cadre forfait jours, tu acquiers 25 jours de congés payés et 10 RTT par an. Comme tu arrives le 1er février, tu auras environ ${Math.round(25 * 11 / 12)} jours de congés et ${Math.round(10 * 11 / 12)} RTT au prorata en 2027.`); }
     if (/(ou en est|avancement|statut|etat)/.test(t)) {
       const o = s0.onboarding;
-      if (o) { const ev = schedule(s0); const next = ev.find(e => !o.sent[e.key]); return bot(`Journeh arrive le ${fmtDate(o.startDate)}. ${Object.keys(o.sent).length} étapes sur 6 sont passées. ${o.esigned ? 'La promesse est signée.' : 'La promesse n’est pas encore signée.'} ${next ? `Prochaine étape le ${fmtDate(next.date)} : ${next.label.toLowerCase()}.` : 'Tout le parcours est terminé.'}`); }
-      const j = curJob(); if (j) return bot(`L’annonce ${j.title} est ${j.status === 'publiee' ? 'en ligne' : 'en brouillon'}. ${s0.candidates.filter(c => s0.today >= c.appliedAt).length} candidatures, ${s0.candidates.filter(c => c.stage === 'entretien').length} en entretien.`);
+      if (o) { const ev = schedule(s0); const next = ev.find(e => !o.sent[e.key]); return bot(`Leïla arrive le ${fmtDate(o.startDate)}. ${Object.keys(o.sent).length} étapes sur 6 sont passées. ${o.esigned ? 'La promesse est signée.' : 'La promesse n’est pas encore signée.'} ${next ? `Prochaine étape le ${fmtDate(next.date)} : ${next.label.toLowerCase()}.` : 'Tout le parcours est terminé.'}`); }
+      const j = curJob(); if (j) return bot(`L’annonce ${j.title} est ${j.status === 'publiee' ? 'en ligne' : 'en brouillon'}. ${candsOf(s0, j).length} candidatures, ${candsOf(s0, j).filter(c => c.stage.startsWith('entretien')).length} en entretien, ${candsOf(s0, j).filter(c => c.stage === 'offre').length} en offre.`);
       const pend = s0.positions.filter(p => p.status.startsWith('validation'));
       return bot(pend.length ? `${pend.length} positions sont en circuit de validation.` : 'Aucun recrutement en cours pour le moment.');
     }
     if (/(attend|a valider|en attente)/.test(t)) { const st = s0.role === 'drh' ? 'validation_drh' : 'validation_ceo'; const l = s0.positions.filter(p => p.status === st); return bot(l.length ? `${l.length} positions « ${l[0].title} » attendent ta décision.` : 'Rien n’attend ta validation.'); }
-    if (/(meilleur|top)/.test(t)) { const l = s0.candidates.filter(c => s0.today >= c.appliedAt && c.stage === 'nouveau').sort((a, b) => b.match - a.match).slice(0, 3); return bot(l.length ? `Les trois profils les plus proches de l’annonce : ${l.map(c => `${c.name} (${c.stars} étoiles)`).join(', ')}.` : 'Pas encore de candidatures.'); }
+    if (/(meilleur|top)/.test(t)) { const j0 = curJob(); const l = (j0 ? candsOf(s0, j0) : []).filter(c => c.stage === 'nouveau').sort((a, b) => b.match - a.match).slice(0, 3); return bot(l.length ? `Les trois profils les plus proches de l’annonce : ${l.map(c => `${c.name} (${c.stars} étoiles)`).join(', ')}.` : 'Pas encore de candidatures.'); }
     if (/(avance|va|aller).*(jour|date|semaine|mois)/.test(t)) { const d = /semaine/.test(t) ? addDays(s0.today, 7) : /mois/.test(t) ? addDays(s0.today, 30) : addDays(s0.today, 1); act.setDate(d); return bot(`Nous sommes maintenant le ${fmtDate(d, { day: true })}.`); }
     if (/bienvenue.*(\d+) jours?/.test(t)) { const n = Number(t.match(/(\d+) jours?/)![1]); act.setConfig({ welcomeDelayDays: n }); return bot(`C’est réglé : le mail de bienvenue partira ${n} jour${n > 1 ? 's' : ''} après l’embauche.`); }
-    return bot('Je n’ai pas compris cette demande en mode hors ligne. Essaie par exemple : « crée deux positions de chef de produit sous Marc », « passe Journeh en entretien » ou « où en est l’arrivée de Journeh ? ».');
+    if (quiet) return false;
+    return bot('Je n’ai pas compris cette demande en mode hors ligne. Essaie par exemple : « crée deux positions de product project manager sous Marc », « passe Leïla en entretien » ou « où en est l’arrivée de Leïla ? ».');
   };
+
+  const linkRun = (l: string) => {
+    if (/^Poser mon jour/.test(l)) return send('Pose-moi mon jour de déménagement', true);
+    if (/^Poser des congés/.test(l)) return send('Je voudrais poser des congés', true);
+    if (/Inès/.test(l)) { act.addRequest(ROLE_PERSON_ID(), 'RDV confidentiel HRBP'); return act.toast('Demande de rendez-vous confidentiel envoyée à Inès'); }
+    const d = docForLink(get(), l);
+    act.toast(d ? (LANG === 'en' ? `${polTitle(d)}, version of ${tx(fmtDate(d.updated))}: document opened` : `${d.title}, version du ${fmtDate(d.updated)} : document ouvert`) : `${l} : document ouvert`);
+  };
+  const ROLE_PERSON_ID = () => ROLE_PERSON[get().role];
 
   const askPos = () => {
     const sl = pending.current!.slots;
@@ -260,16 +383,21 @@ export function Assistant({ onClose }: { onClose: () => void }) {
     if (!sl.manager) return bot('À quel manager les rattacher ? Par exemple Marc Dubois, Head of Product.');
     pending.current = null;
     tools.creer_positions(sl);
-    return bot(`J’ai repris le grade, la job family et le cost center de la position de chef de produit existante, et rédigé la fiche de poste. Vérifie et valide.`);
+    return bot(`J’ai repris le grade, la job family et le cost center de la position de chef de produit existante (un grade en dessous), et rédigé la fiche de poste. Vérifie et valide.`);
   };
 
-  const send = async (raw?: string) => {
+  // Questions envoyées depuis la recherche globale.
+  const sendRef = useRef<(t: string) => void>(() => {});
+  useEffect(() => { const h = (e: Event) => sendRef.current(String((e as CustomEvent).detail ?? '')); window.addEventListener('vela-ask', h); return () => window.removeEventListener('vela-ask', h); }, []);
+  // Suggestions, recherche et remplissage de formulaire : le moteur local répond d'abord, pour ne jamais proposer une action qui échoue.
+  const send = async (raw?: string, chip = false) => {
     const text = (raw ?? input).trim(); if (!text || busy) return;
     setInput(''); stopSpeaking();
     push({ id: mid(), kind: 'user', text }); histRef.current.push({ role: 'user', content: text });
     setBusy(true);
     let done = false;
-    if (mode !== 'local' && !pending.current) done = await runClaude(text);
+    if (chip || pending.current || isFormIntent(text, get()) || isPubIntent(text) || isGamifIntent(text)) done = (await runLocal(text, mode !== 'local')) !== false;
+    if (!done && mode !== 'local' && !pending.current) done = await runClaude(text);
     if (!done) await runLocal(text);
     setBusy(false);
   };
@@ -277,11 +405,12 @@ export function Assistant({ onClose }: { onClose: () => void }) {
   const doConfirm = (id: string, ok: boolean) => {
     setMsgs(x => x.map(m => {
       if (m.id !== id || m.kind !== 'confirm' || m.state !== 'pending') return m;
-      if (ok) { const r = m.run(); setTimeout(() => { push({ id: mid(), kind: 'sys', text: '✓ ' + r }); if (voiceOut) speak(r); }, 0); act.log(m.title); }
+      if (ok) { const r = m.run(m.file); setTimeout(() => { push({ id: mid(), kind: 'sys', text: '✓ ' + r }); if (voiceOut) speak(r); }, 0); act.log(m.title); }
       return { ...m, state: ok ? 'done' : 'cancelled' };
     }));
   };
 
+  sendRef.current = t => { void send(t, true); };
   return (
     <aside className="ai" aria-label="Assistant Vela">
       <div className="ai-h">
@@ -295,7 +424,9 @@ export function Assistant({ onClose }: { onClose: () => void }) {
           <div key={m.id} className="confirm">
             <div className="row" style={{ justifyContent: 'space-between' }}><h4>{m.title}</h4><span className={'pill ' + (m.state === 'done' ? 'good' : m.state === 'cancelled' ? '' : 'warn')}>{m.state === 'done' ? 'Fait' : m.state === 'cancelled' ? 'Annulé' : 'À valider'}</span></div>
             <dl className="kv">{m.rows.map(([k, v]) => <React.Fragment key={k}><dt>{k}</dt><dd style={{ whiteSpace: 'pre-wrap', fontWeight: 500 }}>{v}</dd></React.Fragment>)}</dl>
-            {m.state === 'pending' && <div className="row"><button className="btn primary sm" onClick={() => doConfirm(m.id, true)}>{m.confirmLabel || 'Confirmer'}</button><button className="btn ghost sm" onClick={() => doConfirm(m.id, false)}>Annuler</button></div>}
+            {m.attach && (m.file ? <AttachChip file={m.file} onRemove={m.state === 'pending' ? () => setMsgs(x => x.map(y => y.id === m.id ? { ...y, file: undefined } as Msg : y)) : undefined} />
+              : m.state === 'pending' && <div className="row" style={{ gap: 6 }}><AttachIcon label={m.attach.label} text={m.attach.label} onFile={f => setMsgs(x => x.map(y => y.id === m.id ? { ...y, file: f } as Msg : y))} />{m.attach.required && <small className="pill warn">Obligatoire</small>}</div>)}
+            {m.state === 'pending' && <div className="row"><button className="btn primary sm" disabled={!!m.attach?.required && !m.file} onClick={() => doConfirm(m.id, true)}>{m.confirmLabel || 'Confirmer'}</button><button className="btn ghost sm" onClick={() => doConfirm(m.id, false)}>Annuler</button></div>}
           </div>
         ) : (
           <React.Fragment key={m.id}>
@@ -305,7 +436,7 @@ export function Assistant({ onClose }: { onClose: () => void }) {
         ))}
       </div>
       <div className="ai-in">
-        <div className="chips">{SUGGESTIONS[s.role].slice(0, 3).map(x => <button key={x} className="chip" onClick={() => send(x)}>{x}</button>)}</div>
+        <div className="chips">{[...new Set([...journeyTodos(s).map(j => J_PHRASE[(s.role === 'drh' ? 'hrbp' : s.role) + ':' + j.id]).filter(Boolean), ...pageChips(s), ...formChips(s), ...SUGGESTIONS[s.role].slice(0, s.role === 'journeh' ? 8 : 3)])].map(x => <button key={x} className="chip" onClick={() => send(x, true)}>{x}</button>)}</div>
         <div className="ai-box">
           <textarea id="vela-input" rows={1} value={input} placeholder="Parle ou écris à Vela…" onChange={e => setInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} />
           <MicButton className="mic" label="" onText={setInput} onDone={t => t && send(t)} />

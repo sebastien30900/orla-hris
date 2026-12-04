@@ -1,13 +1,23 @@
 import React, { useState } from 'react';
-import { useStore, ROLE_PERSON, needsCeo } from '../store';
+import { balances } from '../selfservice';
+import { leilaOf, journeyTodos } from '../journey';
+import { useStore, ROLE_PERSON, needsCeo, State } from '../store';
 import { personById, COMPANY, Role } from '../data';
 import { Avatar, PosStatus, ApprovalSteps, Modal, Field } from '../ui';
 import { fmtDate, addDays, diffDays, nextBusinessDay } from '../util';
-import { Mini, ALL, byId, hash } from '../team';
+import { Mini, ACTIVE as ALL, byId, hash } from '../team';
+import { SelfFormFill } from './Forms';
+import { AbsenceRequest } from './Absences';
+import { entriesOf } from '../absences';
+import { brandOf, bgCss } from '../brand';
+import { TPL_L } from '../forms';
+import { thinJobs, staleApprovals, StaleList } from '../proactive';
+import { openKudo } from './Recognition';
+import { kudosNudge } from '../gamification';
 
 // ---------- Personnes et profil ----------
-function meOf(role: Role, onbStart?: string): Mini {
-  if (role === 'journeh') return { id: 'journeh', name: 'Journeh Karimi', title: 'Cheffe de produit', dept: 'Produit', location: 'Lyon', hue: 12, managerId: 'marc', hireDate: onbStart };
+function meOf(role: Role, onbStart?: string, st?: State): Mini {
+  if (role === 'journeh') { const L = st ? leilaOf(st) : null; return { id: 'journeh', name: 'Leïla Karimi', title: L?.title ?? 'Product project manager', dept: L?.dept ?? 'Produit', location: L?.location ?? 'Lyon', hue: 12, managerId: L?.managerId ?? 'marc', hireDate: onbStart }; }
   return byId(ROLE_PERSON[role])!;
 }
 /** Mon équipe : mes collaborateurs si je suis manager, sinon les collègues qui ont le même manager. */
@@ -26,7 +36,7 @@ type Post = {
   course?: { title: string; mins: number; kind: string; why: string; mandatory?: string };
   event?: { date: string; place: string; going: number };
   poll?: { q: string; options: string[]; votes: number[] };
-  to?: string;
+  to?: string; value?: string;
 };
 const BASE_POSTS: Post[] = [
   { id: 'p-transalp', topic: 'comm', author: 'julien', when: 0.1, text: 'Signature de Transalp Logistique, notre plus gros contrat en Italie. Bravo à toute l’équipe Sales et au Customer Success, et merci au Produit pour la démo sur mesure.', img: 'linear-gradient(135deg,#1d3b58,#3f8fb0)', cap: '+ 1,2 M€ d’ARR', likes: 81, comments: [{ who: 'claire', text: 'Énorme, bravo à tous !' }, { who: 'marc', text: 'Fiers de l’équipe 👏' }] },
@@ -69,7 +79,7 @@ export function Home() {
   const { s, act } = useStore();
   const [, rerender] = useState(0);
   const bump = () => rerender(n => n + 1);
-  const me = meOf(s.role, s.onboarding?.startDate);
+  const me = meOf(s.role, s.onboarding?.startDate, s);
   ACT = ACTS[me.id] ||= mkAct();
   const isMgr = ALL.some(p => p.managerId === me.id);
   const team = teamOf(me);
@@ -79,27 +89,34 @@ export function Home() {
   // Posts dynamiques liés à l'histoire de la démo
   const dyn: Post[] = [];
   const o = s.onboarding;
-  if (o?.employeeId) dyn.push({ id: 'p-journeh', topic: 'arrivee', author: 'marc', when: Math.max(0, diffDays(s.today, o.startDate) < 0 ? 0.2 : diffDays(s.today, o.startDate)), text: s.today < o.startDate ? `Journeh Karimi nous rejoint le ${fmtDate(o.startDate, { day: true })} comme cheffe de produit dans l’équipe Produit, à Lyon. Elle arrive de chez Kardinal où elle a mené la refonte de la planification. Pensez à lui faire un petit mot de bienvenue !` : 'Journeh Karimi a rejoint l’équipe Produit aujourd’hui. Bienvenue Journeh !', img: 'linear-gradient(135deg,#c2553f,#e9b07a)', cap: 'Bienvenue Journeh', likes: 23, comments: [] });
+  if (o?.employeeId) dyn.push({ id: 'p-journeh', topic: 'arrivee', author: 'marc', when: Math.max(0, diffDays(s.today, o.startDate) < 0 ? 0.2 : diffDays(s.today, o.startDate)), text: s.today < o.startDate ? `Leïla Karimi nous rejoint le ${fmtDate(o.startDate, { day: true })} comme product project manager dans l’équipe Produit, à Lyon. Elle arrive de chez Kardinal où elle a mené la refonte de la planification. Pensez à lui faire un petit mot de bienvenue !` : 'Leïla Karimi a rejoint l’équipe Produit aujourd’hui. Bienvenue Leïla !', img: 'linear-gradient(135deg,#c2553f,#e9b07a)', cap: 'Bienvenue Leïla', likes: 23, comments: [] });
   if (s.role === 'journeh') dyn.push({ id: 'p-welcome', topic: 'formation', author: 'helene', when: 0, text: 'Ton parcours d’intégration est prêt : une vidéo de présentation d’Orféo et deux e-learnings pour ton premier jour.', likes: 0, comments: [], boost: 4, course: { title: 'Bienvenue chez Orféo', mins: 15, kind: 'E-learning', why: 'Ton parcours d’arrivée' } });
 
-  const all = [...SHARED.posted, ...dyn, ...BASE_POSTS];
+  // Kudos publics des 30 derniers jours (ceux envoyés pendant la démo en tête).
+  const kud: Post[] = s.config.gamif.kudos.on ? s.kudos.filter(k => k.pub && k.date <= s.today && diffDays(s.today, k.date) <= 30).map(k => ({ id: 'kd-' + k.id, topic: 'kudos' as Topic, author: k.from, to: k.to, value: k.value, when: k.id.startsWith('k-') ? 0.02 : Math.max(0.3, diffDays(s.today, k.date)), text: k.text, likes: k.id.startsWith('k-') ? 0 : 8 + Math.round(hash(k.id) * 20), comments: [] })) : [];
+  const all = [...SHARED.posted, ...kud, ...dyn, ...BASE_POSTS];
   const ranked = all.map(p => ({ p, ...relevance(p, me, s.role, isMgr) })).filter(x => x.score > -50)
     .filter(x => filter === 'pour' ? true : filter === 'formation' ? x.p.topic === 'formation' : filter === 'equipe' ? (x.p.aud?.dept === me.dept || team.people.some(t => t.id === x.p.author || t.id === x.p.to)) : ['comm', 'evenement', 'sondage', 'arrivee'].includes(x.p.topic))
     .sort((a, b) => (filter === 'pour' ? b.score - a.score : a.p.when - b.p.when));
 
   const like = (p: Post) => { if (ACT.liked.has(p.id)) ACT.liked.delete(p.id); else { ACT.liked.add(p.id); ACT.seen[p.topic] = (ACT.seen[p.topic] ?? 0) + 1; } bump(); };
   const comment = (p: Post, text: string) => { (SHARED.extra[p.id] ||= []).push({ who: me.id, text }); ACT.seen[p.topic] = (ACT.seen[p.topic] ?? 0) + 1; bump(); };
+  const hero = bgCss(brandOf(s));
   const publish = (kind: 'post' | 'kudos', text: string, to?: string) => { SHARED.posted.unshift({ id: 'u' + Date.now(), topic: kind === 'kudos' ? 'kudos' : 'comm', author: me.id, to, when: 0, text, likes: 0, comments: [] }); bump(); };
 
   return (
     <>
-      <div className="home-h">
+      <div className={'home-h' + (hero ? ' hero' : '')} style={hero ? { background: hero } : undefined}>
         <div><div className="eyebrow">{fmtDate(s.today, { day: true })}</div><h1>Bonjour {me.name.split(' ')[0]}</h1></div>
         {(s.role === 'rh' || s.role === 'drh') && <div className="row"><span className="pill">Effectif {COMPANY.headcount}</span><span className="pill info">{s.positions.filter(p => p.status === 'approuvee').length} positions à pourvoir</span></div>}
       </div>
       <div className="home">
         <div className="home-main">
           <Todo me={me} />
+          <nav className="home-quick" aria-label="Accès rapides">
+            <button className="chip" onClick={() => setLeave(true)}>🌴 Poser des congés</button>
+            {([['h-leave', 'Mes compteurs'], ['h-cele', '🎂 Anniversaires'], ['h-team', 'Qui est où'], ['h-links', 'Liens utiles']] as const).map(([id, l]) => <button key={id} className="chip" onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{l}</button>)}
+          </nav>
           <Composer me={me} team={team.people} onPost={publish} />
           <div className="chips feed-f" role="tablist">
             {([['pour', 'Pour toi'], ['entreprise', 'Entreprise'], ['formation', 'Formation'], ['equipe', team.label]] as const).map(([k, l]) => <button key={k} className={'chip' + (filter === k ? ' on' : '')} onClick={() => setFilter(k)}>{l}</button>)}
@@ -107,19 +124,19 @@ export function Home() {
           {ranked.map(({ p, why }) => <PostCard key={p.id} p={p} why={filter === 'pour' ? why : undefined} me={me} onLike={() => like(p)} onComment={t => comment(p, t)} onRefresh={bump} />)}
         </div>
         <aside className="home-side">
-          <LeaveCard me={me} onAsk={() => setLeave(true)} />
-          <Links />
-          <TeamStatus team={team} />
-          <Celebrations me={me} onWish={(name, what) => publish('kudos', `${what === 'perso' ? 'Joyeux anniversaire' : 'Joyeux anniversaire d’entreprise'} ${name.split(' ')[0]} ! 🎉`, ALL.find(x => x.name === name)?.id)} />
+          <div id="h-leave"><LeaveCard me={me} onAsk={() => setLeave(true)} /></div>
+          <div id="h-cele"><Celebrations me={me} onWish={(name, what) => publish('kudos', `${what === 'perso' ? 'Joyeux anniversaire' : 'Joyeux anniversaire d’entreprise'} ${name.split(' ')[0]} ! 🎉`, ALL.find(x => x.name === name)?.id)} /></div>
+          <div id="h-team"><TeamStatus team={team} /></div>
+          <div id="h-links"><Links /></div>
           {s.role === 'rh' && (
             <div className="card">
               <h3 style={{ marginBottom: 10 }}>Essaie à la voix</h3>
-              <div className="col faint"><span>« Crée deux positions de chef de produit dans l’équipe de Marc »</span><span>« Passe Journeh en entretien »</span><span>« Où sommes-nous sous le marché ? »</span></div>
+              <div className="col faint"><span>« Crée deux positions de product project manager dans l’équipe de Marc »</span><span>« Passe Leïla en entretien »</span><span>« Où sommes-nous sous le marché ? »</span></div>
             </div>
           )}
         </aside>
       </div>
-      {leave && <LeaveModal me={me} onClose={() => setLeave(false)} onSent={(txt) => { setLeave(false); act.toast(txt); }} />}
+      {leave && <AbsenceRequest me={me} onClose={() => setLeave(false)} />}
     </>
   );
 }
@@ -136,22 +153,39 @@ function Todo({ me }: { me: Mini }) {
   const items: T[] = [];
   if (groups.length) items.push({ id: 'approve', label: 'Valider des créations de positions', n: toApprove.length, tag: 'Positions', go: () => setOpen(open === 'approve' ? null : 'approve') });
   if (s.role === 'manager') {
-    items.push({ id: 'leave', label: 'Approuver des demandes de congés', n: 2, tag: 'Absences', go: () => act.toast('Demandes de Léa et Sami approuvées') });
-    if (o?.checklist.some(c => !c.done)) items.push({ id: 'chk', label: `Préparer l’arrivée de Journeh`, n: o.checklist.filter(c => !c.done).length, tag: 'Onboarding', go: () => act.go('equipe') });
+    const absN = entriesOf(s).filter(e => e.status === 'en_attente' && byId(e.who)?.managerId === 'marc').length;
+    if (absN) items.push({ id: 'leave', label: 'Valider des demandes d’absence', n: absN, tag: 'Absences', go: () => act.go('absences', 'equipe') });
+    const trN = s.learning.enroll.filter(e => e.status === 'en_attente' && byId(e.who)?.managerId === 'marc').length;
+    if (trN) items.push({ id: 'train', label: 'Valider des inscriptions en formation', n: trN, tag: 'Formation', go: () => act.go('formation', 'equipe') });
+    if (o?.checklist.some(c => !c.done)) items.push({ id: 'chk', label: `Préparer l’arrivée de Leïla`, n: o.checklist.filter(c => !c.done).length, tag: 'Onboarding', go: () => act.go('equipe') });
   }
   if (s.role === 'rh' || s.role === 'recruteur') {
-    const toFill = s.candidates.filter(c => c.stage === 'entretien' && !c.interview?.form).length;
-    if (toFill) items.push({ id: 'fiche', label: 'Compléter des fiches d’entretien', n: toFill, tag: 'Recrutement', go: () => act.go('recrutement') });
+    const mineBd = s.role === 'recruteur';
+    const toFill = s.candidates.filter(c => (mineBd ? !!c.jobId : !c.jobId) && c.stage === 'entretien' && !c.interview?.form && !c.notes?.some(n => n.stage === 'entretien') && !(c.interview?.slot && /déc\./.test(c.interview.slot) && c.jobId)).length;
+    if (toFill) items.push({ id: 'fiche', label: 'Compléter des fiches d’entretien', n: toFill, tag: 'Recrutement', go: () => act.go('recrutement', mineBd ? 'job-bd' : undefined) });
+    const offers = s.candidates.filter(c => (mineBd ? c.jobId === 'job-bd' : true) && c.stage === 'offre' && c.offer?.status === 'envoyee');
+    if (offers.length) items.push({ id: 'offre', label: `Relancer ${offers.length > 1 ? 'des offres en attente de signature' : `l’offre de ${offers[0].name}, en attente de signature`}`, n: offers.length, tag: 'Recrutement', go: () => act.go('recrutement', offers[0].jobId ?? s.jobs.find(j => j.id !== 'job-bd')?.id) });
+    for (const j of thinJobs(s, mineBd ? 'lucie' : undefined)) items.push({ id: 'vivier-' + j.id, label: `Vivier trop maigre : ${j.title}`, n: 1, tag: 'Recrutement · Vela propose des profils et un message', go: () => act.go('recrutement', j.id) });
     const pend = s.positions.filter(p => p.status === 'approuvee' && !p.jobId).length;
     if (pend && s.role === 'rh') items.push({ id: 'ad', label: 'Publier l’annonce des positions approuvées', n: pend, tag: 'Recrutement', go: () => act.go('positions') });
-    if (o?.employeeId && !(o.hr?.salary && o.hr?.policy && o.hr?.subreason) && s.role === 'rh') items.push({ id: 'hr', label: 'Compléter le dossier de Journeh', n: 1, tag: 'Core HR', go: () => act.go('salarie', 'emp-journeh') });
+    if (o?.employeeId && !(o.hr?.salary && o.hr?.policy && o.hr?.subreason) && s.role === 'rh') items.push({ id: 'hr', label: 'Compléter le dossier de Leïla', n: 1, tag: 'Core HR', go: () => act.go('salarie', 'emp-journeh') });
+  }
+  const nudge = kudosNudge(s);
+  if (nudge.length) items.push({ id: 'kudos', label: `Dire merci à ${nudge.map(n => n.name.split(' ')[0]).join(' et ')}`, n: nudge.length, tag: `Kudos · aucun retour positif depuis plus de ${s.config.gamif.kudos.nudgeDays} jours, visible par toi seul`, go: () => openKudo(nudge[0].id) });
+  if (s.role === 'hrbp' || s.role === 'drh') {
+    const st = staleApprovals(s);
+    if (st.length) items.push({ id: 'stale', label: 'Relancer des validations bloquées', n: st.length, tag: 'Validations', go: () => setOpen(open === 'stale' ? null : 'stale') });
   }
   if (s.role === 'journeh' && o) {
     if (o.sent.welcome && !o.esigned) items.push({ id: 'sign', label: 'Signer ta promesse d’embauche', n: 1, tag: 'Arrivée', go: () => act.go('portail') });
     if (o.sent.info && !o.info) items.push({ id: 'info', label: 'Compléter tes informations personnelles', n: 1, tag: 'Arrivée', go: () => act.go('portail') });
     if (o.sent.day1 && (o.elearning.onboarding < 100 || o.elearning.securite < 100)) items.push({ id: 'el', label: 'Suivre tes e-learnings du premier jour', n: 2, tag: 'Formation', go: () => act.go('portail') });
-    if (o.sent.survey && !o.survey) items.push({ id: 'survey', label: 'Répondre au questionnaire à un mois', n: 1, tag: 'Arrivée', go: () => act.go('portail') });
+    if (o.sent.survey && !o.survey) items.push({ id: 'survey', label: 'Répondre au questionnaire à 3 mois', n: 1, tag: 'Arrivée', go: () => act.go('portail') });
   }
+  if (s.role === 'manager') { const n = s.forms.filter(f => f.mgrStatus !== 'termine' && (f.tpl === 'upward' ? f.person === 'marc' : ['lea', 'hugo', 'sami', 'elise'].includes(f.person))).length; if (n) items.push({ id: 'forms', label: 'Compléter des formulaires de ton équipe', n, tag: 'Formulaires', go: () => act.go('equipe', 'forms') }); }
+  const [selfF, setSelfF] = useState<string | null>(null);
+  if (s.role === 'collab') for (const f of s.forms.filter(f => f.person === 'louis' && f.selfStatus !== 'termine')) items.push({ id: 'sf-' + f.id, label: f.tpl === 'pro' ? 'Préparer ton entretien de parcours professionnel' : f.tpl === 'bienetre' ? 'Répondre au questionnaire Bien-être 2026' : `Remplir ton auto-évaluation (${TPL_L[f.tpl]})`, n: 1, tag: `Formulaire · avant le ${fmtDate(f.due, { short: true })}`, go: () => setSelfF(f.id) });
+  for (const j of journeyTodos(s)) items.push({ id: j.id, label: j.label, n: 1, tag: j.tag, go: () => act.go('parcours', j.arg) });
   if (s.role !== 'journeh' && !ACT.started.has('p-secu')) items.push({ id: 'secu', label: 'E-learning obligatoire : phishing 2026', n: 1, tag: 'Formation', go: () => { ACT.started.add('p-secu'); act.toast('Module ouvert, 10 minutes'); } });
   if (s.role !== 'journeh') items.push({ id: 'check', label: 'Ton point mensuel avec ton manager', tag: 'Performance', go: () => act.toast('Point préparé par Vela à partir de tes objectifs') });
   const notifs = s.notifs.filter(n => n.role === s.role).slice(-3).reverse();
@@ -165,6 +199,7 @@ function Todo({ me }: { me: Mini }) {
             <span className="todo-ico" aria-hidden="true">◷</span><span className="todo-l">{t.label}<small>{t.tag}</small></span>
             {t.n ? <span className="todo-n">{t.n}</span> : null}<span className="faint" aria-hidden="true">›</span>
           </button>
+          {t.id === 'stale' && open === 'stale' && <StaleList />}
           {t.id === 'approve' && open === 'approve' && groups.map(g => {
             const p = g[0]; const m = personById(p.managerId)!;
             return (
@@ -181,6 +216,7 @@ function Todo({ me }: { me: Mini }) {
           })}
         </React.Fragment>
       ))}
+      {selfF && <SelfFormFill f={s.forms.find(f => f.id === selfF)!} onClose={() => setSelfF(null)} />}
       {notifs.length > 0 && <div className="todo-notifs">{notifs.map(n => <button key={n.id} className="link" onClick={() => n.page && act.go(n.page)}>● {n.text}</button>)}</div>}
     </section>
   );
@@ -188,6 +224,8 @@ function Todo({ me }: { me: Mini }) {
 
 // ---------- Publication ----------
 function Composer({ me, team, onPost }: { me: Mini; team: Mini[]; onPost: (k: 'post' | 'kudos', t: string, to?: string) => void }) {
+  const { s } = useStore();
+  const kudosOn = s.config.gamif.kudos.on;
   const [mode, setMode] = useState<'post' | 'kudos'>('post');
   const [txt, setTxt] = useState('');
   const [to, setTo] = useState(team[0]?.id ?? '');
@@ -199,7 +237,7 @@ function Composer({ me, team, onPost }: { me: Mini; team: Mini[]; onPost: (k: 'p
         <div className="col" style={{ flex: 1, gap: 8, minWidth: 0 }}>
           <textarea className="input" rows={txt ? 3 : 1} value={txt} onChange={e => setTxt(e.target.value)} placeholder={mode === 'kudos' ? 'Dis merci, raconte ce qui a fait la différence…' : 'Partager une nouvelle, une photo, un sondage…'} />
           <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-            <div className="seg"><button className={mode === 'post' ? 'on' : ''} onClick={() => setMode('post')}>Publication</button><button className={mode === 'kudos' ? 'on' : ''} onClick={() => setMode('kudos')}>Kudos</button></div>
+            <div className="seg"><button className={mode === 'post' ? 'on' : ''} onClick={() => setMode('post')}>Publication</button>{kudosOn && <button className={mode === 'kudos' ? 'on' : ''} onClick={() => openKudo(team[0]?.id)}>Kudos</button>}</div>
             {mode === 'kudos' && <select className="input" style={{ width: 'auto' }} value={to} onChange={e => setTo(e.target.value)} aria-label="Destinataire">{ALL.filter(p => p.id !== me.id).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select>}
             <button className="btn primary sm" disabled={!txt.trim()} onClick={send}>Publier</button>
           </div>
@@ -222,9 +260,10 @@ function PostCard({ p, why, me, onLike, onComment, onRefresh }: { p: Post; why?:
     <article className={'card post' + (p.topic === 'formation' ? ' learn' : '')}>
       {why && <div className="why"><span className="ai-chip">Pour toi</span>{why}</div>}
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <div className="row">{a && <Avatar name={a.name} hue={a.hue} />}<div><b>{a?.name ?? 'Orféo'}</b>{p.to && <span className="faint"> pour {byId(p.to)?.name ?? 'Journeh'}</span>}<div className="faint">{a?.title} · {ago}</div></div></div>
+        <div className="row">{a && <Avatar name={a.name} hue={a.hue} />}<div><b>{a?.name ?? 'Orféo'}</b>{p.to && <span className="faint"> pour {byId(p.to)?.name ?? 'Leïla'}</span>}<div className="faint">{a?.title} · {ago}</div></div></div>
         <span className="pill">{TOPIC_LABEL[p.topic]}</span>
       </div>
+      {p.value && <div className="kudo-v"><span className="pill accent">◆ {p.value}</span></div>}
       <p>{p.text}</p>
       {p.img && <div className="post-img" style={{ background: p.img }}>{p.cap}</div>}
       {p.course && (
@@ -266,17 +305,11 @@ function PostCard({ p, why, me, onLike, onComment, onRefresh }: { p: Post; why?:
 }
 
 // ---------- Colonne de droite ----------
-function leaveOf(me: Mini, today: string, start?: string) {
-  if (me.id === 'journeh') { const months = start ? Math.max(0, 12 - Number(start.slice(5, 7)) + 1) : 11; return { pre: true, cp: [Math.round(25 * months / 12), 0], rtt: [Math.round(10 * months / 12), 0] }; }
-  const h = hash(me.id);
-  const cpAcq = 25 + Math.round(h * 6), cpTaken = 12 + Math.round(h * 9), rtt = 10, rttTaken = 2 + Math.round(hash(me.id + 'r') * 5);
-  void today;
-  return { pre: false, cp: [cpAcq, cpTaken], rtt: [rtt, rttTaken] };
-}
+function leaveOf(me: Mini, s: State) { return balances(s, me); }
 
 function LeaveCard({ me, onAsk }: { me: Mini; onAsk: () => void }) {
   const { s } = useStore();
-  const L = leaveOf(me, s.today, s.onboarding?.startDate);
+  const L = leaveOf(me, s);
   const uk = me.location === 'Londres';
   const rows: [string, number, number][] = uk ? [['Annual leave', L.cp[0], L.cp[1]]] : [['Congés payés', L.cp[0], L.cp[1]], ['RTT', L.rtt[0], L.rtt[1]]];
   return (
@@ -296,36 +329,17 @@ function LeaveCard({ me, onAsk }: { me: Mini; onAsk: () => void }) {
   );
 }
 
-function LeaveModal({ me, onClose, onSent }: { me: Mini; onClose: () => void; onSent: (t: string) => void }) {
-  const { s } = useStore();
-  const [from, setFrom] = useState(nextBusinessDay(addDays(s.today, 14), 0));
-  const [to, setTo] = useState(addDays(nextBusinessDay(addDays(s.today, 14), 0), 4));
-  const [type, setType] = useState('Congés payés');
-  const days = Math.max(1, Math.round((diffDays(to, from) + 1) * 5 / 7));
-  const mgr = byId(me.managerId);
-  return (
-    <Modal title="Poser des congés" sub="Ou dis simplement à Vela « pose-moi la semaine du 21 décembre »." onClose={onClose}
-      footer={<><button className="btn ghost" onClick={onClose}>Annuler</button><button className="btn primary" onClick={() => onSent(`Demande envoyée à ${mgr?.name ?? 'ton manager'}`)}>Envoyer la demande</button></>}>
-      <div className="grid2">
-        <Field label="Du"><input className="input" type="date" value={from} onChange={e => setFrom(e.target.value)} /></Field>
-        <Field label="Au"><input className="input" type="date" value={to} onChange={e => setTo(e.target.value)} /></Field>
-      </div>
-      <Field label="Type"><select className="input" value={type} onChange={e => setType(e.target.value)}><option>Congés payés</option><option>RTT</option><option>Congé sans solde</option></select></Field>
-      <div className="callout"><span className="ico">◷</span><div>{days} jours ouvrés décomptés. Validation par {mgr?.name ?? 'ton manager'}. Deux personnes de ton équipe sont déjà absentes sur une partie de la période.</div></div>
-    </Modal>
-  );
-}
 
 function Links() {
   const { s, act } = useStore();
   const mine: [string, () => void][] = [
-    ['Mon profil', () => (s.role === 'journeh' ? act.go('portail') : act.toast('Ton profil s’ouvre ici'))],
-    ['Mes congés', () => act.toast('Calendrier des absences')],
+    ['Mon profil', () => act.go('profil', ROLE_PERSON[s.role] === 'journeh' ? 'journeh' : ROLE_PERSON[s.role])],
+    ['Mes absences', () => act.go('absences')],
     ['Mes bulletins', () => act.toast('Coffre-fort de bulletins')],
-    ['Mes formations', () => act.toast('Catalogue et parcours')],
-    ['Organigramme', () => act.go(s.role === 'journeh' ? 'portail' : 'positions')],
+    ['Mes formations', () => act.go('formation', 'moi')],
+    ['Organigramme', () => act.go(s.role === 'journeh' || s.role === 'collab' ? 'orga' : 'positions')],
   ];
-  if (s.role !== 'journeh' && s.role !== 'recruteur') mine.splice(1, 0, ['People dashboard', () => act.go('reporting')]);
+  if (s.role !== 'journeh' && s.role !== 'collab' && s.role !== 'recruteur') mine.splice(1, 0, ['Reporting', () => act.go('reporting')]);
   const apps = [['Slack', '#4a154b'], ['Teams', '#4b53bc'], ['Notion', '#222'], ['Drive', '#1a73e8'], ['Jira', '#0052cc'], ['Intranet', '#0d6e6e']];
   return (
     <div className="card">

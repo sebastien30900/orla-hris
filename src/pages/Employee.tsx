@@ -1,3 +1,4 @@
+import { leilaOf } from '../journey';
 import React, { useState } from 'react';
 import { useStore, JOURNEH_PROFILE, gradeOf } from '../store';
 import { PEOPLE, personById, ABSENCE_POLICIES, SUBREASONS, COST_CENTERS } from '../data';
@@ -8,7 +9,7 @@ export function EmployeePage() {
   const { s, act } = useStore();
   if (s.pageArg === 'emp-journeh' && s.onboarding?.employeeId) return <JourneyProfile />;
   const rows = [
-    ...(s.onboarding?.employeeId ? [{ id: 'emp-journeh', name: 'Journeh Karimi', title: 'Cheffe de produit', dept: 'Produit', location: 'Lyon', hue: 12, status: s.today < s.onboarding.startDate ? 'Préboarding' : 'Actif', mgr: 'Marc Dubois' }] : []),
+    ...(s.onboarding?.employeeId ? [{ id: 'emp-journeh', name: 'Leïla Karimi', title: leilaOf(s).title, dept: leilaOf(s).dept, location: leilaOf(s).location, hue: 12, status: ({ candidat: 'Candidate', preboarding: 'Préboarding', actif: 'Actif', parti: 'Partie', alumni: 'Alumni' } as const)[leilaOf(s).status], mgr: personById(leilaOf(s).managerId)?.name ?? '' }] : []),
     ...PEOPLE.map(p => ({ id: p.id, name: p.name, title: p.title, dept: p.dept, location: p.location, hue: p.hue, status: 'Actif', mgr: personById(p.managerId)?.name ?? '' })),
   ];
   return (
@@ -19,7 +20,7 @@ export function EmployeePage() {
           <thead><tr><th>Nom</th><th>Poste</th><th>Département</th><th>Site</th><th>Manager</th><th>Statut</th></tr></thead>
           <tbody>
             {rows.map(r => (
-              <tr key={r.id} className={r.id === 'emp-journeh' ? 'click' : ''} onClick={() => r.id === 'emp-journeh' && act.go('salarie', 'emp-journeh')}>
+              <tr key={r.id} className="click" onClick={() => r.id === 'emp-journeh' ? act.go('salarie', 'emp-journeh') : act.go('profil', r.id)}>
                 <td className="lead"><span className="row"><Avatar name={r.name} hue={r.hue} size="sm" /><b>{r.name}</b></span></td>
                 <td data-label="Poste">{r.title}</td><td data-label="Département">{r.dept}</td><td data-label="Site">{r.location}</td><td data-label="Manager">{r.mgr}</td>
                 <td data-label="Statut"><span className={'pill ' + (r.status === 'Préboarding' ? 'warn' : 'good')}>{r.status}</span></td>
@@ -28,7 +29,7 @@ export function EmployeePage() {
           </tbody>
         </table>
       </div>
-      {!s.onboarding?.employeeId && <p className="faint" style={{ marginTop: 10 }}>Journeh Karimi apparaîtra ici en préboarding, un mois avant son arrivée.</p>}
+      {!s.onboarding?.employeeId && <p className="faint" style={{ marginTop: 10 }}>Leïla Karimi apparaîtra ici en préboarding, un mois avant son arrivée.</p>}
     </>
   );
 }
@@ -49,10 +50,10 @@ function JourneyProfile() {
   const tabs: [string, string][] = [['orga', 'Organisation'], ['perso', 'Données personnelles'], ['remu', 'Rémunération'], ['abs', 'Absences'], ['evt', 'Événements'], ['cv', 'Parcours']];
   return (
     <>
-      <button className="btn ghost sm" onClick={() => act.go('salarie')} style={{ marginBottom: 10 }}>← Salariés</button>
+      <button className="btn ghost sm" onClick={() => act.go('positions')} style={{ marginBottom: 10 }}>← Organigramme</button>
       <div className="card" style={{ marginBottom: 16 }}>
         <div className="row" style={{ justifyContent: 'space-between' }}>
-          <div className="row"><Avatar name="Journeh Karimi" hue={12} size="lg" /><div><h1>Journeh Karimi</h1><div className="faint">Cheffe de produit · {pos?.code} · Produit · Lyon</div></div></div>
+          <div className="row"><Avatar name="Leïla Karimi" hue={12} size="lg" /><div><h1>Leïla Karimi</h1><div className="faint">Product project manager · {pos?.code} · Produit · Lyon</div></div></div>
           <div className="row"><span className={'pill ' + (pre ? 'warn' : 'good')}>{pre ? 'Préboarding' : 'Actif'}</span><span className="pill">Arrivée le {fmtDate(o.startDate)}</span></div>
         </div>
       </div>
@@ -85,8 +86,8 @@ function JourneyProfile() {
 
       {tab === 'perso' && (
         <div className="card">
-          <div className="card-h"><h3>Renseigné par Journeh</h3>{o.info ? <span className="pill good">Complété le {fmtDate(o.info.date)}</span> : <span className="pill warn">En attente de Journeh</span>}</div>
-          {!o.info ? <Empty>Journeh a reçu la demande le {fmtDate(o.sent.info)}. Ses réponses apparaîtront ici.</Empty> : (
+          <div className="card-h"><h3>Renseigné par Leïla</h3>{o.info ? <span className="pill good">Complété le {fmtDate(o.info.date)}</span> : <span className="pill warn">En attente de Leïla</span>}</div>
+          {!o.info ? <Empty>Leïla a reçu la demande le {fmtDate(o.sent.info)}. Ses réponses apparaîtront ici.</Empty> : (
             <div className="grid2">
               <dl className="kv">
                 <dt>Nom de naissance</dt><dd>{o.info.birthName}</dd><dt>Date de naissance</dt><dd>{fmtDate(o.info.birth)}</dd><dt>Nationalité</dt><dd>{o.info.nationality}</dd>

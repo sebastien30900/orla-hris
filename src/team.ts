@@ -1,29 +1,47 @@
 // Données fictives de l'équipe de Marc Dubois (Produit) et quelques collègues d'autres équipes.
-import { PEOPLE } from './data';
+import { PEOPLE, TODAY } from './data';
 
-export type Mini = { id: string; name: string; title: string; dept: string; location: string; hue: number; managerId?: string; birth?: string; hireDate?: string };
+export type Mini = { id: string; name: string; title: string; dept: string; location: string; hue: number; managerId?: string; birth?: string; hireDate?: string; exitDate?: string; away?: { label: string; from: string; to: string } };
 
 export const COLLEAGUES: Mini[] = [
   { id: 'paul', name: 'Paul Mercier', title: 'Product Owner', dept: 'Produit', location: 'Lyon', hue: 40, managerId: 'lea', birth: '12-15', hireDate: '2025-12-08' },
   { id: 'elise', name: 'Élise Morel', title: 'UX researcher', dept: 'Produit', location: 'Nantes', hue: 320, managerId: 'marc', birth: '06-02', hireDate: '2024-01-15' },
   { id: 'yanis', name: 'Yanis Haddou', title: 'Data analyst produit', dept: 'Produit', location: 'Lyon', hue: 200, managerId: 'lea', birth: '12-11', hireDate: '2022-12-05' },
-  { id: 'chloe', name: 'Chloé Garnier', title: 'Développeuse front', dept: 'Tech', location: 'Lyon', hue: 90, managerId: 'claire', birth: '12-07', hireDate: '2023-03-01' },
+  { id: 'chloe', name: 'Chloé Garnier', title: 'Développeuse front', dept: 'Tech', location: 'Lyon', hue: 90, managerId: 'malik', birth: '12-07', hireDate: '2023-03-01' },
   { id: 'ethan', name: 'Ethan Clarke', title: 'Account Executive UK', dept: 'Sales', location: 'Londres', hue: 15, managerId: 'julien', birth: '12-10', hireDate: '2024-12-09' },
-  { id: 'manon', name: 'Manon Faure', title: 'Chargée de communication', dept: 'Marketing', location: 'Paris', hue: 340, managerId: 'thomas', birth: '03-18', hireDate: '2023-06-12' },
+  { id: 'agnes', name: 'Agnès Robin', title: 'VP Marketing et Branding', dept: 'Marketing', location: 'Paris', hue: 5, managerId: 'thomas', birth: '09-12', hireDate: '2019-11-04' },
+  { id: 'bastien', name: 'Bastien Leroy', title: 'Head of Growth', dept: 'Marketing', location: 'Paris', hue: 190, managerId: 'agnes', birth: '03-02', hireDate: '2021-01-11' },
+  { id: 'zoe', name: 'Zoé Martin', title: 'Brand manager', dept: 'Marketing', location: 'Lyon', hue: 280, managerId: 'agnes', birth: '11-21', hireDate: '2022-06-07' },
+  { id: 'louis', name: 'Louis Perrin', title: 'Chargé d’acquisition', dept: 'Marketing', location: 'Paris', hue: 50, managerId: 'bastien', hireDate: '2024-02-05' },
+  { id: 'emma', name: 'Emma Roy', title: 'Designer graphique', dept: 'Marketing', location: 'Lyon', hue: 330, managerId: 'zoe', hireDate: '2023-10-02' },
+  { id: 'manon', name: 'Manon Faure', title: 'Chargée de communication', dept: 'Marketing', location: 'Paris', hue: 340, managerId: 'zoe', birth: '03-18', hireDate: '2023-06-12' },
   { id: 'oscar', name: 'Oscar Lambert', title: 'Ingénieur DevOps', dept: 'Tech', location: 'Nantes', hue: 260, managerId: 'claire', birth: '12-04', hireDate: '2021-09-01' },
+  { id: 'malik', name: 'Malik Diallo', title: 'Tech lead', dept: 'Tech', location: 'Lyon', hue: 25, managerId: 'claire', birth: '08-30', hireDate: '2020-05-04' },
+  { id: 'ana', name: 'Ana Costa', title: 'Développeuse mobile', dept: 'Tech', location: 'Lyon', hue: 300, managerId: 'malik', birth: '02-14', hireDate: '2026-10-05' },
+  { id: 'sarah', name: 'Sarah Lemaire', title: 'Développeuse front', dept: 'Tech', location: 'Paris', hue: 210, managerId: 'malik', birth: '07-09', hireDate: '2026-09-14' },
+  { id: 'nora', name: 'Nora Benhamou', title: 'Développeuse back-end', dept: 'Tech', location: 'Lyon', hue: 160, managerId: 'claire', birth: '05-27', hireDate: '2021-02-01', away: { label: 'Congé maternité', from: '2026-11-16', to: '2027-03-01' } },
+  { id: 'theo', name: 'Théo Rousseau', title: 'Ingénieur QA', dept: 'Tech', location: 'Nantes', hue: 120, managerId: 'claire', birth: '10-03', hireDate: '2023-09-04', exitDate: '2026-12-18' },
+  { id: 'lucas', name: 'Lucas Petitjean', title: 'Ingénieur data', dept: 'Tech', location: 'Nantes', hue: 230, managerId: 'claire', hireDate: '2027-01-11' },
+  { id: 'gabriel', name: 'Gabriel Fontan', title: 'Développeur back-end', dept: 'Tech', location: 'Lyon', hue: 75, managerId: 'claire', hireDate: '2022-04-11', exitDate: '2026-10-31' },
+  { id: 'tom', name: 'Tom Becker', title: 'Product designer', dept: 'Produit', location: 'Lyon', hue: 35, managerId: 'marc', hireDate: '2027-02-15' },
+  { id: 'clara', name: 'Clara Vidal', title: 'Account Executive', dept: 'Sales', location: 'Paris', hue: 355, managerId: 'julien', hireDate: '2027-01-04' },
+  { id: 'mehdi', name: 'Mehdi Saïd', title: 'Customer Success Manager', dept: 'Customer Success', location: 'Nantes', hue: 145, managerId: 'jade', hireDate: '2027-02-01' },
   { id: 'jade', name: 'Jade Mercier', title: 'Customer Success Manager', dept: 'Customer Success', location: 'Nantes', hue: 170, managerId: 'thomas', birth: '01-22', hireDate: '2025-12-04' },
 ];
 export const ALL: Mini[] = [...PEOPLE, ...COLLEAGUES];
+export const ACTIVE: Mini[] = ALL.filter(p => !(p.exitDate && p.exitDate < TODAY));
 export const byId = (id?: string) => ALL.find(p => p.id === id);
+/** Présent dans l'organisation à la date donnée (les arrivées futures restent visibles, les sortis non). */
+export const inOrg = (p: Mini, today: string) => !p.exitDate || p.exitDate >= today;
 export const hash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; };
 
 /** Collaborateurs sous un manager : directs ou toute la ligne. */
 export function reportsOf(id: string, all: boolean): Mini[] {
-  const direct = ALL.filter(p => p.managerId === id);
+  const direct = ALL.filter(p => p.managerId === id && !(p.exitDate && p.exitDate < TODAY));
   return all ? direct.flatMap(p => [p, ...reportsOf(p.id, true)]) : direct;
 }
 
-export type Step = { date: string; kind: 'entree' | 'poste' | 'promo' | 'mobilite' | 'formation' | 'revue' | 'objectif' | 'rem'; title: string; detail?: string };
+export type Step = { date: string; kind: 'entree' | 'poste' | 'contrat' | 'promo' | 'mobilite' | 'formation' | 'revue' | 'objectif' | 'rem'; title: string; detail?: string };
 export type Profile = {
   grade: string; family: string; contract: string; contractSince: string; salary: number; bonus: number; degree: string; coc: string;
   work: string; roleSince: string; position: string; perf: string; cp: [number, number]; rtt: [number, number]; rollover: number;
@@ -52,7 +70,7 @@ export const PROFILES: Record<string, Profile> = {
     work: 'Bureau de Paris, 1 jour de télétravail', roleSince: '2023-12-04', position: 'POS-0214', perf: 'Au-dessus des attentes (2025)', cp: [27, 10], rtt: [10, 3], rollover: 4, trainedLastYear: true, reviewed: true,
     timeline: [
       { date: '2023-12-04', kind: 'entree', title: 'Arrivée chez Orféo', detail: 'Chef de produit, Paris' },
-      { date: '2024-03-04', kind: 'objectif', title: 'Fin de période d’essai validée' },
+      { date: '2024-03-04', kind: 'contrat', title: 'Fin de période d’essai validée' },
       { date: '2025-01-27', kind: 'revue', title: 'Revue annuelle 2024', detail: 'Conforme aux attentes' },
       { date: '2025-05-12', kind: 'formation', title: 'Formation « Pricing SaaS »', detail: '1 jour, Paris' },
       { date: '2026-01-26', kind: 'revue', title: 'Revue annuelle 2025', detail: 'Au-dessus des attentes' },
@@ -74,9 +92,9 @@ export const PROFILES: Record<string, Profile> = {
     work: 'Nantes, 2 jours de télétravail', roleSince: '2024-01-15', position: 'POS-0233', perf: 'Conforme aux attentes (2025)', cp: [25, 19], rtt: [10, 8], rollover: 0, trainedLastYear: true, reviewed: true,
     timeline: [
       { date: '2024-01-15', kind: 'entree', title: 'Arrivée chez Orféo en alternance', detail: 'UX researcher, Nantes' },
-      { date: '2025-07-01', kind: 'poste', title: 'Passage en CDD de 18 mois', detail: 'Fin prévue le 31 déc. 2026' },
+      { date: '2025-07-01', kind: 'contrat', title: 'Passage en CDD de 18 mois', detail: 'Fin prévue le 31 déc. 2026' },
       { date: '2026-01-26', kind: 'revue', title: 'Revue annuelle 2025', detail: 'Conforme aux attentes' },
-      { date: '2026-12-31', kind: 'objectif', title: 'Fin de CDD', detail: 'Décision de CDI à prendre avant le 15 décembre' },
+      { date: '2026-12-31', kind: 'contrat', title: 'Fin de CDD', detail: 'Décision de CDI à prendre avant le 15 décembre' },
     ],
   },
   paul: {
@@ -84,7 +102,7 @@ export const PROFILES: Record<string, Profile> = {
     work: 'Lyon, 2 jours de télétravail', roleSince: '2025-12-08', position: 'POS-0248', perf: 'Pas encore évalué', cp: [25, 9], rtt: [10, 2], rollover: 0, trainedLastYear: true, reviewed: false,
     timeline: [
       { date: '2025-12-08', kind: 'entree', title: 'Arrivée chez Orféo', detail: 'Product Owner, sous-équipe Planification' },
-      { date: '2026-04-08', kind: 'objectif', title: 'Fin de période d’essai validée' },
+      { date: '2026-04-08', kind: 'contrat', title: 'Fin de période d’essai validée' },
       { date: '2026-06-15', kind: 'formation', title: 'Parcours « Data literacy »', detail: 'Terminé' },
     ],
   },

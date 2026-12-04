@@ -11,6 +11,7 @@ import { fmtDate } from './util';
 import { MailView, Modal, Avatar } from './ui';
 import { replyProps } from './pages/Outbox';
 import { byId } from './team';
+import { Icon } from './icons';
 
 // Rendu dans le body : la barre du haut (sticky, flou) créerait sinon un bloc conteneur pour les éléments fixes.
 const Pop = ({ onClose, children, label }: { onClose: () => void; children: React.ReactNode; label: string }) => {
@@ -60,6 +61,7 @@ export function Bell() {
               </button>
             ))}
           </div>
+          {['hrbp', 'drh', 'recruteur', 'rh'].includes(s.role) && <div className="pop-foot"><button className="link sm" onClick={() => { setOpen(false); act.go('mails'); }}><Icon n="mail" s={15} /> Mails envoyés par Orféo</button></div>}
         </Pop>
       )}
       {mail && <Modal title={mail.subject} onClose={() => setMail(null)}><MailView m={mail} onCta={cta(mail)} {...replyProps(s, act, mail)} /></Modal>}
@@ -74,12 +76,16 @@ export function Settings() {
   const [pick, setPick] = useState(false);
   const [np, setNp] = useState(false);
   const admin = s.role === 'rh' && !s.proxyFrom;
+  const me = s.role === 'journeh' ? { name: 'Leïla Karimi', hue: 12, title: 'Product project manager' } : byId(ROLE_PERSON[s.role]);
   return (
     <div className="topmenu">
-      <button className="icon-btn" onClick={() => setOpen(!open)} aria-label="Réglages" aria-expanded={open}><span aria-hidden="true">⚙</span></button>
+      <button className="me-btn" onClick={() => setOpen(!open)} aria-label="Réglages" aria-expanded={open} title="Mon profil et mes réglages">
+        {me && <Avatar name={me.name} hue={me.hue} size="sm" pid={null} />}<span className="me-n">{me?.name.split(' ')[0]}</span><Icon n="down" s={14} />
+      </button>
       {open && (
         <Pop label="Réglages" onClose={() => setOpen(false)}>
-          <div className="pop-h"><b>Réglages</b></div>
+          <div className="pop-h me-h">{me && <Avatar name={me.name} hue={me.hue} />}<span><b>{me?.name}</b><small className="faint">{me?.title}</small></span></div>
+          <div className="pop-sec"><button className="btn sm" onClick={() => { setOpen(false); act.go('profil', s.role === 'journeh' ? 'journeh' : ROLE_PERSON[s.role]); }}>Mon profil</button></div>
           <div className="pop-sec">
             <span className="faint">Langue</span>
             <div className="seg" role="group" aria-label="Langue">{(['en', 'fr'] as const).map(l => <button key={l} className={LANG === l ? 'on' : ''} onClick={() => setLang(l)} data-noi18n>{l === 'en' ? 'English' : 'Français'}</button>)}</div>

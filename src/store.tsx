@@ -1,5 +1,6 @@
 import type { Done } from './journey';
 import type { RepConfig, Ind, RepRole } from './reporting/catalog';
+import { DEFAULT_PEER, PeerCfg } from './reporting/peers';
 import { PolicyDoc, PolicyQ, SEED_POLICIES, SEED_POLICY_QS, sameQ } from './policies';
 import React, { createContext, useContext, useRef, useState, useCallback, useEffect } from 'react';
 import { Candidate, Config, DEFAULT_CONFIG, Offer, Position, Role, SEED_CANDIDATES, SEED_BD_CANDIDATES, SEED_DATA_CANDIDATES, SEEDED_JOBS, SEED_POSITIONS, TODAY, personById, PEOPLE, GRADES, SUGGESTIONS } from './data';
@@ -60,6 +61,8 @@ export interface State {
   campaigns: Campaign[]; policies: PolicyDoc[]; policyQs: PolicyQ[]; guards: Record<string, boolean>;
   /** Reporting : formules modifiées, indicateurs ajoutés et affichage par rôle, réglés par l'Admin HRIS. */
   report: RepConfig;
+  /** Benchmark entre entreprises (Administration > Reporting > Benchmark entreprises). */
+  peer: PeerCfg;
   mine: Mine;
   journey: { at: number; done: Done };
   /** Décisions du manager sur les demandes de l'équipe (absences, formations, notes de frais). */
@@ -84,7 +87,7 @@ const initial = (): State => ({
   ],
   aiLog: [], config: JSON.parse(JSON.stringify(DEFAULT_CONFIG)), linkedinSent: [], toasts: [], nextCode: 300,
   objectives: seedObjectives(), teamObjs: seedTeamObjs(), forms: seedForms(),
-  org: { moves: {}, titles: {}, depts: {}, added: [], removed: [] }, campaigns: [], policies: SEED_POLICIES.map(d => ({ ...d, rules: [...d.rules] })), policyQs: SEED_POLICY_QS.map(q => ({ ...q })), guards: {}, report: { formulas: {}, custom: [], vis: {} }, seenCands: [...SEED_CANDIDATES, ...SEED_BD_CANDIDATES, ...SEED_DATA_CANDIDATES].filter(c => c.stage !== 'nouveau').map(c => c.id), hipo: ['lea', 'malik', 'zoe', 'sami'], leaders: ['thomas', 'helene', 'marc', 'claire', 'julien', 'kevin', 'agnes'], reorgs: [],
+  org: { moves: {}, titles: {}, depts: {}, added: [], removed: [] }, campaigns: [], policies: SEED_POLICIES.map(d => ({ ...d, rules: [...d.rules] })), policyQs: SEED_POLICY_QS.map(q => ({ ...q })), guards: {}, peer: { ...DEFAULT_PEER, roles: [...DEFAULT_PEER.roles] }, report: { formulas: {}, custom: [], vis: {} }, seenCands: [...SEED_CANDIDATES, ...SEED_BD_CANDIDATES, ...SEED_DATA_CANDIDATES].filter(c => c.stage !== 'nouveau').map(c => c.id), hipo: ['lea', 'malik', 'zoe', 'sami'], leaders: ['thomas', 'helene', 'marc', 'claire', 'julien', 'kevin', 'agnes'], reorgs: [],
   mine: { addr: {}, leaves: [], requests: [] },
   journey: { at: 0, done: {} },
   decided: {},
@@ -361,6 +364,7 @@ function makeActions(set: (u: Updater) => void, get: () => State) {
     removeRepInd: (id: string) => set(s => { const vis = { ...s.report.vis }; delete vis[id]; return { ...s, report: { ...s.report, custom: s.report.custom.filter(x => x.id !== id), vis } }; }),
     setRepVis: (id: string, roles: RepRole[] | null) => set(s => { const vis = { ...s.report.vis }; if (roles === null) delete vis[id]; else vis[id] = roles; return { ...s, report: { ...s.report, vis } }; }),
     resetRepVis: () => set(s => ({ ...s, report: { ...s.report, vis: {} } })),
+    setPeer: (p: Partial<PeerCfg>) => set(s => ({ ...s, peer: { ...s.peer, ...p } })),
     setGuard: (id: string, on: boolean) => set(s => ({ ...s, guards: { ...s.guards, [id]: on } })),
     answerPolicyQ: (id: string, answer: string) => set(s => ({ ...s, policyQs: s.policyQs.map(x => x.id === id ? { ...x, answer, answeredAt: s.today } : x) })),
     markSeen: (id: string, seen = true) => set(s => (s.seenCands.includes(id) === seen ? s : { ...s, seenCands: seen ? [...s.seenCands, id] : s.seenCands.filter(x => x !== id) })),

@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
       if (r === 'manager') {
         await p.click('.react >> nth=0'); await p.click('.course button >> nth=0'); await p.waitForTimeout(200);
         await p.click('.poll-o >> nth=0').catch(() => {});
-        await p.fill('.composer textarea', 'Merci à toute l’équipe pour le sprint !'); await p.click('.composer button:has-text("Publier")');
+        await p.click('.cmp-f').catch(() => {}); await p.fill('.composer textarea', 'Merci à toute l’équipe pour le sprint !'); await p.click('.composer button:has-text("Publier")');
       }
       await p.screenshot({ path: `test/rep/h-${name}-${r}.png`, fullPage: true });
       console.log(name, r, await p.evaluate(() => document.documentElement.scrollWidth));

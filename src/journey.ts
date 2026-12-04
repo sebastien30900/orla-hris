@@ -10,7 +10,7 @@ export type JLens = 'collab' | 'manager' | 'recruteur' | 'rh' | 'admin';
 
 export type Chapter = { id: string; n: number; date: string; title: string; short: string; story: string; tag: string };
 export const CHAPTERS: Chapter[] = [
-  { id: 'besoin', date: '2026-12-03', title: 'Le besoin', short: 'Besoin', tag: 'Position', story: 'Marc a besoin de deux product project managers. Il le dit à Vela, qui crée les positions. La DRH puis le CEO valident.' },
+  { id: 'besoin', date: '2026-12-03', title: 'Le besoin', short: 'Besoin', tag: 'Position', story: 'Marc a besoin de deux product project managers. Il le dit à Vela, qui crée les positions. En G8, sous le seuil de validation du CEO (G10), la DRH valide seule.' },
   { id: 'recrut', date: '2026-12-10', title: 'Le recrutement', short: 'Recrutement', tag: 'Recrutement', story: 'Lucie publie l’annonce, trie les candidatures avec Vela, fait passer les entretiens. Leïla Karimi est retenue, les autres reçoivent une réponse.' },
   { id: 'onb', date: START, title: 'L’arrivée', short: 'Onboarding', tag: 'Onboarding', story: 'Promesse signée, informations collectées, matériel prêt, checklist du manager. Leïla arrive le 1er février 2027.' },
   { id: 'secu', date: '2027-02-15', title: 'La formation sécurité obligatoire', short: 'Sécurité', tag: 'Formation', story: 'Comme tous les nouveaux, Leïla doit suivre le module « Reconnaître un phishing » dans ses 15 premiers jours.' },
@@ -97,7 +97,7 @@ export function ensureHired(s: State): State {
   if (s.onboarding?.employeeId) return s;
   const tpl = SEED_POSITIONS.find(p => p.id === 'pos-003')!;
   const pos = { ...tpl, id: 'pos-leila', code: 'POS-0290', title: 'Product project manager', grade: 'G8', status: 'pourvue' as const, holderId: 'emp-journeh', recruiterId: 'lucie', createdAt: '2026-12-03',
-    approvals: [{ by: 'helene', role: 'DRH', date: '2026-12-04', decision: 'ok' as const }, { by: 'thomas', role: 'CEO', date: '2026-12-04', decision: 'ok' as const }] };
+    approvals: [{ by: 'helene', role: 'DRH', date: '2026-12-04', decision: 'ok' as const }] };
   const sent: Record<string, string> = { welcome: '2026-12-19', info: '2027-01-04', manager: '2027-01-18', it: '2027-01-18', day1: START };
   return {
     ...s,

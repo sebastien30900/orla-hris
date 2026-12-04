@@ -1,3 +1,4 @@
+import { Icon } from './icons';
 // Recherche globale : collaborateurs et actions disponibles pour le rôle courant, ou question directe à Vela.
 import React, { useEffect, useRef, useState } from 'react';
 import { useStore, ROLE_PERSON } from './store';
@@ -75,7 +76,7 @@ function Results({ q, onDone, onAsk }: { q: string; onDone: () => void; onAsk: (
   );
 }
 
-export function GlobalSearch({ onAsk }: { onAsk: (t: string) => void }) {
+export function GlobalSearch({ onAsk, onOpen }: { onAsk: (t: string) => void; onOpen?: () => void }) {
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -87,10 +88,11 @@ export function GlobalSearch({ onAsk }: { onAsk: (t: string) => void }) {
   const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
   return (
     <div className="gs" ref={ref} role="search">
-      <span className="gs-mag" aria-hidden="true">⌕</span>
-      <input ref={inRef} className="gs-in" type="search" enterKeyHint="search" value={q} onChange={e => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} placeholder="Rechercher ou demander à Vela…" aria-label="Recherche"
+      <span className="gs-mag gs-spark" aria-hidden="true"><Icon n="spark" s={17} /></span>
+      <input ref={inRef} className="gs-in" type="search" enterKeyHint="search" value={q} onChange={e => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} placeholder="Demander à Vela ou rechercher…" aria-label="Recherche"
         onKeyDown={e => { if (e.key === 'Enter' && q.trim()) { onAsk(q.trim()); done(); } if (e.key === 'Escape') { setOpen(false); inRef.current?.blur(); } }} />
       <kbd className="gs-k" aria-hidden="true" data-noi18n>{mac ? '⌘K' : 'Ctrl K'}</kbd>
+      {onOpen && <button type="button" className="gs-mic open-ai" onClick={() => { done(); onOpen(); }} aria-label="Parler à Vela" title="Parler à Vela"><Icon n="mic" s={16} w={2} /></button>}
       {open && <div className="gs-pop"><Results q={q} onDone={done} onAsk={onAsk} /></div>}
     </div>
   );

@@ -1,6 +1,6 @@
 // Le parcours de Leïla, étape par étape, vu par la collaboratrice, son manager, la recruteuse et les RH.
 import React, { useState } from 'react';
-import { useStore, State } from '../store';
+import { useStore, State, needsCeo } from '../store';
 import { Role } from '../data';
 import { Avatar } from '../ui';
 import { fmtDate, euros } from '../util';
@@ -102,7 +102,7 @@ const MODULES = ['Posture et rôle du manager', 'Donner du feedback qui fait pro
 const VIEWS: Record<string, Partial<Record<JLens, (c: Ctx) => LensView>>> = {
   besoin: {
     manager: () => ({ text: 'Marc dit à Vela : « crée deux positions de product project manager dans mon équipe ». Vela reprend la job family, propose le grade G8, rédige la fiche de poste et envoie en validation.', links: [{ label: 'Faire la demande avec Vela (Admin HRIS)', role: 'rh', page: 'positions' }, { label: 'Mon équipe de Marc', role: 'manager', page: 'equipe' }] }),
-    rh: () => ({ text: 'Hélène valide les positions, puis le CEO (au-dessus du grade seuil). Inès voit les positions à recruter apparaître dans l’organigramme de son périmètre.', links: [{ label: 'Valider en tant que DRH', role: 'drh', page: 'positions' }, { label: 'Mon périmètre d’Inès', role: 'hrbp', page: 'scope' }] }),
+    rh: ({ s }) => ({ text: (needsCeo('G8', s.config) ? 'Hélène valide les positions, puis Thomas, le CEO : le G8 atteint le seuil de validation du CEO.' : `Hélène valide seule : le G8 est sous le seuil de validation du CEO (${s.config.ceoGradeThreshold}).`) + ' Inès voit les positions à recruter apparaître dans l’organigramme de son périmètre.', links: [{ label: 'Valider en tant que DRH', role: 'drh', page: 'positions' }, { label: 'Mon périmètre d’Inès', role: 'hrbp', page: 'scope' }] }),
     recruteur: () => ({ text: 'Lucie est affectée aux positions dès leur création. Elles arrivent dans son onglet Recrutement, filtrées sur « Affectées à moi ».', links: [{ label: 'Recrutement de Lucie', role: 'recruteur', page: 'recrutement' }] }),
     collab: () => ({ text: 'Leïla est encore product owner chez Kardinal. Elle n’existe pas encore dans le SIRH.' }),
   },

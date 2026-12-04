@@ -34,40 +34,39 @@ import { GlobalSearch } from './Search';
 import { AbsencesPage } from './pages/Absences';
 import { LearningPage } from './pages/Learning';
 import { BrandHost } from './Hosts';
+import { Icon, IconName } from './icons';
+import { TalentTabs, HelpHeaders, useNarrow, DemoPersona } from './simplify';
+import './simplify.css';
 
-type NavItem = { id: string; label: string; ico: string; soon?: boolean; count?: number };
+type NavItem = { id: string; label: string; ico: IconName; soon?: boolean; count?: number; bottom?: boolean; talent?: boolean };
+
+/** Pages regroupées sous « Talent » pour l'HRBP et la DRH, présentées en onglets en tête de page. */
+export const TALENT_PAGES = ['recrutement', 'onboarding', 'formation'];
 
 function navFor(role: Role, counts: Record<string, number>): { sec?: string; items: NavItem[] }[] {
-  const n = navBase(role, counts);
-  return n;
+  return navBase(role, counts);
 }
 
+// Navigation courte et stable : 7 entrées métier au plus, l'administration en bas, rien d'inactif.
 function navBase(role: Role, counts: Record<string, number>): { sec?: string; items: NavItem[] }[] {
-  const soon = (id: string, label: string, ico: string): NavItem => ({ id: 'soon-' + id, label, ico, soon: true });
+  const H: NavItem = { id: 'accueil', label: 'Accueil', ico: 'home' };
+  const ABS: NavItem = { id: 'absences', label: 'Absences', ico: 'cal' };
+  const FOR: NavItem = { id: 'formation', label: 'Formation', ico: 'grad' };
+  const REP: NavItem = { id: 'reporting', label: 'Reporting', ico: 'chart' };
+  const ADM: NavItem = { id: 'parametrage', label: 'Administration', ico: 'gear', bottom: true };
   // « Mon arrivée » n'existe que pour un nouvel arrivant, jusqu'à 6 mois après son arrivée.
-  if (role === 'journeh') return [{ items: [{ id: 'accueil', label: 'Accueil', ico: '⌂' }, ...(counts.newbie ? [{ id: 'portail', label: 'Mon arrivée', ico: '➜', count: counts.journeh }] : []), { id: 'profil', label: 'Mon profil', ico: '◉' }, { id: 'absences', label: 'Absences', ico: '◷' }, { id: 'formation', label: 'Formation', ico: '✎' }, { id: 'orga', label: 'Organigramme', ico: '▦' }] }];
-  if (role === 'collab') return [{ items: [{ id: 'accueil', label: 'Accueil', ico: '⌂', count: counts.collab }, { id: 'profil', label: 'Mon profil', ico: '◉' }, { id: 'absences', label: 'Absences', ico: '◷' }, { id: 'formation', label: 'Formation', ico: '✎' }, { id: 'orga', label: 'Organigramme', ico: '▦' }] }];
-  if (role === 'manager') return [
-    { items: [{ id: 'accueil', label: 'Accueil', ico: '⌂' }, { id: 'equipe', label: 'Mon équipe', ico: '◎', count: counts.manager }, { id: 'absences', label: 'Absences', ico: '◷' }, { id: 'formation', label: 'Formation', ico: '✎' }, { id: 'recrutement', label: 'Recrutements', ico: '◇' }, { id: 'reporting', label: 'Reporting', ico: '▤' }] },
-  ];
-  if (role === 'hrbp') return [
-    { items: [{ id: 'accueil', label: 'Accueil', ico: '⌂' }, { id: 'scope', label: 'Mon périmètre', ico: '◎' }] },
-    { sec: 'Talent', items: [{ id: 'formation', label: 'Formation', ico: '✎' }, { id: 'absences', label: 'Absences', ico: '◷' }] },
-    { sec: 'Pilotage', items: [{ id: 'reporting', label: 'Reporting', ico: '▤' }, { id: 'benchmark', label: 'Compensation', ico: '€' }] },
-    { sec: 'Core HR', items: [{ id: 'positions', label: 'Organigramme', ico: '▦' }, { id: 'recrutement', label: 'Recrutement', ico: '◇' }, { id: 'onboarding', label: 'Onboarding', ico: '➜' }, { id: 'mails', label: "Boîte d'envoi", ico: '✉' }] },
-  ];
-  if (role === 'recruteur') return [{ items: [{ id: 'accueil', label: 'Accueil', ico: '⌂' }, { id: 'recrutement', label: 'Recrutement', ico: '◇' }, { id: 'onboarding', label: 'Onboarding', ico: '➜' }, { id: 'orga', label: 'Organigramme', ico: '▦' }, { id: 'benchmark', label: 'Compensation', ico: '€' }, { id: 'absences', label: 'Absences', ico: '◷' }, { id: 'formation', label: 'Formation', ico: '✎' }, { id: 'mails', label: "Boîte d'envoi", ico: '✉' }] }];
-  if (role === 'ceo') return [{ items: [{ id: 'accueil', label: 'Accueil', ico: '⌂' }, { id: 'reporting', label: 'Reporting', ico: '▤' }, { id: 'positions', label: 'Organigramme', ico: '▦', count: counts.ceo }, { id: 'absences', label: 'Absences', ico: '◷' }, { id: 'formation', label: 'Formation', ico: '✎' }] }];
-  // Admin SIRH : d'abord ses propres rubriques (absences, formation, annuaire), l'administration en dernier.
-  if (role === 'rh') return [{ items: [{ id: 'accueil', label: 'Accueil', ico: '⌂' }, { id: 'absences', label: 'Absences', ico: '◷' }, { id: 'formation', label: 'Formation', ico: '✎' }, { id: 'positions', label: 'Organigramme', ico: '▦' }, { id: 'reporting', label: 'Reporting', ico: '▤' }, { id: 'parametrage', label: 'Administration', ico: '⚙' }] }];
-  const base: { sec?: string; items: NavItem[] }[] = [
-    { items: [{ id: 'accueil', label: 'Accueil', ico: '⌂' }, ...(role === 'drh' ? [{ id: 'scope', label: 'Mon périmètre', ico: '◎' }] : [])] },
-    { sec: 'Core HR', items: [ { id: 'positions', label: 'Organigramme', ico: '▦', count: role === 'drh' ? counts.drh : undefined }, { id: 'onboarding', label: 'Onboarding', ico: '➜' }, { id: 'absences', label: 'Absences', ico: '◷' }] },
-    { sec: 'Talent', items: [{ id: 'recrutement', label: 'Recrutement', ico: '◇' }, { id: 'formation', label: 'Formation', ico: '✎' }, soon('performance', 'Performance', '◬'), { id: 'benchmark', label: 'Compensation', ico: '€' }, soon('remuneration', 'Revue de rémunération', '€'), soon('engagement', 'Engagement', '♡')] },
-    { sec: 'Pilotage', items: [{ id: 'reporting', label: 'Reporting', ico: '▤' }, { id: 'mails', label: "Boîte d'envoi", ico: '✉' }] },
-    { sec: 'Administration', items: [{ id: 'parametrage', label: 'Administration', ico: '⚙' }] },
-  ];
-  return base;
+  if (role === 'journeh') return [{ items: [H, ...(counts.newbie ? [{ id: 'portail', label: 'Mon arrivée', ico: 'arrive' as IconName, count: counts.journeh }] : []), { id: 'profil', label: 'Mon profil', ico: 'user' }, ABS, FOR, { id: 'orga', label: 'Organigramme', ico: 'org' }] }];
+  if (role === 'collab') return [{ items: [{ ...H, count: counts.collab }, { id: 'profil', label: 'Mon profil', ico: 'user' }, ABS, FOR, { id: 'orga', label: 'Organigramme', ico: 'org' }] }];
+  if (role === 'manager') return [{ items: [H, { id: 'equipe', label: 'Mon équipe', ico: 'users', count: counts.manager }, ABS, FOR, { id: 'recrutement', label: 'Recrutements', ico: 'brief' }, REP] }];
+  if (role === 'hrbp' || role === 'drh') return [{ items: [
+    H, { id: 'scope', label: 'Mon périmètre', ico: 'target' }, { id: 'positions', label: 'Organigramme', ico: 'org', count: role === 'drh' ? counts.drh : undefined },
+    { id: 'recrutement', label: 'Talent', ico: 'star', talent: true }, { id: 'benchmark', label: 'Compensation', ico: 'euro' }, ABS, REP,
+    ...(role === 'drh' ? [ADM] : []),
+  ] }];
+  if (role === 'recruteur') return [{ items: [H, { id: 'recrutement', label: 'Recrutement', ico: 'brief' }, { id: 'onboarding', label: 'Onboarding', ico: 'arrive' }, { id: 'orga', label: 'Organigramme', ico: 'org' }, { id: 'benchmark', label: 'Compensation', ico: 'euro' }, ABS, FOR] }];
+  if (role === 'ceo') return [{ items: [H, REP, { id: 'positions', label: 'Organigramme', ico: 'org', count: counts.ceo }, ABS, FOR] }];
+  // Admin SIRH : d'abord ses propres rubriques, l'administration en bas.
+  return [{ items: [H, ABS, FOR, { id: 'positions', label: 'Organigramme', ico: 'org' }, REP, ADM] }];
 }
 
 // Les tests automatisés ne voient pas la visite, sauf demande explicite.
@@ -78,7 +77,7 @@ const TOUR = [
   { ico: '➜', t: 'Mon arrivée', d: 'Tes étapes avant et après le premier jour : signer ta promesse, compléter tes informations, suivre tes e-learnings, ton rapport d’étonnement et le questionnaire à 3 mois. Cet espace disparaît après 6 mois.' },
   { ico: '◉', t: 'Vela, ton assistant', d: 'Pose une question ou demande une action, à l’écrit ou à la voix : « il me reste combien de congés ? », « j’ai déménagé ». Vela prépare tout et tu valides.' },
   { ico: '🔔', t: 'La cloche', d: 'Les messages d’Orféo et les actions à faire arrivent en haut à droite, même ceux qui partent aussi par mail.' },
-  { ico: '⚙', t: 'Tes réglages', d: 'La roue crantée permet de passer en anglais ou en français. Ton profil rassemble tes informations, à jour en permanence.' },
+  { ico: '⚙', t: 'Ton menu', d: 'Ta photo, en haut à droite, ouvre ton profil et tes réglages : langue, devise, notifications.' },
 ];
 
 /** Visite guidée à la première connexion d'une nouvelle arrivante. */
@@ -126,8 +125,9 @@ function DemoMenu({ moments }: { moments: { d: string; label: string }[] }) {
   const { s, act } = useStore();
   const [open, setOpen] = useState(false);
   return (
-    <div className="demo-menu">
-      <button className={'nav-item' + (open || s.page === 'parcours' ? ' active' : '')} onClick={() => setOpen(!open)} aria-expanded={open}><span className="ico">◇</span>Démo<span className="faint" style={{ marginLeft: 'auto' }}>{open ? '▾' : '▸'}</span></button>
+    <div className="demo-menu demo-block">
+      <div className="demo-h"><span>Mode démo</span><button className={'demo-more' + (open || s.page === 'parcours' ? ' on' : '')} onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Outils de démo">{open ? '▾' : '▸'} Outils</button></div>
+      <DemoPersona />
       {open && <div className="demo-sub">
         <button className="nav-item" onClick={() => act.go('parcours')}><span className="ico">↝</span>Parcours de Leïla</button>
         <button className="nav-item" onClick={() => { act.reset(); act.toast('Démo réinitialisée'); }}><span className="ico">↺</span>Réinitialiser la démo</button>
@@ -157,7 +157,14 @@ function OrgPage() {
 
 export function App() {
   const { s, act } = useStore();
-  const [aiOpen, setAiOpen] = useState(() => typeof window !== 'undefined' && window.innerWidth > 1280);
+  // Vela reste fermée tant qu'on ne lui demande rien : la barre du haut, la voix ou un bouton l'ouvrent.
+  const [aiOpen, setAiOpenRaw] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    try { const v = localStorage.getItem('vela-ai'); if (v) return v === '1' && window.innerWidth > 1280; } catch { /* stockage indisponible */ }
+    return !!navigator.webdriver && window.innerWidth > 1280;
+  });
+  const setAiOpen = (v: boolean) => { setAiOpenRaw(v); try { localStorage.setItem('vela-ai', v ? '1' : '0'); } catch { /* ignore */ } };
+  const narrow = useNarrow();
   const [more, setMore] = useState(false);
   const ask = (t: string) => { setAiOpen(true); setTimeout(() => window.dispatchEvent(new CustomEvent('vela-ask', { detail: t })), 200); };
   useEffect(() => { const h = (e: Event) => ask(String((e as CustomEvent).detail ?? '')); window.addEventListener('vela-open', h); return () => window.removeEventListener('vela-open', h); }, []);
@@ -171,6 +178,11 @@ export function App() {
   };
   const nav = navFor(s.role, counts);
   const flat = nav.flatMap(g => g.items).filter(i => !i.soon);
+  const isOn = (it: NavItem) => s.page === it.id || (!!it.talent && TALENT_PAGES.includes(s.page));
+  // Mobile : cinq onglets fixes, Vela au centre, le reste dans Menu.
+  const second = flat[1];
+  const fourth = flat.find(i => i !== second && i.id === 'absences') ?? flat[2];
+  const short = (l: string) => (l.startsWith('Mon ') || l.startsWith('Mes ') ? l.split(' ')[1] : l.split(' ')[0]).replace(/^./, c => c.toUpperCase());
 
   const moments: { d: string; label: string }[] = [{ d: '2026-12-03', label: '3 déc. : début de la démo' }, { d: '2026-12-10', label: '10 déc. : candidatures reçues' }];
   if (s.onboarding?.employeeId) CHAPTERS.slice(3).forEach(c => moments.push({ d: c.date, label: `${fmtDate(c.date, { short: true })} : ${c.short}` }));
@@ -206,48 +218,44 @@ export function App() {
     <div className={'app' + (aiOpen ? ' with-ai' : '')}>
       <nav className="nav" aria-label="Navigation principale">
         <div className="brand"><span className="brand-mark">V</span><div><b>Vela</b><small>Espace Orféo · 340 salariés</small></div></div>
-        {nav.map((g, i) => (
-          <React.Fragment key={i}>
-            {g.sec && <div className="nav-sec">{g.sec}</div>}
-            {g.items.map(it => (
-              <button key={it.id} className={'nav-item' + (s.page === it.id ? ' active' : '') + (it.soon ? ' soon' : '')} onClick={() => act.go(it.id)}>
-                <span className="ico" aria-hidden="true">{it.ico}</span>{it.label}{!!it.count && <span className="count">{it.count}</span>}
-              </button>
-            ))}
-          </React.Fragment>
+        <div style={{ height: 6 }} />
+        {flat.filter(it => !it.bottom).map(it => (
+          <button key={it.id} className={'nav-item' + (isOn(it) ? ' active' : '')} onClick={() => act.go(it.id)}>
+            <span className="ico" aria-hidden="true"><Icon n={it.ico} /></span>{it.label}{!!it.count && <span className="count">{it.count}</span>}
+          </button>
         ))}
         <div style={{ flex: 1 }} />
-        <DemoMenu moments={uniq} />
+        {flat.filter(it => it.bottom).map(it => (
+          <button key={it.id} className={'nav-item' + (isOn(it) ? ' active' : '')} onClick={() => act.go(it.id)}>
+            <span className="ico" aria-hidden="true"><Icon n={it.ico} /></span>{it.label}
+          </button>
+        ))}
+        {!narrow && <DemoMenu moments={uniq} />}
       </nav>
 
       <div className="main">
         <header className="topbar">
           <span className="m-brand"><span className="brand-mark" style={{ width: 26, height: 26 }}>V</span>Vela</span>
-          <GlobalSearch onAsk={ask} />
-          <label className="rolepick">
-            {(() => { const me = s.role === 'journeh' ? { name: 'Leïla Karimi', hue: 12 } : byId(ROLE_PERSON[s.role]); return me ? <Avatar name={me.name} hue={me.hue} size="sm" /> : null; })()}
-            <select value={s.role} onChange={e => act.setRole(e.target.value as Role)} aria-label="Voir l'outil en tant que">
-              {(Object.keys(ROLE_LABEL) as Role[]).filter(r => r !== 'journeh' || s.onboarding || s.role === 'journeh').map(r => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
-            </select>
-          </label>
+          <GlobalSearch onAsk={ask} onOpen={() => setAiOpen(true)} />
+          {narrow && <DemoPersona compact />}
           <span className="top-icons"><Bell /><SettingsMenu /></span>
-          {!aiOpen && <button className="btn open-ai" onClick={() => setAiOpen(true)}>Ouvrir Vela</button>}
         </header>
         <ProxyBanner /><KudoHost />
-        <main className="content">{page}</main>
+        <main className="content">{(s.role === 'hrbp' || s.role === 'drh') && TALENT_PAGES.includes(s.page) && <TalentTabs />}{page}</main><HelpHeaders />
       </div>
 
       <ProfileLinks /><CvHost /><LiHost /><BrandHost />
       {aiOpen && <Assistant onClose={() => setAiOpen(false)} />}
-      {!aiOpen && <button className="fab" onClick={() => setAiOpen(true)} aria-label="Parler à Vela"><span className="ai-orb" /><span className="lbl">Parler à Vela</span></button>}
       <nav className="bottom-nav" aria-label="Navigation">
-        {flat.slice(0, 4).map(it => <button key={it.id} className={s.page === it.id ? 'active' : ''} onClick={() => act.go(it.id)}><span className="ico" aria-hidden="true">{it.ico}</span>{(it.label.startsWith('Mon ') || it.label.startsWith('Mes ') ? it.label.split(' ')[1] : it.label.split(' ')[0]).replace(/^./, c => c.toUpperCase())}{!!it.count && <span className="dotc">{it.count}</span>}</button>)}
-        {flat.length > 4 && <button className={more ? 'active' : ''} onClick={() => setMore(true)}><span className="ico" aria-hidden="true">≡</span>Plus</button>}
+        {[flat[0], second].filter(Boolean).map(it => <button key={it.id} className={isOn(it) ? 'active' : ''} onClick={() => act.go(it.id)}><span className="ico" aria-hidden="true"><Icon n={it.ico} s={20} /></span>{short(it.label)}{!!it.count && <span className="dotc">{it.count}</span>}</button>)}
+        <button className={'vela-tab fab' + (aiOpen ? ' active' : '')} onClick={() => setAiOpen(true)} aria-label="Parler à Vela"><span className="vela-orb" aria-hidden="true"><Icon n="mic" s={24} w={2} /></span>Vela</button>
+        {fourth && <button className={isOn(fourth) ? 'active' : ''} onClick={() => act.go(fourth.id)}><span className="ico" aria-hidden="true"><Icon n={fourth.ico} s={20} /></span>{short(fourth.label)}{!!fourth.count && <span className="dotc">{fourth.count}</span>}</button>}
+        <button className={more ? 'active' : ''} onClick={() => setMore(true)}><span className="ico" aria-hidden="true"><Icon n="menu" s={20} /></span>Menu</button>
       </nav>
       {more && (
         <div className="overlay" onMouseDown={e => { if (e.target === e.currentTarget) setMore(false); }}>
           <div className="modal more-sheet"><div className="modal-b" style={{ gap: 2 }}>
-            {nav.flatMap(g => g.items).filter(it => !flat.slice(0, 4).includes(it)).map(it => <button key={it.id} className={'nav-item' + (it.soon ? ' soon' : '')} onClick={() => { act.go(it.id); setMore(false); }}><span className="ico">{it.ico}</span>{it.label}</button>)}
+            {flat.map(it => <button key={it.id} className={'nav-item' + (isOn(it) ? ' active' : '')} onClick={() => { act.go(it.id); setMore(false); }}><span className="ico"><Icon n={it.ico} /></span>{it.label}{!!it.count && <span className="count">{it.count}</span>}</button>)}
             <div className="nav-sec">Démo</div>
             <button className="nav-item" onClick={() => { act.go('parcours'); setMore(false); }}><span className="ico">↝</span>Parcours de Leïla</button>
             <button className="nav-item" onClick={() => { act.reset(); setMore(false); act.toast('Démo réinitialisée'); }}><span className="ico">↺</span>Réinitialiser la démo</button>

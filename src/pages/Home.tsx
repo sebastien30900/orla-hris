@@ -14,6 +14,11 @@ import { TPL_L } from '../forms';
 import { thinJobs, staleApprovals, StaleList } from '../proactive';
 import { openKudo } from './Recognition';
 import { kudosNudge } from '../gamification';
+import { Icon, IconName } from '../icons';
+import { REQUESTS } from '../team';
+import { courseOf } from '../learning';
+import { askVela } from '../askVela';
+import { t } from '../i18n';
 
 // ---------- Personnes et profil ----------
 function meOf(role: Role, onbStart?: string, st?: State): Mini {
@@ -112,6 +117,7 @@ export function Home() {
       </div>
       <div className="home">
         <div className="home-main">
+          {s.role === 'manager' && <Insights />}
           <Todo me={me} />
           <nav className="home-quick" aria-label="Accès rapides">
             <button className="chip" onClick={() => setLeave(true)}>🌴 Poser des congés</button>
@@ -145,18 +151,15 @@ export function Home() {
 function Todo({ me }: { me: Mini }) {
   const { s, act } = useStore();
   const [open, setOpen] = useState<string | null>('approve');
+  const [f, setF] = useState<'all' | 'v' | 'r' | 'm'>('all');
   const approvalStatus = s.role === 'drh' ? 'validation_drh' : s.role === 'ceo' ? 'validation_ceo' : null;
   const toApprove = approvalStatus ? s.positions.filter(p => p.status === approvalStatus) : [];
-  const groups = Object.values(toApprove.reduce((acc, p) => { (acc[p.title + p.createdAt] ||= []).push(p); return acc; }, {} as Record<string, typeof toApprove>));
+  const posGroups = Object.values(toApprove.reduce((acc, p) => { (acc[p.title + p.createdAt] ||= []).push(p); return acc; }, {} as Record<string, typeof toApprove>));
   const o = s.onboarding;
   type T = { id: string; label: string; n?: number; go?: () => void; tag?: string };
   const items: T[] = [];
-  if (groups.length) items.push({ id: 'approve', label: 'Valider des créations de positions', n: toApprove.length, tag: 'Positions', go: () => setOpen(open === 'approve' ? null : 'approve') });
+  if (posGroups.length) items.push({ id: 'approve', label: 'Valider des créations de positions', n: toApprove.length, tag: 'Positions', go: () => setOpen(open === 'approve' ? null : 'approve') });
   if (s.role === 'manager') {
-    const absN = entriesOf(s).filter(e => e.status === 'en_attente' && byId(e.who)?.managerId === 'marc').length;
-    if (absN) items.push({ id: 'leave', label: 'Valider des demandes d’absence', n: absN, tag: 'Absences', go: () => act.go('absences', 'equipe') });
-    const trN = s.learning.enroll.filter(e => e.status === 'en_attente' && byId(e.who)?.managerId === 'marc').length;
-    if (trN) items.push({ id: 'train', label: 'Valider des inscriptions en formation', n: trN, tag: 'Formation', go: () => act.go('formation', 'equipe') });
     if (o?.checklist.some(c => !c.done)) items.push({ id: 'chk', label: `Préparer l’arrivée de Leïla`, n: o.checklist.filter(c => !c.done).length, tag: 'Onboarding', go: () => act.go('equipe') });
   }
   if (s.role === 'rh' || s.role === 'recruteur') {
@@ -189,36 +192,115 @@ function Todo({ me }: { me: Mini }) {
   if (s.role !== 'journeh' && !ACT.started.has('p-secu')) items.push({ id: 'secu', label: 'E-learning obligatoire : phishing 2026', n: 1, tag: 'Formation', go: () => { ACT.started.add('p-secu'); act.toast('Module ouvert, 10 minutes'); } });
   if (s.role !== 'journeh') items.push({ id: 'check', label: 'Ton point mensuel avec ton manager', tag: 'Performance', go: () => act.toast('Point préparé par Vela à partir de tes objectifs') });
   const notifs = s.notifs.filter(n => n.role === s.role).slice(-3).reverse();
+  actRef = act;
+  const appr = s.role === 'manager' ? approvalsOf(s) : [];
+  const grp = (id: string) => (['approve', 'stale'].includes(id) ? 'v' : ['forms', 'fiche', 'hr', 'sign', 'info', 'survey', 'chk'].includes(id) || id.startsWith('sf-') ? 'r' : 'm');
+  const total = items.length + appr.length;
+  const nV = appr.length + items.filter(t => grp(t.id) === 'v').length;
+  const groups: [string, string, T[]][] = [['v', 'À valider', items.filter(t => grp(t.id) === 'v')], ['r', 'À remplir', items.filter(t => grp(t.id) === 'r')], ['m', 'Pour toi', items.filter(t => grp(t.id) === 'm')]];
+  const shown = groups.filter(([g, , l]) => (f === 'all' || f === g) && (l.length || (g === 'v' && appr.length)));
+  const row = (t: T) => (
+    <React.Fragment key={t.id}>
+      <button className="todo-row" onClick={t.go}>
+        <span className="todo-ico" aria-hidden="true"><Icon n={TODO_ICO(t.id)} s={17} /></span><span className="todo-l">{t.label}<small>{t.tag}</small></span>
+        {t.n ? <span className="todo-n">{t.n}</span> : null}<span className="faint" aria-hidden="true">›</span>
+      </button>
+      {t.id === 'stale' && open === 'stale' && <StaleList />}
+      {t.id === 'approve' && open === 'approve' && posGroups.map(g => {
+        const p = g[0]; const m = personById(p.managerId)!;
+        return (
+          <div key={p.id} className="col todo-x">
+            <div className="row" style={{ justifyContent: 'space-between' }}><div><b>{g.length > 1 ? `${g.length} positions · ` : ''}{p.title}</b><div className="faint">{p.dept} · {p.grade} · {p.location} · rattachement {m.name}</div></div><PosStatus s={p.status} /></div>
+            <ApprovalSteps p={p} ceo={needsCeo(p.grade, s.config)} />
+            <div className="row">
+              <button className="btn primary sm" onClick={() => act.decide(g.map(x => x.id), 'ok')}>Valider {g.length > 1 ? `les ${g.length}` : ''}</button>
+              <button className="btn sm danger" onClick={() => act.decide(g.map(x => x.id), 'ko', 'Budget non prévu')}>Refuser</button>
+              <button className="btn ghost sm" onClick={() => act.go('positions', p.id)}>Voir le détail</button>
+            </div>
+          </div>
+        );
+      })}
+    </React.Fragment>
+  );
   return (
     <section className="card todo">
-      <div className="card-h"><h3>À faire</h3><span className="faint">{items.length} action{items.length > 1 ? 's' : ''}</span></div>
-      {!items.length && <p className="faint" style={{ padding: '6px 0' }}>Tout est à jour.</p>}
-      {items.map(t => (
-        <React.Fragment key={t.id}>
-          <button className="todo-row" onClick={t.go}>
-            <span className="todo-ico" aria-hidden="true">◷</span><span className="todo-l">{t.label}<small>{t.tag}</small></span>
-            {t.n ? <span className="todo-n">{t.n}</span> : null}<span className="faint" aria-hidden="true">›</span>
-          </button>
-          {t.id === 'stale' && open === 'stale' && <StaleList />}
-          {t.id === 'approve' && open === 'approve' && groups.map(g => {
-            const p = g[0]; const m = personById(p.managerId)!;
-            return (
-              <div key={p.id} className="col todo-x">
-                <div className="row" style={{ justifyContent: 'space-between' }}><div><b>{g.length > 1 ? `${g.length} positions · ` : ''}{p.title}</b><div className="faint">{p.dept} · {p.grade} · {p.location} · rattachement {m.name}</div></div><PosStatus s={p.status} /></div>
-                <ApprovalSteps p={p} ceo={needsCeo(p.grade, s.config)} />
-                <div className="row">
-                  <button className="btn primary sm" onClick={() => act.decide(g.map(x => x.id), 'ok')}>Valider {g.length > 1 ? `les ${g.length}` : ''}</button>
-                  <button className="btn sm danger" onClick={() => act.decide(g.map(x => x.id), 'ko', 'Budget non prévu')}>Refuser</button>
-                  <button className="btn ghost sm" onClick={() => act.go('positions', p.id)}>Voir le détail</button>
-                </div>
-              </div>
-            );
-          })}
-        </React.Fragment>
+      <div className="card-h"><h3>À faire</h3><span className="faint">{total} action{total > 1 ? 's' : ''}</span></div>
+      {total >= 6 && <div className="todo-f" role="tablist" aria-label="Filtrer">
+        {([['all', 'Tout', total], ['v', 'À valider', nV], ['r', 'À remplir', groups[1][2].length], ['m', 'Pour toi', groups[2][2].length]] as [typeof f, string, number][]).filter(([k, , n]) => k === 'all' || n > 0).map(([k, l, n]) => <button key={k} role="tab" aria-selected={f === k} className={f === k ? 'on' : ''} onClick={() => setF(k)}>{l} <span className="num">{n}</span></button>)}
+      </div>}
+      {!total && <p className="faint" style={{ padding: '6px 0' }}>Tout est à jour.</p>}
+      {shown.map(([g, label, l]) => (
+        <div key={g} className="todo-g">
+          {shown.length > 1 || total >= 6 ? <div className="todo-gh">{label}</div> : null}
+          {g === 'v' && appr.length > 0 && <Approvals list={appr} />}
+          {l.map(row)}
+        </div>
       ))}
       {selfF && <SelfFormFill f={s.forms.find(f => f.id === selfF)!} onClose={() => setSelfF(null)} />}
       {notifs.length > 0 && <div className="todo-notifs">{notifs.map(n => <button key={n.id} className="link" onClick={() => n.page && act.go(n.page)}>● {n.text}</button>)}</div>}
     </section>
+  );
+}
+
+const TODO_ICO = (id: string): IconName => {
+  if (id.startsWith('sf-') || ['forms', 'fiche', 'hr', 'sign'].includes(id)) return 'file';
+  if (id.startsWith('vivier')) return 'people';
+  if (id.startsWith('j-')) return 'spark';
+  return ({ approve: 'org', stale: 'clock', chk: 'arrive', offre: 'send', ad: 'brief', kudos: 'heart', info: 'user', el: 'play', secu: 'play', survey: 'chat', check: 'chat' } as Record<string, IconName>)[id] ?? 'clock';
+};
+
+// ---------- Validations traitées sur place ----------
+type Appr = { id: string; who: string; kind: string; detail: string; ico: IconName; note?: string; warn?: boolean; decide: (ok: boolean) => void };
+
+/** Toutes les demandes qui attendent le manager, avec le contexte utile calculé par Vela. */
+function approvalsOf(s: State): Appr[] {
+  const team = ALL.filter(p => p.managerId === 'marc');
+  const ids = new Set([...team.map(p => p.id), ...(s.onboarding?.employeeId ? ['journeh'] : [])]);
+  const out: Appr[] = [];
+  // Présence de l'équipe sur la période : Vela compte qui reste là.
+  const presence = (who: string, from: string, to: string) => {
+    const away = team.filter(p => p.id !== who && entriesOf(s, p.id).some(e => e.status !== 'refusee' && e.status !== 'annulee' && !/t[ée]l[ée]travail/i.test(e.type) && e.from <= to && e.to >= from)).length;
+    const present = team.length - 1 - away;
+    return { note: `${present} personne${present > 1 ? 's' : ''} sur ${team.length} reste${present > 1 ? 'nt' : ''} présente${present > 1 ? 's' : ''}`, warn: present < Math.ceil(team.length / 2) };
+  };
+  const span = (from: string, to?: string) => (to && to !== from ? `Du ${fmtDate(from, { short: true })} au ${fmtDate(to, { short: true })}` : fmtDate(from, { short: true }));
+  for (const r of REQUESTS.filter(r => ids.has(r.who) && !s.decided[r.id] && r.cat !== 'Formation')) {
+    const pr = r.cat === 'Absence' ? presence(r.who, r.from, r.to ?? r.from) : undefined;
+    out.push({ id: r.id, who: r.who, kind: r.kind, detail: [span(r.from, r.to), r.days, r.detail].filter(Boolean).join(' · '), ico: r.cat === 'Note de frais' ? 'receipt' : r.cat === 'Télétravail' ? 'laptop' : 'cal', ...pr, decide: ok => actRef.decideReq([r.id], ok ? 'ok' : 'ko') });
+  }
+  for (const l of s.mine.leaves.filter(l => ids.has(l.who) && (l.status ?? 'en_attente') === 'en_attente')) {
+    const pr = presence(l.who, l.from, l.to);
+    out.push({ id: l.id, who: l.who, kind: l.type, detail: `${span(l.from, l.to)} · ${l.days} jour${l.days > 1 ? 's' : ''}`, ico: 'cal', ...pr, decide: ok => actRef.setLeave(l.id, ok ? 'validee' : 'refusee') });
+  }
+  for (const e of s.learning.enroll.filter(e => ids.has(e.who) && e.status === 'en_attente')) {
+    const c = courseOf(s, e.course); const ses = c?.sessions?.find(x => x.id === e.session);
+    out.push({ id: e.id, who: e.who, kind: `Formation « ${c?.title ?? e.course} »`, detail: [ses ? fmtDate(ses.date, { short: true }) : undefined, ses?.place, c?.cost].filter(Boolean).join(' · '), ico: 'grad', note: ses && ses.taken >= ses.seats ? 'Session complète : passera en liste d’attente' : undefined, decide: ok => actRef.decideEnroll(e.id, ok) });
+  }
+  return out;
+}
+// Actions du store, utilisées par les validations construites hors composant.
+let actRef: ReturnType<typeof useStore>['act'];
+
+function Approvals({ list }: { list: Appr[] }) {
+  const { act } = useStore();
+  const ok = list.filter(a => !a.warn);
+  const all = (l: Appr[]) => { l.forEach(a => a.decide(true)); act.toast(`${l.length} demande${l.length > 1 ? 's' : ''} approuvée${l.length > 1 ? 's' : ''}, les collaborateurs sont prévenus`); };
+  return (
+    <>
+      {list.map(a => { const p = byId(a.who) ?? (a.who === 'journeh' ? { name: 'Leïla Karimi', hue: 12 } : undefined); return (
+        <div key={a.id} className="appr-row">
+          {p && <Avatar name={p.name} hue={p.hue} />}
+          <div className="appr-t"><b>{p?.name}</b> · {a.kind}<small>{a.detail.split(' · ').map((x, i) => <React.Fragment key={i}>{i ? ' · ' : ''}<span>{x}</span></React.Fragment>)}</small>{a.note && <span className={'appr-v' + (a.warn ? ' warn' : '')}><Icon n="spark" s={13} />{a.note}</span>}</div>
+          <div className="appr-a">
+            <button className="appr-no" onClick={() => { a.decide(false); act.toast('Demande refusée, un message est demandé au collaborateur'); }} aria-label={`Refuser la demande de ${p?.name}`}><Icon n="x" s={15} /></button>
+            <button className="appr-ok" onClick={() => { a.decide(true); act.toast('Demande approuvée, le collaborateur est prévenu'); }} aria-label={`Approuver la demande de ${p?.name}`}><Icon n="check" s={15} w={2} /></button>
+          </div>
+        </div>
+      ); })}
+      {ok.length > 1 && <div className="appr-bulk"><Icon n="spark" />
+        <p>{ok.length === list.length ? `Les ${list.length} demandes respectent les règles et ne créent aucun conflit de planning.` : `${ok.length} demandes sur ${list.length} ne posent aucun problème.`}</p>
+        <button className="btn sm primary" onClick={() => all(ok)}>{ok.length === list.length ? 'Tout valider' : `Valider les ${ok.length}`}</button></div>}
+    </>
   );
 }
 
@@ -229,13 +311,22 @@ function Composer({ me, team, onPost }: { me: Mini; team: Mini[]; onPost: (k: 'p
   const [mode, setMode] = useState<'post' | 'kudos'>('post');
   const [txt, setTxt] = useState('');
   const [to, setTo] = useState(team[0]?.id ?? '');
-  const send = () => { if (!txt.trim()) return; onPost(mode, mode === 'kudos' ? `Kudos à ${byId(to)?.name.split(' ')[0]} : ${txt.trim()}` : txt.trim(), mode === 'kudos' ? to : undefined); setTxt(''); };
+  const [exp, setExp] = useState(false);
+  const send = () => { if (!txt.trim()) return; onPost(mode, mode === 'kudos' ? `Kudos à ${byId(to)?.name.split(' ')[0]} : ${txt.trim()}` : txt.trim(), mode === 'kudos' ? to : undefined); setTxt(''); setExp(false); };
+  // Repliée sur une ligne tant qu'on n'écrit pas.
+  if (!exp && !txt) return (
+    <div className="card composer mini">
+      <Avatar name={me.name} hue={me.hue} />
+      <button className="cmp-f" onClick={() => setExp(true)}>Partager une nouvelle, un kudos, un sondage…</button>
+      {kudosOn && <button className="cmp-i" onClick={() => openKudo(team[0]?.id)} aria-label="Envoyer un kudos" title="Kudos"><Icon n="heart" s={17} /></button>}
+    </div>
+  );
   return (
     <div className="card composer">
       <div className="row" style={{ gap: 10, alignItems: 'flex-start' }}>
         <Avatar name={me.name} hue={me.hue} />
         <div className="col" style={{ flex: 1, gap: 8, minWidth: 0 }}>
-          <textarea className="input" rows={txt ? 3 : 1} value={txt} onChange={e => setTxt(e.target.value)} placeholder={mode === 'kudos' ? 'Dis merci, raconte ce qui a fait la différence…' : 'Partager une nouvelle, une photo, un sondage…'} />
+          <textarea className="input" autoFocus rows={txt ? 3 : 2} value={txt} onChange={e => setTxt(e.target.value)} placeholder={mode === 'kudos' ? 'Dis merci, raconte ce qui a fait la différence…' : 'Partager une nouvelle, une photo, un sondage…'} />
           <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
             <div className="seg"><button className={mode === 'post' ? 'on' : ''} onClick={() => setMode('post')}>Publication</button>{kudosOn && <button className={mode === 'kudos' ? 'on' : ''} onClick={() => openKudo(team[0]?.id)}>Kudos</button>}</div>
             {mode === 'kudos' && <select className="input" style={{ width: 'auto' }} value={to} onChange={e => setTo(e.target.value)} aria-label="Destinataire">{ALL.filter(p => p.id !== me.id).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select>}
@@ -388,22 +479,57 @@ function Celebrations({ me, onWish }: { me: Mini; onWish: (name: string, what: '
     }
   }
   items.sort((a, b) => a.date.localeCompare(b.date));
+  const [all, setAll] = useState(false);
+  const soon = items.filter(it => diffDays(it.date, s.today) <= 1 && !sent.has(it.p.id + it.kind));
+  const when = (d: string) => { const dd = diffDays(d, s.today); return dd === 0 ? 'aujourd’hui' : dd === 1 ? 'demain' : fmtDate(d, { short: true, year: false }); };
+  const fn = (n: string) => n.split(' ')[0];
+  const sentence = soon.length ? `${when(soon[0].date).replace(/^./, c => c.toUpperCase())} : ${soon.map(it => `${fn(it.p.name)} (${it.kind === 'perso' ? t('anniversaire') : it.what})`).join(', ')}.` : '';
   return (
-    <div className="card">
-      <div className="card-h"><h3>Anniversaires</h3><span className="faint">14 prochains jours</span></div>
+    <div className="card cele">
+      <div className="card-h"><h3>Anniversaires</h3><span className="faint">{`${items.length} dans les 14 prochains jours`}</span></div>
       {!items.length && <p className="faint">Aucun dans les 14 prochains jours.</p>}
-      <div className="col">
-        {items.slice(0, 7).map(it => {
+      {items.length > 0 && !all && <>
+        <button className="cel-faces" onClick={() => setAll(true)} aria-label="Voir tous les anniversaires">{items.slice(0, 7).map(it => <Avatar key={it.p.id + it.kind} name={it.p.name} hue={it.p.hue} />)}{items.length > 7 && <span className="cel-more">+{items.length - 7}</span>}</button>
+        {sentence && <p className="cel-s">{sentence}</p>}
+        <div className="row" style={{ gap: 8, marginTop: 10 }}>
+          {soon.length > 0 && <button className="btn sm primary" onClick={() => { soon.forEach(it => onWish(it.p.name, it.kind)); const n = new Set(sent); soon.forEach(it => n.add(it.p.id + it.kind)); setSent(n); }}>Souhaiter</button>}
+          <button className="btn sm ghost" onClick={() => setAll(true)}>{`Voir les ${items.length}`}</button>
+        </div>
+      </>}
+      {all && <div className="col">
+        {items.map(it => {
           const dd = diffDays(it.date, s.today); const key = it.p.id + it.kind;
           return (
             <div key={key} className="cel">
               <Avatar name={it.p.name} hue={it.p.hue} size="sm" />
-              <div style={{ minWidth: 0 }}><b>{it.p.name}</b><div className="faint">{it.kind === 'perso' ? '🎂 ' : '🎉 '}{it.what} · {dd === 0 ? "aujourd'hui" : dd === 1 ? 'demain' : fmtDate(it.date, { short: true, year: false })}</div></div>
+              <div style={{ minWidth: 0 }}><b>{it.p.name}</b><div className="faint">{it.kind === 'perso' ? '🎂 ' : '🎉 '}{it.what} · {when(it.date)}</div></div>
               {dd <= 1 && <button className="btn sm" disabled={sent.has(key)} onClick={() => { onWish(it.p.name, it.kind); setSent(new Set(sent).add(key)); }}>{sent.has(key) ? 'Envoyé' : 'Souhaiter'}</button>}
             </div>
           );
         })}
-      </div>
+        <button className="btn sm ghost" style={{ alignSelf: 'flex-start' }} onClick={() => setAll(false)}>Réduire</button>
+      </div>}
     </div>
+  );
+}
+
+
+/** Ce que Vela a repéré : les alertes proactives sont dans la page, le panneau reste fermé. */
+function Insights() {
+  const { act } = useStore();
+  const [hide, setHide] = useState(false);
+  if (hide) return null;
+  const rows: { tone: string; n: string; t: string; cta: string; run: () => void }[] = [
+    { tone: '', n: '16 jours de congés', t: ' à solder avant le 31 mai pour Léa et Hugo', cta: 'Envoyer un rappel', run: () => askVela('Envoie à Léa et Hugo un rappel pour leurs congés') },
+    { tone: 'i', n: 'Hugo Martin', t: ' est sous la médiane de son grade (compa-ratio 0,91)', cta: 'Voir le détail', run: () => askVela('Où se situe le salaire de Hugo ?') },
+    { tone: 'g', n: 'Écart de 6 %', t: ' entre femmes et hommes à poste comparable', cta: 'Voir le détail', run: () => askVela('Quel est l’écart femmes hommes dans mon équipe ?') },
+  ];
+  return (
+    <section className="card insight">
+      <div className="ins-h"><Icon n="spark" s={20} /><b>Vela a repéré 3 points dans ton équipe</b><span className="faint">ce matin</span><button className="btn ghost sm ins-x" aria-label="Masquer" onClick={() => setHide(true)}><Icon n="x" s={15} /></button></div>
+      {rows.map(r => (
+        <div key={r.n} className="ins-r"><span className={'ins-dot ' + r.tone} /><p><b>{r.n}</b>{r.t}</p><button className="btn sm" onClick={r.run}>{r.cta}</button></div>
+      ))}
+    </section>
   );
 }

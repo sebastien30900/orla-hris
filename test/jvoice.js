@@ -28,7 +28,7 @@ const SC = [
   for (const [role, step, qs] of SC) {
     const hasRole = await p.locator(`.rolepick select option[value="${role}"]`).count();
     if (hasRole) { await p.selectOption('.rolepick select', role); await p.waitForTimeout(200); }
-    await p.evaluate(() => { if (!document.querySelector('.demo-sub')) document.querySelector('.demo-menu > .nav-item')?.click(); }); await p.waitForTimeout(100); await nav('Parcours'); await p.waitForTimeout(200);
+    await p.evaluate(() => { if (!document.querySelector('.demo-sub')) document.querySelector('.demo-more')?.click(); }); await p.waitForTimeout(100); await nav('Parcours'); await p.waitForTimeout(200);
     await p.click(`.jn-step >> nth=${step}`);
     const play = p.locator('button:has-text("Jouer cette étape")'); if (await play.count()) { await play.click(); await p.waitForTimeout(200); }
     if (!hasRole) { await p.selectOption('.rolepick select', role); await p.waitForTimeout(200); }

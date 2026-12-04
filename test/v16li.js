@@ -67,7 +67,7 @@ const FRW = /(^|[\s(«“'’])(le|la|les|des|du|une|est|pour|avec|dans|sur|pas|
     const sg = p.locator('[data-testid=suggested]');
     check(await sg.locator('.sug-row').count() === 4, vp + ' offre Data : 4 profils suggérés', await sg.locator('.sug-row').count());
     await role('drh');
-    await go('Recrutement', 'Recruiting');
+    await go('Talent', 'Talent');
     if (vp === 'd') {
       await p.locator('.job-row', { hasText: 'Business developer' }).first().click(); await p.waitForTimeout(400);
       await p.locator('.tab', { hasText: T('Diffusion et sourcing', 'Posting and sourcing') }).click().catch(() => {}); await p.waitForTimeout(300);

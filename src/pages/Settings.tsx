@@ -1,18 +1,22 @@
 // Centre d'administration : une entrée par module, une recherche transverse, des rubriques par module.
+import { RepPeers } from './SettingsPeers';
 import { GamifKudos, GamifBadges, GamifRhythm, GamifNotifs } from './Recognition';
 import { JourneyPlans, ActorChecklists } from './SettingsJourney';
 import { PolicyDocs, PolicyGaps, PolicyQuestions, PolicyNote, PolicyAssistant } from './SettingsPolicies';
 import { RepIndicators, RepRoles } from './SettingsReporting';
 import React, { useState } from 'react';
-import { useStore } from '../store';
-import { SUBREASONS, GRADES, DEPARTMENTS, ABSENCE_POLICIES, COMPANY } from '../data';
+import { useStore, ROLE_PERSON } from '../store';
+import { Icon, IconName } from '../icons';
+import { askVela } from '../askVela';
+import { byId } from '../team';
+import { SUBREASONS, GRADES, DEPARTMENTS, ABSENCE_POLICIES, COMPANY, Role } from '../data';
 import { Field } from '../ui';
 import { RecruitStages, OfferTemplates, JobBoards, CountryFields, Integrations } from './SettingsMore';
 import { TPL_L } from '../forms';
 import { Appearance, AbsenceTypes, TrainingSurveys, TrainingSources } from './SettingsV15';
 import { PERIODS } from '../objectives';
 import { ObjLinkSettings, StaleSettings, ObjCascadeSettings } from './SettingsOptions';
-import { euros, norm } from '../util';
+import { euros, norm, fmtDate } from '../util';
 
 type Sec = { id: string; label: string; keys: string };
 type Mod = { id: string; label: string; ico: string; desc: string; secs: Sec[] };
@@ -43,9 +47,10 @@ export const MODULES: Mod[] = [
     { id: 'modeles', label: 'Modèles de formulaires', keys: 'revue annuelle entretien de parcours professionnel essai feedback' }, { id: 'periodes', label: 'Périodes d’objectifs', keys: 'objectif période semestre smart' }, { id: 'liens', label: 'Objectifs d’entreprise', keys: 'objectif priorité entreprise relier okr alignement pays groupe' }, { id: 'cascade', label: 'Objectifs d’équipe et visibilité', keys: 'objectif équipe cascade public privé profil organigramme' }] },
   { id: 'compensation', label: 'Compensation', ico: '€', desc: 'Grades et bandes de salaire, règles du benchmark', secs: [
     { id: 'bandes', label: 'Grades et bandes', keys: 'grade bande salaire minimum maximum' }, { id: 'bench', label: 'Benchmark', keys: 'marché compa-ratio veille' }] },
-  { id: 'reporting', label: 'Reporting', ico: '▤', desc: 'Indicateurs et formules, affichage par rôle, confidentialité, exports planifiés', secs: [
+  { id: 'reporting', label: 'Reporting', ico: '▤', desc: 'Indicateurs et formules, affichage par rôle, benchmark entre entreprises, confidentialité, exports planifiés', secs: [
     { id: 'indicateurs', label: 'Indicateurs et formules', keys: 'kpi indicateur formule calcul graphique ajouter attrition rémunération masse salariale compa-ratio absentéisme' },
     { id: 'roles', label: 'Affichage par rôle', keys: 'rôle afficher masquer kpi graphique manager hrbp drh ceo visibilité' },
+    { id: 'peers', label: 'Benchmark entreprises', keys: 'benchmark entreprises secteur taille effectif comparaison tenant partage' },
     { id: 'confid', label: 'Confidentialité', keys: 'seuil anonymat confidentialité' }, { id: 'exports', label: 'Exports planifiés', keys: 'export excel planifié' }] },
   { id: 'integrations', label: 'Intégrations', ico: '⇄', desc: 'Paie, SSO, agendas, signature, job boards, export SFTP', secs: [
     { id: 'liste', label: 'Toutes les intégrations', keys: 'paie sftp export csv sso entra yousign slack api' }] },
@@ -73,29 +78,73 @@ export function Settings() {
   );
 }
 
+const FAMILIES: { t: string; ids: string[] }[] = [
+  { t: 'Organisation et accès', ids: ['core', 'acces', 'flux', 'general'] },
+  { t: 'Temps et politiques', ids: ['absences', 'politiques', 'actions'] },
+  { t: 'Talent', ids: ['recrutement', 'onboarding', 'formation', 'formulaires', 'compensation', 'reconnaissance'] },
+  { t: 'Données et système', ids: ['reporting', 'integrations'] },
+];
+const MOD_ICO: Record<string, IconName> = { general: 'gear', politiques: 'book', flux: 'flow', actions: 'check', core: 'org', absences: 'cal', formation: 'grad', reconnaissance: 'star', recrutement: 'brief', onboarding: 'arrive', formulaires: 'file', compensation: 'euro', reporting: 'chart', integrations: 'plug', acces: 'shield' };
+const ADMIN_CHIPS = ['Le télétravail doit être validé par le manager', 'Vérifie que le paramétrage respecte les politiques RH', 'Envoie l’enquête à froid à 2 mois', 'Passe Orféo UK en palette Forêt'];
+
 function AdminHome() {
-  const { act } = useStore();
+  const { s, act } = useStore();
   const [q, setQ] = useState('');
+  const [ask, setAsk] = useState('');
   const n = norm(q.trim());
   const hits = n.length < 2 ? [] : MODULES.flatMap(m => m.secs.filter(x => norm(`${m.label} ${x.label} ${x.keys}`).includes(n)).map(x => ({ m, x })));
   const open = (m: Mod, sid?: string) => (m.id === 'acces' ? act.go('acces') : act.go('parametrage', sid ? `${m.id}/${sid}` : m.id));
+  const send = (t: string) => { if (!t.trim()) return; askVela(t.trim()); setAsk(''); };
+  const known = new Set(FAMILIES.flatMap(f => f.ids));
+  const fams = FAMILIES.map(f => ({ ...f, mods: f.ids.map(id => MODULES.find(m => m.id === id)).filter(Boolean) as Mod[] }));
+  const extra = MODULES.filter(m => !known.has(m.id));
+  if (extra.length) fams[fams.length - 1].mods.push(...extra);
+  const who = byId(ROLE_PERSON.rh);
+  const recent = s.aiLog.slice(0, 3).map(l => ({ t: l.text, by: byId(ROLE_PERSON[l.role as Role])?.name ?? '', when: fmtDate(l.date, { short: true }), go: null as null | string }));
+  const shown = recent.length ? recent : [
+    { t: 'Arrêt maladie en France : justificatif obligatoire, visible par les RH uniquement', by: who?.name ?? '', when: '2 déc.', go: 'absences/types' },
+    { t: `Positions : validation du CEO à partir du grade ${s.config.ceoGradeThreshold}`, by: who?.name ?? '', when: '1 déc.', go: 'flux/flows' },
+  ];
   return (
     <>
-      <div className="page-h"><div><div className="eyebrow">Administration</div><h1>Administration</h1><p className="muted">Tout le paramétrage de Vela, module par module. Tu peux aussi le demander à Vela : « envoie le mail de bienvenue 2 jours après l’embauche ».</p></div></div>
-      <div className="adm-search"><span aria-hidden="true">⌕</span><input className="input" value={q} onChange={e => setQ(e.target.value)} placeholder="Rechercher un réglage : lettre d’offre, congés, export paie…" aria-label="Rechercher un réglage" /></div>
+      <div className="page-h"><div><h1>Administration</h1></div></div>
+      <section className="adm-hero">
+        <h2>Que veux-tu changer ?</h2>
+        <p>Décris le besoin : Vela propose la configuration, montre l’impact et attend ta validation.</p>
+        <form className="adm-hin" onSubmit={e => { e.preventDefault(); send(ask); }}>
+          <input value={ask} onChange={e => setAsk(e.target.value)} placeholder="Ex. : le télétravail doit être validé par le manager" aria-label="Décris ce que tu veux changer" />
+          <button type="button" className="adm-mic" aria-label="Parler à Vela" onClick={() => send(ask || 'Que puis-je paramétrer ?')}><Icon n="mic" s={16} /></button>
+          <button type="submit" className="adm-send" aria-label="Envoyer"><Icon n="send" s={15} /></button>
+        </form>
+        <div className="adm-hchips">{ADMIN_CHIPS.map(c => <button key={c} type="button" onClick={() => send(c)}>{c}</button>)}</div>
+      </section>
+      <section className="card adm-recent">
+        <div className="card-h"><h3>Modifié récemment</h3><span className="faint">Tout est tracé</span></div>
+        {shown.map((r, i) => (
+          <div key={i} className="adm-rr"><span className="adm-rico"><Icon n="spark" s={15} /></span><div><b>{r.t}</b><small className="faint">{r.by ? `${r.by} avec Vela · ${r.when}` : r.when}</small></div>{r.go && <button className="btn sm ghost" onClick={() => act.go('parametrage', r.go!)}>Voir</button>}</div>
+        ))}
+      </section>
+      <div className="adm-allh"><h3>Tous les réglages</h3>
+        <div className="adm-search"><Icon n="search" s={15} /><input className="input" value={q} onChange={e => setQ(e.target.value)} placeholder="Chercher un réglage" aria-label="Rechercher un réglage" /></div>
+      </div>
       {n.length >= 2 && (
         <section className="card" style={{ marginBottom: 16 }}>
           <div className="card-h"><h3>Résultats</h3><span className="faint">{hits.length} rubrique{hits.length > 1 ? 's' : ''}</span></div>
           {!hits.length && <p className="faint">Aucun réglage ne correspond.</p>}
-          <div className="col" style={{ gap: 2 }}>{hits.map(({ m, x }) => <button key={m.id + x.id} className="adm-hit" onClick={() => open(m, x.id)}><span className="adm-ico" aria-hidden="true">{m.ico}</span><span><b>{x.label}</b><small className="faint">{m.label}</small></span><span className="faint" aria-hidden="true">›</span></button>)}</div>
+          <div className="col" style={{ gap: 2 }}>{hits.map(({ m, x }) => <button key={m.id + x.id} className="adm-hit" onClick={() => open(m, x.id)}><span className="adm-ico" aria-hidden="true"><Icon n={MOD_ICO[m.id] ?? 'gear'} s={16} /></span><span><b>{x.label}</b><small className="faint">{m.label}</small></span><span className="faint" aria-hidden="true">›</span></button>)}</div>
         </section>
       )}
-      <div className="adm-tiles">
-        {MODULES.map(m => (
-          <button key={m.id} className="adm-tile" onClick={() => open(m)}>
-            <span className="adm-ico" aria-hidden="true">{m.ico}</span>
-            <span><b>{m.label}</b><small className="faint">{m.desc}</small></span>
-          </button>
+      <div className="adm-fams">
+        {fams.map(f => (
+          <div key={f.t} className="card adm-fam">
+            <h4>{f.t}</h4>
+            {f.mods.map(m => (
+              <button key={m.id} className="adm-tile" onClick={() => open(m)}>
+                <span className="adm-ico" aria-hidden="true"><Icon n={MOD_ICO[m.id] ?? 'gear'} s={16} /></span>
+                <span><b>{m.label}</b><small className="faint">{m.desc}</small></span>
+              </button>
+            ))}
+          </div>
         ))}
       </div>
     </>
@@ -144,6 +193,7 @@ function Section({ mod, sec }: { mod: string; sec: string }) {
     case 'compensation/bench': return <BenchRules />;
     case 'reporting/indicateurs': return <RepIndicators />;
     case 'reporting/roles': return <RepRoles />;
+    case 'reporting/peers': return <RepPeers />;
     case 'reporting/confid': return <Confid />;
     case 'reporting/exports': return <Exports />;
     case 'integrations/liste': return <Integrations />;

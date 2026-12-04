@@ -35,7 +35,7 @@ const fs = require('fs');
   // 1. Admin SIRH : menu, plafond de télétravail et pièce jointe à la voix
   await role('rh');
   const navTxt = (await p.locator('.nav .nav-item').allTextContents()).map(x => x.trim()).filter(Boolean);
-  check(/Accueil|Home/.test(navTxt[0]) && /Administration/.test(navTxt[navTxt.findIndex(x => /Démo|Demo/.test(x)) - 1]) && /Absences|Time off/.test(navTxt[1]), 'menu Admin SIRH, Administration en dernier', navTxt.join(' / '));
+  check(/Accueil|Home/.test(navTxt[0]) && /Administration/.test(navTxt[navTxt.length - 1]) && /Absences|Time off/.test(navTxt[1]), 'menu Admin SIRH, Administration en dernier', navTxt.join(' / '));
   let r = await say(FR ? 'Limite le télétravail à 2 jours par semaine' : 'Limit remote work to 2 days a week');
   check(/2/.test(r), 'plafond : carte préparée', r);
   r = await confirmLast();
@@ -92,7 +92,7 @@ const fs = require('fs');
   check(/relance|reminder/i.test(r), 'relances envoyées', r);
   await p.waitForTimeout(300);
   check(await p.locator('.late-card').count() === 1, 'carte des étapes en retard affichée');
-  await role('drh'); await p.click('.nav .nav-item:has-text("Onboarding")'); await p.waitForTimeout(400);
+  await role('drh'); await p.click('.nav .nav-item:has-text("Talent")'); await p.click('.talent-tabs button:has-text("Onboarding")'); await p.waitForTimeout(400);
   const groups = await p.locator('.late-o').count();
   check(groups >= 5, 'DRH : étapes regroupées par responsable', groups);
   await p.locator('.late-card').screenshot({ path: path.join(shots, `late-${lang}.png`) });

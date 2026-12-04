@@ -116,7 +116,7 @@ export function fmtUnit(u: Unit, v: number | null | undefined): string {
       return a >= 1e6 ? dec(v / 1e6) + ' M€' : a >= 1e4 ? dec(v / 1000) + ' k€' : Math.round(v).toLocaleString('fr-FR') + ' €';
     }
     case 'ratio': return dec(v, 2);
-    case 'ans': return dec(v) + ' ans';
+    case 'ans': return dec(v) + (EN ? ' years' : ' ans');
     case 'jours': return dec(v);
     case 'heures': return dec(v);
     case 'nb': return Number.isInteger(v) ? String(v) : dec(v);

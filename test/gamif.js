@@ -84,7 +84,7 @@ process.on('exit', () => {});
     ok(await p.locator('[data-testid=rhythm].off').count() === 1, `${tag} rythme désactivé par le collaborateur`);
     r = await say(T('Active mon rythme d’apprentissage', 'Turn on my learning rhythm'));
     ok(await p.locator('[data-testid=rhythm]:not(.off)').count() === 1, `${tag} rythme réactivé à la voix : ${r.slice(0, 60)}`);
-    await closeAll();
+    await closeAll(); await hideAi();
     await p.locator('button[aria-label="Réglages"], button[aria-label="Settings"]').first().click(); await p.waitForTimeout(150);
     await p.locator('.pop button', { hasText: T('Mes notifications', 'My notifications') }).click(); await p.waitForTimeout(200);
     ok(await p.locator('[data-testid=notif-prefs] input[type=checkbox]').count() >= 5, `${tag} préférences de notification`);

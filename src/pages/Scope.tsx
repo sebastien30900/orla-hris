@@ -48,6 +48,15 @@ export function Scope() {
     const ok = await saveFile('orfeo_organigramme.pptx', orgPptx(`Organigramme ${hrbp ? 'Produit et Tech' : 'Orféo'}`, `${l.length} personnes · au ${fmtDate(s.today)}`, slides), PPTX_MIME);
     if (ok) act.toast(`Organigramme exporté : ${slides.length + 1} diapositives`);
   };
+  const [more, setMore] = useState(false);
+  const kAll = useMemo(() => kpis(select({ ...DEFAULT_FILTERS }), A), []);
+  const takeaways = [
+    { t: `Le turnover annualisé atteint ${pct(k.attr)}, avec ${k.leavers} départs depuis janvier.`, cta: 'Voir les départs', run: () => act.go('reporting', 'scope') },
+    { t: vac.length ? `${vac.length} poste${vac.length > 1 ? 's' : ''} vacant${vac.length > 1 ? 's' : ''} à pourvoir sur ${hrbp ? 'ton périmètre' : 'Orféo'}.` : 'Aucun poste vacant sur ton périmètre.', cta: 'Ouvrir le recrutement', run: () => act.go('recrutement') },
+    hrbp
+      ? { t: `Les femmes représentent ${pct(k.women, 0)} du périmètre, contre ${pct(kAll.women, 0)} chez Orféo.`, cta: 'Voir l’égalité', run: () => act.go('reporting', 'scope') }
+      : { t: `Le taux d’absentéisme est de ${pct(k.absRate)} et ${todo.length} événement${todo.length > 1 ? 's' : ''} RH demande${todo.length > 1 ? 'nt' : ''} une action d’ici 45 jours.`, cta: 'Voir les événements', run: () => document.getElementById('sc-todo')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) },
+  ];
   const usedKinds = Array.from(new Set(evs.filter(e => e.date >= from && e.date <= to).map(e => e.kind)));
 
   return (
@@ -67,28 +76,34 @@ export function Scope() {
       </div>
 
       {tab === 'vue' && <>
-        <section className="card glance">
-          <div className="card-h"><h3>En un coup d’œil</h3><span className="faint">Données au 30 novembre 2026</span></div>
-          <div className="glance-g g4">
+        <section className="card glance take">
+          <div className="card-h"><h3>Ce qu’il faut retenir</h3><span className="ai-chip">Rédigé par Vela · 30 nov.</span></div>
+          <ol className="take-l">
+            {takeaways.map(t => <li key={t.t}><span>{t.t}</span><button className="link" onClick={t.run}>{t.cta}</button></li>)}
+          </ol>
+          <div className={'glance-g g4' + (more ? '' : ' four')}>
             <G ico="◉" v={String(k.hc)} l="Salariés sur mon périmètre" />
-            <G ico="➜" v={String(k.hires)} l="Embauches depuis janvier" />
-            <G ico="⇥" v={String(k.leavers)} l="Départs depuis janvier" />
             <G ico="↻" v={pct(k.attr)} l="Turnover annualisé" />
-            <G ico="◷" v={num1(k.sen) + ' ans'} l="Ancienneté moyenne" />
-            <G ico="♀" v={pct(k.women, 0)} l="Part de femmes" />
-            <G ico="✚" v={pct(k.absRate)} l="Taux d’absentéisme" />
             <G ico="+" v={String(vac.length)} l="Postes vacants" />
+            <G ico="✚" v={pct(k.absRate)} l="Taux d’absentéisme" />
+            {more && <>
+              <G ico="➜" v={String(k.hires)} l="Embauches depuis janvier" />
+              <G ico="⇥" v={String(k.leavers)} l="Départs depuis janvier" />
+              <G ico="◷" v={num1(k.sen) + ' ans'} l="Ancienneté moyenne" />
+              <G ico="♀" v={pct(k.women, 0)} l="Part de femmes" />
+            </>}
           </div>
           <div className="dash-links">
-            <span className="faint">Aller plus loin :</span>
-            <button className="btn sm" onClick={() => act.go('reporting', 'scope')}>▤ Reporting</button>
-            <button className="btn sm" onClick={() => act.go('benchmark')}>€ Compensation</button>
-            <button className="btn sm" onClick={() => act.go('positions')}>▦ Positions</button>
+            <button className="link" onClick={() => setMore(!more)}>{more ? 'Afficher l’essentiel' : 'Voir les 8 indicateurs'}</button>
+            <span className="faint" style={{ marginLeft: 'auto' }}>Aller plus loin :</span>
+            <button className="btn sm" onClick={() => act.go('reporting', 'scope')}>Reporting</button>
+            <button className="btn sm" onClick={() => act.go('benchmark')}>Compensation</button>
+            <button className="btn sm" onClick={() => act.go('positions')}>Positions</button>
           </div>
         </section>
 
         {todo.length > 0 && (
-          <section className="card">
+          <section className="card" id="sc-todo">
             <div className="card-h"><h3>À traiter <span className="todo-n" style={{ marginLeft: 6 }}>{todo.length}</span></h3><span className="row" style={{ gap: 8 }}><span className="faint">Dans les 45 prochains jours</span><ExportMenu file="orfeo_a_traiter" sheets={() => [{ name: 'À traiter', rows: [EVH, ...evRows(todo)] }]} /></span></div>
             <ul className="ev-list">{todo.map((e, i) => <EvRow key={i} e={e} action />)}</ul>
           </section>

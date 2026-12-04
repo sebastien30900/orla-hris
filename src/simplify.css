@@ -1,0 +1,139 @@
+/* Simplification UX (décembre 2026) : icônes au trait, navigation courte, Vela comme porte d'entrée unique,
+   « À faire » traité sur place, accueil plus calme, en-têtes sans phrase d'aide, administration par la demande. */
+
+.ic { display: inline-block; vertical-align: middle; flex: none; }
+.nav-item .ico { display: inline-grid; place-items: center; width: 20px; opacity: .85; }
+.nav-item.active .ico { opacity: 1; }
+.nav-item.soon::after { content: none; }
+
+/* Bloc « Mode démo », séparé de la navigation */
+.demo-block { margin-top: 10px; border-radius: 10px; background: color-mix(in srgb, var(--signal) 16%, var(--nav)); padding: 8px 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+.demo-h { display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; color: #f3d9ae; font-weight: 700; padding: 0 2px; }
+.demo-more { border: 0; background: none; color: var(--nav-ink); font: 600 11.5px var(--font-body); cursor: pointer; text-transform: none; letter-spacing: 0; padding: 2px 4px; border-radius: 6px; }
+.demo-more:hover, .demo-more.on { color: #fff; background: rgba(255,255,255,.08); }
+.demo-block .rolepick { margin: 0; background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.14); color: #fff; }
+.demo-block .rolepick select { color: #fff; max-width: 150px; font-size: 13px; }
+.demo-block .rolepick select option { color: var(--ink); background: var(--surface); }
+.demo-sub { display: flex; flex-direction: column; gap: 2px; }
+.demo-sub .nav-item { padding: 6px 8px; font-size: 13px; }
+.rolepick.compact { margin-left: 0; padding: 2px 8px 2px 2px; gap: 6px; }
+.rolepick.compact select { max-width: 92px; font-size: 12.5px; }
+.demo-tag { font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--signal); }
+
+/* En-tête : recherche qui sert aussi de porte d'entrée vers Vela, avatar en menu personnel */
+.gs-spark { color: var(--accent); display: inline-grid; place-items: center; }
+.gs-mic { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--accent); color: var(--accent-ink); cursor: pointer; flex: none; }
+.gs-mic:hover { filter: brightness(1.08); }
+.top-icons { margin-left: auto; }
+.me-btn { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 3px 10px 3px 3px; font: 600 13.5px var(--font-body); color: var(--ink); cursor: pointer; }
+.me-btn:hover { border-color: var(--line-strong); }
+.me-btn .ic { color: var(--ink-3); }
+.me-h { display: flex; align-items: center; gap: 10px; }
+.me-h > span { display: flex; flex-direction: column; }
+.pop-foot { border-top: 1px solid var(--line); margin-top: 6px; padding: 8px 6px 2px; }
+.pop-foot .link { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Talent : Recrutement, Onboarding, Formation sous une seule entrée */
+.talent-tabs { display: flex; gap: 6px; margin: 0 0 16px; flex-wrap: wrap; }
+.talent-tabs button { padding: 6px 14px; border-radius: 999px; font: 600 13px var(--font-body); color: var(--ink-2); border: 1px solid var(--line); background: var(--surface); cursor: pointer; }
+.talent-tabs button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+/* En-têtes de page : plus de sur-titre ni de phrase d'aide, un « ? » l'affiche à la demande */
+.page-h .eyebrow { display: none; }
+.page-h .help-text { display: none; }
+.page-h.show-help .help-text { display: block; }
+.help-q { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-left: 8px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink-3); cursor: pointer; vertical-align: middle; padding: 0; }
+.help-q:hover, .page-h.show-help .help-q { color: var(--accent); border-color: var(--accent); }
+
+/* Vela a repéré */
+.insight { border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); background: linear-gradient(180deg, var(--accent-soft), var(--surface) 70%); }
+.ins-h { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; color: var(--accent); }
+.ins-h b { color: var(--ink); font-size: 15px; }
+.ins-x { margin-left: auto; color: var(--ink-3); padding: 4px; }
+.ins-r { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
+.ins-r p { margin: 0; color: var(--ink-2); }
+.ins-r p b { color: var(--ink); }
+.ins-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--signal); }
+.ins-dot.i { background: var(--info); }
+.ins-dot.g { background: var(--accent); }
+
+/* À faire : une seule liste, traitée sur place */
+.todo-ico { display: inline-grid; place-items: center; color: var(--ink-3); }
+.todo-f { display: flex; gap: 6px; flex-wrap: wrap; margin: 2px 0 8px; }
+.todo-f button { padding: 5px 12px; border-radius: 999px; font: 600 12.5px var(--font-body); color: var(--ink-2); border: 1px solid var(--line); background: var(--surface); cursor: pointer; }
+.todo-f button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.todo-f .num { opacity: .7; margin-left: 2px; }
+.todo-gh { display: flex; justify-content: space-between; font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-3); font-weight: 700; margin: 12px 0 2px; }
+.appr-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 2px; border-top: 1px solid var(--line); }
+.appr-t small { display: block; color: var(--ink-3); font-size: 12.5px; }
+.appr-v { display: inline-flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 12px; font-weight: 600; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 2px 9px 2px 7px; }
+.appr-v.warn { color: var(--signal); background: var(--signal-soft); }
+.appr-a { display: flex; gap: 6px; }
+.appr-a button { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; padding: 0; }
+.appr-no { border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-2); }
+.appr-no:hover { color: var(--bad); border-color: var(--bad); }
+.appr-ok { border: 0; background: var(--accent); color: var(--accent-ink); }
+.appr-ok:hover { filter: brightness(1.08); }
+.appr-bulk { display: flex; align-items: center; gap: 10px; margin: 6px 0 4px; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); }
+.appr-bulk p { margin: 0; flex: 1; color: var(--ink-2); font-size: 13px; }
+
+/* Accueil plus calme */
+.composer.mini { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.cmp-f { flex: 1; min-width: 0; text-align: left; border: 1px solid var(--line); border-radius: 999px; padding: 9px 14px; color: var(--ink-3); background: var(--surface-2); font: inherit; cursor: text; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cmp-i { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink-3); display: grid; place-items: center; cursor: pointer; flex: none; }
+.cmp-i:hover { color: var(--bad); border-color: var(--bad); }
+.cel-faces { display: flex; align-items: center; border: 0; background: none; padding: 0; margin: 4px 0 10px; cursor: pointer; }
+.cel-faces .avatar { width: 36px; height: 36px; border: 2px solid var(--surface); margin-left: -8px; }
+.cel-faces .avatar:first-child { margin-left: 0; }
+.cel-more { margin-left: 6px; font: 700 12px var(--font-body); color: var(--ink-3); }
+.cel-s { font-size: 13px; color: var(--ink-2); margin: 0 0 10px; }
+
+/* Tableaux de bord : ce qu'il faut retenir d'abord */
+.take-l { padding-left: 20px; margin: 4px 0 16px; display: flex; flex-direction: column; gap: 8px; }
+.take-l li { color: var(--ink); }
+.take-l li .link { margin-left: 8px; font-size: 13px; }
+.take .dash-links { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* Administration : on décrit le besoin, Vela configure */
+.adm-hero { background: linear-gradient(135deg, var(--nav), #1d4a4f); color: #e8f2f1; border-radius: 14px; padding: 24px 26px; margin-bottom: 16px; }
+.adm-hero h2 { color: #fff; font-size: 22px; margin: 0 0 4px; }
+.adm-hero p { color: #a9c4c4; margin: 0; }
+.adm-hin { display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 12px; padding: 6px 6px 6px 16px; margin: 16px 0 12px; }
+.adm-hin input { flex: 1; min-width: 0; border: 0; outline: none; font: inherit; font-size: 15px; color: #15202b; background: none; padding: 6px 0; }
+.adm-mic, .adm-send { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; border: 0; cursor: pointer; flex: none; }
+.adm-mic { background: #e2f1f0; color: #0d6e6e; }
+.adm-send { background: #0d6e6e; color: #fff; }
+.adm-hchips { display: flex; flex-wrap: wrap; gap: 8px; }
+.adm-hchips button { border: 1px solid #3c6a6c; background: none; border-radius: 999px; padding: 5px 12px; font: 500 12.5px var(--font-body); color: #d5e7e6; cursor: pointer; }
+.adm-hchips button:hover { background: rgba(255,255,255,.08); color: #fff; }
+.adm-recent { margin-bottom: 18px; }
+.adm-rr { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
+.adm-rr small { display: block; font-size: 12.5px; }
+.adm-rico { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+.adm-allh { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+.adm-allh h3 { margin: 0; }
+.adm-allh .adm-search { margin: 0; flex: 0 1 320px; color: var(--ink-3); }
+.adm-allh .adm-search .input { font-size: 13.5px; padding: 7px 12px; }
+.adm-fams { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.adm-fam h4 { font-size: 11.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-3); margin: 0 0 4px; }
+.adm-fam .adm-tile { width: 100%; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 10px 4px; background: none; align-items: center; }
+.adm-fam .adm-tile:hover { background: var(--surface-2); }
+.adm-fam .adm-tile small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.adm-ico { display: inline-grid; place-items: center; color: var(--ink-3); }
+@media (max-width: 760px) { .adm-fams { grid-template-columns: minmax(0, 1fr); } .adm-hero { padding: 18px; } }
+
+/* Mobile : Vela au centre de la barre d'onglets, plus rien ne flotte */
+.bottom-nav .vela-tab.fab { position: static; display: flex; flex-direction: column; align-items: center; gap: 2px; background: none; color: var(--accent); box-shadow: none; padding: 0 4px 6px; border-radius: 10px; font-weight: 700; overflow: visible; }
+.bottom-nav .vela-tab.fab.active { background: none; }
+.vela-orb { width: 52px; height: 52px; margin-top: -24px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, #5fd3c6, #0d6e6e 60%, #0a3f40); box-shadow: 0 6px 18px rgba(13,110,110,.45), 0 0 0 4px var(--surface); color: #fff; }
+.bottom-nav { overflow: visible; align-items: flex-end; }
+.bottom-nav button { min-width: 0; }
+.bottom-nav button .ico { display: inline-grid; place-items: center; }
+@media (max-width: 900px) {
+  .rolepick.compact { flex: none; }
+  .me-btn .me-n, .me-btn > .ic { display: none; }
+  .me-btn { padding: 2px; }
+  .ins-r { grid-template-columns: 10px minmax(0, 1fr); }
+  .ins-r .btn { grid-column: 2; justify-self: start; }
+}
+@media (max-width: 380px) { .rolepick.compact select { max-width: 70px; } .rolepick.compact .demo-tag { font-size: 8.5px; } .topbar .m-brand { font-size: 0; gap: 0; } }

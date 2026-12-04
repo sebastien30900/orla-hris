@@ -1,6 +1,6 @@
 import { GoalContribution } from './Objectives';
 import { ACTIVE as ALL_ACTIVE } from '../team';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useStore } from '../store';
 import { cap } from '../claude';
 import { Drawer } from '../ui';
@@ -12,6 +12,7 @@ import { LineChart, FlowBars, HBars, GapBars, BandChart, ColBars, C_CUR, C_LY } 
 import { BUILTIN, Ind, RepSec, Unit, allInds, visibleFor, isPay, fmtUnit, evalBy, evalLine } from '../reporting/catalog';
 import { evalFormula } from '../reporting/formula';
 import { LANG } from '../i18n';
+import { PeerGroup, PeerKey, PeerStat, PEER_KEYS, PEER_META, MIN_CO, peerStat, groupOf, groupLabel, groupShort, canPeer, better, posText, isPayKey } from '../reporting/peers';
 
 /** Pourcentage dans la langue de l'interface : « 42,6 % » en français, « 42.6% » en anglais (un nombre seul n'est pas retraduit). */
 export const pct = (v: number | null | undefined, d = 1) => (v === null || v === undefined ? 'n/a' : LANG === 'en' ? (v * 100).toFixed(d) + '%' : (v * 100).toFixed(d).replace('.', ',') + ' %');
@@ -37,6 +38,11 @@ export function Reporting() {
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [editing, setEditing] = useState<number | null>(null);
   const [perfOpen, setPerfOpen] = useState(e % 12 <= 3);
+  // Benchmark entre entreprises : activé dans l'administration, pour les rôles choisis
+  const peerOk = canPeer(s.peer, s.role);
+  const [cmp, setCmp] = useState<PeerGroup | null>(null);
+  useEffect(() => { const a = s.pageArg ?? ''; if (a.startsWith('peer:') && peerOk) setCmp(a.slice(5) as PeerGroup); }, [s.pageArg, peerOk]);
+  const group = peerOk ? cmp : null;
   const ff = locked ? { ...f, mgr: f.mgr ?? MARC_MGR } : f;
 
   const calc = useMemo(() => {
@@ -77,8 +83,10 @@ export function Reporting() {
     if (!show(id)) return null;
     const i = byId[id]; const src = srcOf(id);
     const v = src ? { cur: evalFormula(src, calc.rows, e), ly: evalFormula(src, calc.rows, e - 12), ref: calc.refRows ? evalFormula(src, calc.refRows, e) : undefined } : b;
+    const peer = !group ? undefined : i.custom ? <PeerLine custom /> : (PEER_KEYS as string[]).includes(id)
+      ? <PeerLine v={b.cur} st={peerStat(id as PeerKey, group)} unit={i.unit} good={i.good} std={!!rep.formulas[id]} /> : undefined;
     return <Tile key={id} id={id} label={i.label} unit={i.unit} v={fmtUnit(i.unit, v.cur)} cur={v.cur} ly={v.ly} refV={v.ref} fmt={u => fmtUnit(i.unit, u)} good={i.good}
-      noRef={x.noRef} sub={src ? undefined : x.sub} vs={src ? undefined : x.vs} warn={!src && x.warn} tag={tagOf(id)} />;
+      noRef={x.noRef} sub={src ? undefined : x.sub} vs={src ? undefined : x.vs} warn={!src && x.warn} tag={tagOf(id)} peer={peer} />;
   };
   const chart = (id: string, sub: React.ReactNode, body: () => React.ReactNode) => {
     if (!show(id)) return null;
@@ -95,6 +103,8 @@ export function Reporting() {
   const tiles = (items: React.ReactNode[]) => (items.some(Boolean) ? <div className="tiles">{items}</div> : null);
   const charts = (items: React.ReactNode[]) => { const l = items.filter(Boolean); return !l.length ? null : l.length === 1 ? <>{l}</> : <div className="grid2">{l}</div>; };
   const any = (...l: React.ReactNode[][]) => l.flat().some(Boolean);
+  /** Indicateur comparable visible pour ce rôle : mêmes règles que les tuiles (rémunération jamais pour les managers). */
+  const peerVisible = (key: PeerKey) => (key.startsWith('eng') ? show('eng') && !!calc.eng : show(key) && (!isPayKey(key) || (canPay && !!c)));
 
   const effT = [
     tile('hc', { cur: k.hc, ly: ly.hc, ref: ref?.hc }, { noRef: true }), tile('women', { cur: k.women, ly: ly.women, ref: ref?.women }),
@@ -183,6 +193,8 @@ export function Reporting() {
         <span className="faint">{`CDI et CDD${ff.ct.length !== 2 ? ' (filtre contrat modifié)' : ''} · ${k.hc} personnes`}</span>
       </div>
 
+      {peerOk && <PeerBar group={group} onChange={setCmp} own={ownOf(calc)} show={(key: PeerKey) => peerVisible(key)} manager={locked} />}
+
       {show('msgs') && <section className="card msgs">
         <div className="card-h"><h3>Messages clés</h3><span className="ai-chip">Rédigés par Vela, modifiables</span></div>
         <ol>
@@ -238,10 +250,10 @@ export function Reporting() {
       {show('eng') && <><h2 className="sec-t">Engagement</h2>
       {!calc.eng ? <div className="card restricted">Moins de 5 répondants dans ce périmètre.</div> : (
         <div className="tiles">
-          <Tile label="Engagement" v={pct(calc.eng.e[0], 0)} cur={calc.eng.e[0]} ly={calc.eng.e[1]} fmt={v => pct(v, 0)} good="up" pts />
-          <Tile label="Intention de rester" v={pct(calc.eng.its[0], 0)} cur={calc.eng.its[0]} ly={calc.eng.its[1]} fmt={v => pct(v, 0)} good="up" pts />
-          <Tile label="Sentiment d’inclusion" v={pct(calc.eng.inc[0], 0)} cur={calc.eng.inc[0]} ly={calc.eng.inc[1]} fmt={v => pct(v, 0)} good="up" pts />
-          <Tile label="Bien-être" v={pct(calc.eng.wb[0], 0)} cur={calc.eng.wb[0]} ly={calc.eng.wb[1]} fmt={v => pct(v, 0)} good="up" pts />
+          <Tile id="engE" label="Engagement" v={pct(calc.eng.e[0], 0)} cur={calc.eng.e[0]} ly={calc.eng.e[1]} fmt={v => pct(v, 0)} good="up" pts peer={group ? <PeerLine v={calc.eng.e[0]} st={peerStat('engE', group)} unit="pct" good="up" /> : undefined} />
+          <Tile id="engIts" label="Intention de rester" v={pct(calc.eng.its[0], 0)} cur={calc.eng.its[0]} ly={calc.eng.its[1]} fmt={v => pct(v, 0)} good="up" pts peer={group ? <PeerLine v={calc.eng.its[0]} st={peerStat('engIts', group)} unit="pct" good="up" /> : undefined} />
+          <Tile id="engInc" label="Sentiment d’inclusion" v={pct(calc.eng.inc[0], 0)} cur={calc.eng.inc[0]} ly={calc.eng.inc[1]} fmt={v => pct(v, 0)} good="up" pts peer={group ? <PeerLine v={calc.eng.inc[0]} st={peerStat('engInc', group)} unit="pct" good="up" /> : undefined} />
+          <Tile id="engWb" label="Bien-être" v={pct(calc.eng.wb[0], 0)} cur={calc.eng.wb[0]} ly={calc.eng.wb[1]} fmt={v => pct(v, 0)} good="up" pts peer={group ? <PeerLine v={calc.eng.wb[0]} st={peerStat('engWb', group)} unit="pct" good="up" /> : undefined} />
         </div>
       )}
       <p className="faint" style={{ marginTop: 6 }}>Enquête d’octobre 2026, {calc.eng?.n ?? 0} répondants, comparée à octobre 2025. Résultats non affichés sous 5 répondants.</p></>}
@@ -320,7 +332,7 @@ function Delta({ cur, ly, fmt, good, abs, rel }: { cur: number | null; ly: numbe
   return <span className={'delta ' + (better === null ? 'flat' : better ? 'good' : 'bad')}>{d > 0 ? '▲' : '▼'} {txt}</span>;
 }
 
-function Tile({ id, label, v, cur, ly, refV, fmt, good = 'none', noRef, pts, unit, sub, vs, warn, tag }: { id?: string; label: string; v: string; cur: number | null; ly: number | null; refV?: number | null; fmt: (v: number) => string; good?: 'up' | 'down' | 'none'; noRef?: boolean; pts?: boolean; unit?: Unit; sub?: string; vs?: string; warn?: boolean; tag?: string }) {
+function Tile({ id, label, v, cur, ly, refV, fmt, good = 'none', noRef, pts, unit, sub, vs, warn, tag, peer }: { id?: string; label: string; v: string; cur: number | null; ly: number | null; refV?: number | null; fmt: (v: number) => string; good?: 'up' | 'down' | 'none'; noRef?: boolean; pts?: boolean; unit?: Unit; sub?: string; vs?: string; warn?: boolean; tag?: string; peer?: React.ReactNode }) {
   const u: Unit | 'x' = unit ?? (v.includes('%') ? 'pct' : label.startsWith('Effectif') ? 'nb' : 'x');
   const dFmt = u === 'pct' ? (d: number) => (d * 100).toFixed(pts ? 0 : 1).replace('.', ',') + ' pt' : u === 'eur' ? (d: number) => pct(d) : u === 'ratio' ? (d: number) => fmtUnit('ratio', d) : (d: number) => num(d);
   return (
@@ -333,7 +345,89 @@ function Tile({ id, label, v, cur, ly, refV, fmt, good = 'none', noRef, pts, uni
       </span>
       {sub && <small className="faint">{sub}</small>}
       {refV !== undefined && refV !== null && !noRef && <span className="t-ref faint">Orféo {fmt(refV)}</span>}
+      {peer}
     </div>
+  );
+}
+
+/** Valeurs du périmètre affiché, pour le tableau de comparaison entre entreprises. */
+function ownOf(calc: { k: K; c: ReturnType<typeof comp> | null; p: ReturnType<typeof pay>; eng: ReturnType<typeof engagement> }): Partial<Record<PeerKey, number | null>> {
+  const { k, c, p, eng } = calc;
+  return {
+    hc: k.hc, women: k.women, age: k.age, sen: k.sen, attr: k.attr, vattr: k.vattr, early: k.early, w10: k.w10, absRate: k.absRate, absDays: k.absDays, trained: k.trained, hours: k.hours,
+    mass: c?.mass ?? null, median: c?.median ?? null, compa: c?.compa ?? null, incAvg: c?.incAvg ?? null, below: c?.belowN ?? null, promo: c?.promo ?? null, gap: p?.gap ?? null, incW: c?.incW ?? null,
+    engE: eng?.e[0] ?? null, engIts: eng?.its[0] ?? null, engInc: eng?.inc[0] ?? null, engWb: eng?.wb[0] ?? null,
+  };
+}
+
+/** Ligne de benchmark sous une tuile : écart interquartile, médiane et position du périmètre. */
+function PeerLine({ v, st, unit = 'nb', good = 'none', std, custom }: { v?: number | null; st?: PeerStat; unit?: Unit; good?: 'up' | 'down' | 'none'; std?: boolean; custom?: boolean }) {
+  if (custom || !st) return <span className="t-peer faint" data-peer="custom">Indicateur propre à Orféo : pas de comparaison</span>;
+  const EN = LANG === 'en';
+  if (!st.ok) return <span className="t-peer faint" data-peer="few">{EN ? `Benchmark: ${st.n} companies, ${MIN_CO} minimum` : `Benchmark : ${st.n} entreprises, ${MIN_CO} minimum`}</span>;
+  const fmt = (x: number) => fmtUnit(unit, x);
+  const lo = Math.min(st.p25, v ?? st.p25, st.med) * 0.85, hi = Math.max(st.p75, v ?? st.p75) * 1.1 || 1;
+  const at = (x: number) => `${Math.max(0, Math.min(100, ((x - lo) / (hi - lo)) * 100))}%`;
+  const b = v === null || v === undefined ? null : better(v, st, good);
+  return (
+    <span className="t-peer" data-peer="ok">
+      <span className="pb" aria-hidden="true">
+        <span className="pb-iqr" style={{ left: at(st.p25), width: `calc(${at(st.p75)} - ${at(st.p25)})` }} />
+        <span className="pb-med" style={{ left: at(st.med) }} />
+        {v !== null && v !== undefined && <span className={'pb-dot' + (b === null ? '' : b ? ' good' : ' bad')} style={{ left: at(v) }} />}
+      </span>
+      <span className="faint">{EN ? `Median ${fmt(st.med)} · ${st.n} companies` : `Médiane ${fmt(st.med)} · ${st.n} entreprises`}</span>
+      {std && <small className="faint">Comparé avec la formule standard</small>}
+    </span>
+  );
+}
+
+/** Choix du groupe de comparaison et tableau de tous les indicateurs comparés. */
+function PeerBar({ group, onChange, own, show, manager }: { group: PeerGroup | null; onChange: (g: PeerGroup | null) => void; own: Partial<Record<PeerKey, number | null>>; show: (k: PeerKey) => boolean; manager: boolean }) {
+  const [open, setOpen] = useState(false);
+  const keys = PEER_KEYS.filter(show);
+  const EN = LANG === 'en';
+  return (
+    <section className="card peer-bar" data-testid="peer-bar">
+      <div className="peer-h">
+        <div className="col" style={{ gap: 2 }}>
+          <b>Comparer aux autres entreprises</b>
+          <small className="faint">Benchmark Vela : indicateurs anonymes d’autres clients, affichés à partir de 5 entreprises.</small>
+        </div>
+        <div className="peer-seg" role="group" aria-label="Groupe de comparaison">
+          <button className={group === null ? 'on' : ''} onClick={() => onChange(null)}>Non</button>
+          {(['secteur', 'taille', 'both'] as PeerGroup[]).map(g => <button key={g} data-g={g} className={group === g ? 'on' : ''} onClick={() => onChange(g)}>{groupShort(g)}</button>)}
+        </div>
+      </div>
+      {group && <>
+        <p className="peer-g"><span className="pill accent">{groupLabel(group)}</span><span className="faint">{EN ? `${groupOf(group).length} companies in this group${manager ? ', compared with your reporting line' : ''}` : `${groupOf(group).length} entreprises dans ce groupe${manager ? ', comparées à ta ligne hiérarchique' : ''}`}</span></p>
+        <details className="peer-all" open={open} onToggle={ev => setOpen((ev.target as HTMLDetailsElement).open)}>
+          <summary>{EN ? `All compared indicators (${keys.length})` : `Tous les indicateurs comparés (${keys.length})`}</summary>
+          <div className="scroll-x">
+            <table className="t resp peer-t" data-testid="peer-table">
+              <thead><tr><th>Indicateur</th><th>{manager ? 'Ma ligne' : 'Orféo'}</th><th>Médiane</th><th>25 % à 75 %</th><th>Position</th><th>Entreprises</th></tr></thead>
+              <tbody>
+                {keys.map(k => {
+                  const m = PEER_META[k]; const st = peerStat(k, group); const v = own[k]; const fmt = (x: number) => fmtUnit(m.unit, x);
+                  const b = st.ok && v !== null && v !== undefined ? better(v, st, m.good) : null;
+                  return (
+                    <tr key={k} data-key={k} className={st.ok ? '' : 'few'}>
+                      <td className="lead">{m.label}</td>
+                      <td data-label={manager ? 'Ma ligne' : 'Orféo'} className="num">{v === null || v === undefined ? 'n/a' : fmt(v)}</td>
+                      <td data-label="Médiane" className="num">{st.ok ? fmt(st.med) : 'n/a'}</td>
+                      <td data-label="25 % à 75 %" className="num">{st.ok ? `${fmt(st.p25)} ${EN ? 'to' : 'à'} ${fmt(st.p75)}` : 'n/a'}</td>
+                      <td data-label="Position">{!st.ok ? <span className="faint">{EN ? `Fewer than ${MIN_CO} companies` : `Moins de ${MIN_CO} entreprises`}</span> : v === null || v === undefined ? 'n/a' : <span className={'peer-pos' + (b === null ? '' : b ? ' good' : ' bad')}>{posText(v, st)}</span>}</td>
+                      <td data-label="Entreprises" className="num">{st.n}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="faint rep-note">Valeurs calculées avec les définitions standard de Vela, pour toutes les entreprises. Les autres entreprises restent anonymes et ne voient jamais les données individuelles d’Orféo.</p>
+        </details>
+      </>}
+    </section>
   );
 }
 

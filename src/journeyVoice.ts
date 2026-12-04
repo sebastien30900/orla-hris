@@ -7,6 +7,7 @@ import type { Done } from './journey';
 import { leilaOf, SAL2, ix, bonus2027 } from './journey';
 import { personById } from './data';
 import { euros, fmtDate, norm } from './util';
+import { LANG } from './i18n';
 
 export type JCtx = {
   s: State;
@@ -41,6 +42,7 @@ export function journeyVoice(text: string, c: JCtx, pending?: string): JReply | 
   }
 
   if (role === 'journeh') {
+    if (/(avant|d.ici).{0,20}(mon |l.)?(arrivee|premier jour|commence)|(preparer|prepare).{0,20}(arrivee|premier jour)|(premier jour).{0,30}(faire|prevoir|attend)|before (i start|my (start|first day|arrival))|prepare for my (start|first day)/.test(t)) return beforeStart(c);
     if (/(formation|module|e-?learning).*(securite|phishing)|(securite|phishing).*(formation|module)/.test(t)) { if (d.secu) return { text: 'Ta formation sécurité est déjà validée, bravo.' }; act.go('parcours', ix('secu') + ':collab'); return { text: 'Je t’ouvre le module « Reconnaître un phishing ». Il dure 12 minutes et se termine par 3 questions.' }; }
     if (/auto.?eval/.test(t)) { const n = anyNum(t); if (!n || n > 5) return { text: 'Quelle note te donnes-tu sur 5 ? Tu peux ajouter une phrase sur ce que tu as livré.', pending: 'self-note' }; return selfReview(c, n, text); }
     if (/feedback/.test(t) && /(marc|manager|claire)/.test(t) && !/comment|formation|module/.test(t)) { const m = text.match(/[:«"](.+)$/); if (!m) return { text: 'Que veux-tu dire à ton manager ? Je peux t’aider à le formuler : situation, comportement, impact, demande.', pending: 'upward' }; return upward(c, m[1].trim()); }
@@ -87,9 +89,32 @@ export function journeyVoice(text: string, c: JCtx, pending?: string): JReply | 
 
   if (role === 'recruteur') {
     if (isLeila(t) && /(recontact|relance|alumni|boomerang)/.test(t)) { confirm('Recontacter Leïla Karimi', [['Poste', 'Senior product manager, Londres'], ['Canal', 'Mail personnel, accord donné au départ'], ['Message', 'Proposition d’échange avec Claire Moreau']], () => { act.jdone({ rehireOffer: true, alumni: true }); return 'Message envoyé à Leïla.'; }, 'Envoyer'); return { text: 'Leïla a accepté d’être recontactée en partant. Je prépare le message.' }; }
-    if (isLeila(t) && /(embauche|reembauche|recrute)/.test(t)) { if (!d.rehireOffer) return { text: 'Il faut d’abord recontacter Leïla. Je le fais ?' }; confirm('Embaucher Leïla chez Orféo UK Ltd', [['Poste', 'Senior product manager, G10, Londres'], ['Contrat', 'Permanent UK, £64,000'], ['Arrivée', '1er avril 2031'], ['Historique', 'Rattaché à son dossier existant']], () => { act.jdone({ rehired: true }); return 'Embauche confirmée, onboarding UK lancé.'; }, 'Confirmer'); return { text: 'Je prépare l’embauche dans l’entité britannique. Tu confirmes ?' }; }
+    // La réembauche ne concerne que Leïla partie : pendant le recrutement initial, l'embauche suit le circuit normal.
+    if (isLeila(t) && /(embauche|reembauche|recrute)/.test(t) && (d.resigned || d.rehireOffer || d.rehired)) { if (!d.rehireOffer) return { text: 'Il faut d’abord recontacter Leïla. Je le fais ?' }; confirm('Embaucher Leïla chez Orféo UK Ltd', [['Poste', 'Senior product manager, G10, Londres'], ['Contrat', 'Permanent UK, £64,000'], ['Arrivée', '1er avril 2031'], ['Historique', 'Rattaché à son dossier existant']], () => { act.jdone({ rehired: true }); return 'Embauche confirmée, onboarding UK lancé.'; }, 'Confirmer'); return { text: 'Je prépare l’embauche dans l’entité britannique. Tu confirmes ?' }; }
   }
   return null;
+}
+
+/** Ce que Leïla doit faire avant son arrivée, d'après son espace d'arrivée. */
+function beforeStart(c: JCtx): JReply {
+  const o = c.s.onboarding; const en = LANG === 'en';
+  const L = (fr: string, e: string) => (en ? e : fr);
+  if (!o) return { text: 'Ta candidature est encore en cours. Dès que tu auras signé ta promesse d’embauche, je te dirai tout ce qu’il y a à préparer avant ton arrivée.' };
+  if (c.s.today >= o.startDate) return { text: L(`Tu es arrivée le ${fmtDate(o.startDate, { day: true })}. Ce qui reste à faire est dans ton espace, rubrique Mon arrivée.`, `You started on ${fmtDate(o.startDate, { day: true })}. Anything left to do is in your space, under My arrival.`) };
+  const items: [boolean, string, string][] = [
+    [!!o.esigned, 'signer ta promesse d’embauche (1 minute)', 'sign your offer letter (1 minute)'],
+    [!!o.videoSeen, 'regarder la vidéo de Thomas, notre CEO (2 minutes)', 'watch the video from Thomas, our CEO (2 minutes)'],
+    [!!o.info, 'compléter tes informations personnelles : identité, sécurité sociale, adresse, IBAN et contact d’urgence', 'complete your personal details: ID, social security, address, IBAN and emergency contact'],
+  ];
+  const todo = items.filter(x => !x[0]).map(x => L(x[1], x[2]));
+  const done = items.filter(x => x[0]).map(x => L(x[1], x[2]).replace(/ \(.*\)$/, '').replace(/ :.*$/, ''));
+  c.act.go('portail');
+  const days = Math.round((Date.parse(o.startDate) - Date.parse(c.s.today)) / 86400000);
+  const mgr = (personById(leilaOf(c.s).managerId)?.name ?? 'Marc').split(' ')[0];
+  const when = fmtDate(o.startDate, { day: true });
+  return { text: en
+    ? `You start on ${when}, in ${days} days. ${todo.length ? `Before you start, you still need to ${todo.join(', then ')}.` : 'Everything is ready on your side.'}${done.length && todo.length ? ` Already done: ${done.join(', ')}.` : ''} On your first day, ${mgr} welcomes you with the team and you take the welcome and security e-learnings, about 25 minutes. I’m opening your arrival space.`
+    : `Tu arrives le ${when}, dans ${days} jours. ${todo.length ? `Avant ton arrivée, il te reste à ${todo.join(', puis ')}.` : 'De ton côté, tout est prêt.'}${done.length && todo.length ? ` Déjà fait : ${done.join(', ')}.` : ''} Le premier jour, ${mgr} t’accueille avec l’équipe et tu suis les e-learnings de bienvenue et de sécurité, environ 25 minutes. Je t’ouvre ton espace d’arrivée.` };
 }
 
 function selfReview(c: JCtx, n: number, text: string): JReply {

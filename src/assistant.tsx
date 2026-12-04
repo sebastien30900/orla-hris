@@ -2,7 +2,7 @@ import { SEEDED_JOBS } from './data';
 import { LANG, trText, t as tx } from './i18n';
 import React, { useEffect, useRef, useState } from 'react';
 import { useStore, State, ROLE_LABEL, ROLE_PERSON, schedule, needsCeo, candsOf } from './store';
-import { PEOPLE, personById, JOB_DESC_CDP, Role, ABSENCE_POLICIES } from './data';
+import { PEOPLE, personById, JOB_DESC_CDP, Role, ABSENCE_POLICIES, GRADES } from './data';
 import { cap, speak, stopSpeaking, warmup } from './claude';
 import { MicButton } from './voice';
 import { fmtDate, norm, addDays, firstName, euros } from './util';
@@ -31,7 +31,7 @@ type Msg =
 const mid = () => Math.random().toString(36).slice(2, 9);
 const lcFirst = (x: string) => x.charAt(0).toLowerCase() + x.slice(1);
 
-const WORDS: Record<string, number> = { un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5 };
+const WORDS: Record<string, number> = { un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, one: 1, two: 2, three: 3, four: 4, five: 5 };
 
 const SUGGESTIONS: Record<Role, string[]> = {
   rh: ['Où sommes-nous sous le marché en rémunération ?', 'Quelle est l’attrition du département Tech ?', 'Crée deux positions de product project manager sous Marc', 'Génère l’annonce et diffuse-la', 'Passe Leïla en entretien', 'Refuse poliment tous les autres candidats', 'Où en est l’arrivée de Leïla ?'],
@@ -127,31 +127,43 @@ export function Assistant({ onClose }: { onClose: () => void }) {
     naviguer: ({ page }: any) => { act.go(page); return `Page ${page} ouverte.`; },
     creer_positions: (a: any) => {
       const mgr = findPerson(a.manager) ?? personById('marc')!;
-      const similar = get().positions.find(p => norm(p.title).includes(norm(a.titre).slice(0, 8))) ?? (/product/i.test(a.titre) ? get().positions.find(p => p.id === 'pos-003') : undefined);
+      // Position la plus proche : même intitulé, sinon chef de produit pour un métier produit (jamais un designer pour « product »).
+      const nt = norm(a.titre);
+      const isProduct = /product|produit/.test(nt) && !/design/.test(nt);
+      const similar = get().positions.find(p => norm(p.title) === nt) ?? (isProduct ? get().positions.find(p => p.id === 'pos-003') : get().positions.find(p => norm(p.title).includes(nt)));
       const d = {
         title: a.titre[0].toUpperCase() + a.titre.slice(1), jobFamily: a.job_family || similar?.jobFamily || 'Product Management', grade: a.grade || (/project/i.test(a.titre) ? 'G8' : similar?.grade) || 'G9',
         dept: a.departement || mgr.dept, costCenter: a.cost_center || (a.site === 'Paris' ? 'CC-420' : 'CC-410'), location: a.site || mgr.location, contract: a.contrat || 'CDI',
-        managerId: mgr.id, hrbpId: findPerson(a.hrbp)?.id || 'ines', compManagerId: mgr.id, jobDesc: /produit/i.test(a.titre) ? JOB_DESC_CDP : '',
+        managerId: mgr.id, hrbpId: findPerson(a.hrbp)?.id || 'ines', compManagerId: mgr.id, jobDesc: isProduct ? JOB_DESC_CDP : '',
       };
       const n = Number(a.nombre) || 1;
       confirm(`Créer ${n} position${n > 1 ? 's' : ''} « ${d.title} »`, [
-        ['Rattachement', `${mgr.name}, ${mgr.title}`], ['Job family', d.jobFamily], ['Grade', d.grade + (similar ? (d.grade !== similar.grade ? ` (un cran sous ${similar.code}, ${similar.title})` : ` (comme ${similar.code})`) : '')], ['Département', d.dept], ['Cost center', d.costCenter], ['Site', d.location], ['HRBP', personById(d.hrbpId)!.name], ['Comp. manager', mgr.name], ['Fiche de poste', d.jobDesc ? 'Rédigée par Vela' : 'À compléter'], ['Circuit', needsCeo(d.grade, get().config) ? 'DRH puis CEO' : `DRH seule (CEO à partir de ${get().config.ceoGradeThreshold})`],
+        ['Rattachement', `${mgr.name}, ${mgr.title}`], ['Job family', d.jobFamily], ['Grade', d.grade + (similar ? (d.grade !== similar.grade ? (LANG === 'en' ? ` (one level below ${similar.code}, ${tx(similar.title)})` : ` (un cran sous ${similar.code}, ${similar.title})`) : (LANG === 'en' ? ` (same as ${similar.code})` : ` (comme ${similar.code})`)) : '')], ['Département', d.dept], ['Cost center', d.costCenter], ['Site', d.location], ['HRBP', personById(d.hrbpId)!.name], ['Comp. manager', mgr.name], ['Fiche de poste', d.jobDesc ? 'Rédigée par Vela' : 'À compléter'], ['Circuit', needsCeo(d.grade, get().config) ? 'DRH puis CEO' : `DRH seule (CEO à partir de ${get().config.ceoGradeThreshold})`],
       ], () => { act.createPositions(d, n, true); act.go('positions'); return `${n} position${n > 1 ? 's créées' : ' créée'} et envoyée${n > 1 ? 's' : ''} en validation à Hélène Marchal (DRH).`; }, 'Créer et envoyer en validation');
       return 'Carte de confirmation affichée à l’utilisateur. Attends sa validation, ne recrée pas les positions.';
     },
     decider_positions: ({ decision }: any) => {
       const st = get().role === 'drh' ? 'validation_drh' : get().role === 'ceo' ? 'validation_ceo' : null;
       if (!st) return 'Seuls la DRH et le CEO peuvent valider. Suggère de changer de rôle.';
-      const list = get().positions.filter(p => p.status === st);
-      if (!list.length) return 'Aucune position en attente pour ce rôle.';
+      const g = get(); const list = g.positions.filter(p => p.status === st);
+      if (!list.length) {
+        // Le CEO ne valide qu'à partir du seuil de grade : on explique pourquoi rien ne l'attend.
+        const below = st === 'validation_ceo' ? g.positions.filter(p => !needsCeo(p.grade, g.config) && (p.status === 'validation_drh' || p.approvals.some(x => x.date === g.today))) : [];
+        if (below.length) {
+          const pl = below.length > 1; const pend = below.some(p => p.status === 'validation_drh');
+          return `Rien n’attend ta validation : ${pl ? `ces ${below.length} positions sont` : 'cette position est'} en ${below[0].grade}, sous le seuil de validation du CEO (${g.config.ceoGradeThreshold}). Hélène Marchal, DRH, ${pend ? (pl ? 'les valide seule' : 'la valide seule') : (pl ? 'les a déjà validées seule' : 'l’a déjà validée seule')}. Ce seuil se règle dans l’administration.`;
+        }
+        return 'Aucune position en attente pour ce rôle.';
+      }
       const ok = decision !== 'refuser';
+      const toCeo = st === 'validation_drh' ? list.filter(p => needsCeo(p.grade, g.config)).length : 0;
       confirm(`${ok ? 'Valider' : 'Refuser'} ${list.length} position${list.length > 1 ? 's' : ''}`, list.map(p => [p.code, `${p.title}, ${p.grade}, ${personById(p.managerId)?.name}`] as [string, string]),
-        () => { act.decide(list.map(p => p.id), ok ? 'ok' : 'ko'); return ok ? (st === 'validation_drh' ? 'Validé. Thomas Bernard (CEO) est notifié.' : 'Validé. Camille peut générer l’annonce.') : 'Refus enregistré, Camille est prévenue.'; }, ok ? 'Valider' : 'Refuser');
+        () => { act.decide(list.map(p => p.id), ok ? 'ok' : 'ko'); return ok ? (toCeo === list.length ? 'Validé. Thomas Bernard (CEO) est notifié.' : toCeo ? `Validé. ${toCeo} position${toCeo > 1 ? 's partent' : ' part'} chez Thomas Bernard (CEO), les autres sont ouvertes et Camille peut générer l’annonce.` : 'Validé. Camille peut générer l’annonce.') : 'Refus enregistré, Camille est prévenue.'; }, ok ? 'Valider' : 'Refuser');
       return 'Carte de confirmation affichée.';
     },
     generer_annonce: () => {
       const g = get().positions.filter(p => p.status === 'approuvee' && !p.jobId && p.managerId === 'marc');
-      if (!g.length) return 'Aucune position approuvée sans annonce. Il faut d’abord la validation DRH puis CEO.';
+      if (!g.length) return 'Aucune position approuvée sans annonce. Il faut d’abord la validation de la DRH, et du CEO à partir du seuil de grade.';
       act.createJob(g.map(p => p.id)); return `Annonce générée pour ${g.length} postes avec le modèle Orféo, page recrutement ouverte.`;
     },
     diffuser_annonce: () => { const j = curJob(); if (!j) return 'Aucune annonce à diffuser.'; act.publishJob(j.id); act.go('recrutement', j.id); return 'Annonce diffusée sur LinkedIn, Welcome to the Jungle et Indeed.'; },
@@ -251,7 +263,7 @@ export function Assistant({ onClose }: { onClose: () => void }) {
     { name: 'simuler_depart', description: 'Collaborateur : simulation privée de ce qui lui serait payé en cas de démission (préavis, congés et RTT non pris, bonus, intéressement).', inputSchema: { type: 'object', properties: {} } },
     { name: 'mes_soldes', description: 'Collaborateur : ses soldes de congés payés et RTT.', inputSchema: { type: 'object', properties: {} } },
     { name: 'action_parcours', description: 'Actions du parcours de Leïla Karimi selon le rôle : valider des congés, kudos, auto-évaluation, note manager, proposition ou validation d’augmentation, key people et High potential, inscription et validation du parcours manager, promotion, réorganisation, stay interviews, démission, recontact et réembauche. Passe la demande avec toutes les valeurs (note, pourcentage). S’il manque une valeur, demande-la d’abord à l’utilisateur.', inputSchema: { type: 'object', properties: { demande: { type: 'string' } }, required: ['demande'] } },
-    { name: 'absences_formation', description: 'Absences, formation et administration, selon le rôle : qui est absent ou en télétravail tel jour ; manager : valider ou refuser les absences et les demandes de formation de son équipe ; collaborateur : formations obligatoires, où en sont mes formations, m’inscrire à une formation, lancer un e-learning ; HRBP ou DRH : assigner une formation à des personnes, annuler une participation avec son motif, taux de réalisation d’un module et relance ; Admin learning (HRBP) : créer une formation (titre, format, date, lieu, places, validation), la publier, inviter un contributeur, ajouter un formateur externe ; Admin SIRH : palette de couleurs ou image d’accueil par entité, circuit de validation d’un type d’absence, nouveau type d’absence, réglage des enquêtes de satisfaction. Passe la demande de l’utilisateur telle quelle, en français, avec toutes les valeurs.', inputSchema: { type: 'object', properties: { demande: { type: 'string' } }, required: ['demande'] } },
+    { name: 'absences_formation', description: 'Absences, formation et administration, selon le rôle : qui est absent ou en télétravail tel jour ; manager : valider ou refuser les absences et les demandes de formation de son équipe ; collaborateur : formations obligatoires, où en sont mes formations, m’inscrire à une formation, lancer un e-learning ; HRBP ou DRH : assigner une formation à des personnes, annuler une participation avec son motif, taux de réalisation d’un module et relance ; Admin learning (HRBP) : créer une formation (titre, format, date, lieu, places, validation), la publier, inviter un contributeur, ajouter un formateur externe ; Admin SIRH : palette de couleurs ou image d’accueil par entité, circuit de validation d’un type d’absence, nouveau type d’absence, réglage des enquêtes de satisfaction ; benchmark entre entreprises : comparer un indicateur du reporting (attrition, absentéisme, formation, salaire, engagement...) aux entreprises du même secteur ou de la même taille, et pour l’Admin HRIS ou la DRH l’activer ou le désactiver, aussi par rôle ; objectifs : voir les objectifs d’entreprise du pays ou globaux, créer un objectif d’équipe rattaché, rendre un objectif public ou privé, organigramme des objectifs. Passe la demande de l’utilisateur telle quelle, en français, avec toutes les valeurs.', inputSchema: { type: 'object', properties: { demande: { type: 'string' } }, required: ['demande'] } },
     { name: 'libre_service', description: 'Collaborateur : autres démarches personnelles (ajout d’un ayant droit à la mutuelle, changement de RIB, attestation employeur, choix pour l’intéressement, acompte). Passe la demande telle quelle.', inputSchema: { type: 'object', properties: { demande: { type: 'string' } }, required: ['demande'] } },
   ];
 
@@ -333,9 +345,22 @@ export function Assistant({ onClose }: { onClose: () => void }) {
       if (/(salaire|remuneration|positionnement|ecart|egalite|paye)/.test(t)) return bot('Hugo Martin est à 52 500 €, sous la médiane de son grade G9 (compa-ratio 0,91), alors que sa performance est au-dessus des attentes. Il y a un risque de départ. Par ailleurs, l’écart de salaire femmes hommes à poste comparable est de 6 % dans ton équipe, contre 2 % chez Orféo. Je te conseille d’en parler avec Inès, ta HRBP, avant la revue de rémunération.');
       if (/(surveiller|alerte|attention|quoi de neuf|point)/.test(t)) return bot('Trois points cette semaine. Un : Léa et Hugo ont 16 jours de congés à solder avant le 31 mai. Deux : Hugo est sous la médiane de son grade alors qu’il performe bien. Trois : l’écart femmes hommes de ton équipe est de 6 %. Veux-tu que j’envoie le rappel de congés ?', true, [{ label: 'Envoyer le rappel de congés', run: () => tools.relancer_conges({}) }, policy]);
     }
-    if (/(cree|creer|ouvre|ouvrir|ajoute).*(position|poste)/.test(t)) {
-      const m = t.match(/(?:positions?|postes?) (?:de |d')?([a-z ]+?)(?= dans| sous| pour| rattach| a lyon| a paris| chez|$)/);
-      let n = Number((t.match(/\b(\d+)\b/) || [])[1]) || 0; for (const w of Object.keys(WORDS)) if (new RegExp(`\\b${w}\\b`).test(t) && !n) n = WORDS[w];
+    // Coût des positions en cours (CEO, DRH, RH) : salaire au milieu de la bande, bonus cible et charges patronales.
+    const en0 = norm(text);
+    if (['ceo', 'drh', 'rh'].includes(s0.role) && (/(combien|cout|coute|budget|prix)/.test(t) || /\b(how much|cost)\b/.test(en0)) && /(postes?|positions?|\broles?\b|\bjobs?\b)/.test(t + ' ' + en0) && !/(cree|creer|ouvre|ouvrir|ajoute|create)/.test(t + ' ' + en0)) {
+      const live = s0.positions.filter(p => p.status !== 'refusee' && p.status !== 'pourvue' && p.status !== 'brouillon');
+      const ppm = live.filter(p => /project manager/i.test(p.title));
+      const sel = ppm.length ? ppm : live.filter(p => p.status === 'validation_drh' || p.status === 'validation_ceo');
+      const n = sel.length || 2; const grade = sel[0]?.grade ?? 'G8'; const title = sel[0]?.title ?? 'Product project manager';
+      const g = GRADES.find(x => x.code === grade) ?? GRADES[1];
+      const one = Math.round(g.mid * 1.05 * 1.45 / 1000) * 1000;
+      return bot(`${n > 1 ? `Les ${n} postes de ${lcFirst(title)} en ${grade} : ${euros(g.mid)} de salaire de base chacun` : `Le poste de ${lcFirst(title)} en ${grade} : ${euros(g.mid)} de salaire de base`} au milieu de la bande (${euros(g.min)} à ${euros(g.max)}), plus 5 % de bonus cible et environ 45 % de charges patronales. Soit environ ${euros(one)} par poste et par an${n > 1 ? `, ${euros(one * n)} pour les ${n}` : ''}. Le salaire réel se fixera à l’offre, dans la bande.`);
+    }
+    if (/(cree|creer|ouvre|ouvrir|ajoute).*(position|poste)/.test(t) || /\b(create|open|add)\b.*\b(positions?|roles?)\b/.test(en0)) {
+      // Français : « crée deux positions de X sous Marc » ; anglais : « create two X positions under Marc ».
+      const me = /\b(create|open|add)\b/.test(en0) ? en0.match(/\b(?:create|open|add)\s+(?:(?:an?|one|two|three|four|five|\d+)\s+)?(?:new\s+)?([a-z ]+?)\s+(?:positions?|roles?)\b/) : null;
+      const m = me ?? t.match(/(?:positions?|postes?) (?:de |d')?([a-z ]+?)(?= dans| sous| pour| rattach| a lyon| a paris| chez|$)/);
+      let n = Number((t.match(/\b(\d+)\b/) || [])[1]) || 0; for (const w of Object.keys(WORDS)) if (new RegExp(`\\b${w}\\b`).test(t + ' ' + en0) && !n) n = WORDS[w];
       const p = PEOPLE.find(x => t.includes(norm(firstName(x.name))));
       const raw = m?.[1]?.trim();
       const titre = raw ? text.slice(norm(text).indexOf(raw), norm(text).indexOf(raw) + raw.length) : '';
@@ -383,7 +408,8 @@ export function Assistant({ onClose }: { onClose: () => void }) {
     if (!sl.manager) return bot('À quel manager les rattacher ? Par exemple Marc Dubois, Head of Product.');
     pending.current = null;
     tools.creer_positions(sl);
-    return bot(`J’ai repris le grade, la job family et le cost center de la position de chef de produit existante (un grade en dessous), et rédigé la fiche de poste. Vérifie et valide.`);
+    const nt = norm(sl.titre); const prod = /product|produit/.test(nt) && !/design/.test(nt);
+    return bot(prod ? `J’ai repris la job family de la position de chef de produit existante, avec un grade en dessous, le site et le cost center de l’équipe, et rédigé la fiche de poste. Vérifie et valide.` : `J’ai prérempli la position à partir du rattachement. La fiche de poste reste à compléter. Vérifie et valide.`);
   };
 
   // Questions envoyées depuis la recherche globale.
@@ -405,7 +431,7 @@ export function Assistant({ onClose }: { onClose: () => void }) {
   const doConfirm = (id: string, ok: boolean) => {
     setMsgs(x => x.map(m => {
       if (m.id !== id || m.kind !== 'confirm' || m.state !== 'pending') return m;
-      if (ok) { const r = m.run(m.file); setTimeout(() => { push({ id: mid(), kind: 'sys', text: '✓ ' + r }); if (voiceOut) speak(r); }, 0); act.log(m.title); }
+      if (ok) { const r = trText(m.run(m.file)); setTimeout(() => { push({ id: mid(), kind: 'sys', text: '✓ ' + r }); if (voiceOut) speak(r); }, 0); act.log(m.title); }
       return { ...m, state: ok ? 'done' : 'cancelled' };
     }));
   };

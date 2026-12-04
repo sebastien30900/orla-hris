@@ -1,0 +1,172 @@
+id,titre,epic,lot,priorite,estimation_jours,depend_de,fichier
+VELA-0001,"Monorepo, conventions et environnement local","E00 Socle technique, CI/CD et hébergement",R0,P0,3.0,,epics/E00-socle-technique.md
+VELA-0002,Pipeline d'intégration continue,"E00 Socle technique, CI/CD et hébergement",R0,P0,3.0,VELA-0001,epics/E00-socle-technique.md
+VELA-0003,"Infrastructure décrite en code, en France","E00 Socle technique, CI/CD et hébergement",R0,P0,8.0,VELA-0002,epics/E00-socle-technique.md
+VELA-0004,Déploiement continu et migrations sans interruption,"E00 Socle technique, CI/CD et hébergement",R0,P0,5.0,VELA-0003,epics/E00-socle-technique.md
+VELA-0005,Observabilité,"E00 Socle technique, CI/CD et hébergement",R0,P0,4.0,VELA-0003,epics/E00-socle-technique.md
+VELA-0006,"Sauvegardes, restauration testée et plan de reprise","E00 Socle technique, CI/CD et hébergement",R0,P0,4.0,VELA-0003,epics/E00-socle-technique.md
+VELA-0007,Jobs de fond et worker,"E00 Socle technique, CI/CD et hébergement",R0,P0,3.0,VELA-0001,epics/E00-socle-technique.md
+VELA-0101,"Coque PWA, navigation et langues",E01 Front mobile first et design system,R0,P0,6.0,VELA-0001,epics/E01-front-mobile-first.md
+VELA-0102,Design system repris de la maquette,E01 Front mobile first et design system,R0,P0,10.0,VELA-0101,epics/E01-front-mobile-first.md
+VELA-0301,Conventions d'API et contrat OpenAPI publié,"E03 Plateforme API, webhooks et événements",R0,P0,4.0,VELA-0001,epics/E03-plateforme-api.md
+VELA-0103,Client API généré et gestion des erreurs,E01 Front mobile first et design system,R0,P0,3.0,VELA-0301,epics/E01-front-mobile-first.md
+VELA-0201,Création et provisionnement d'un client,"E02 Identité, SSO et multi tenant",R0,P0,4.0,VELA-0003,epics/E02-identite-multi-tenant.md
+VELA-0202,Fournisseur d'identité et connexion OIDC,"E02 Identité, SSO et multi tenant",R0,P0,6.0,VELA-0201,epics/E02-identite-multi-tenant.md
+VELA-0203,Vérification des jetons et contexte de requête,"E02 Identité, SSO et multi tenant",R0,P0,3.0,VELA-0202,epics/E02-identite-multi-tenant.md
+VELA-0205,Comptes de service et OAuth2 client credentials,"E02 Identité, SSO et multi tenant",R0,P0,4.0,VELA-0203,epics/E02-identite-multi-tenant.md
+VELA-0302,Lectures à date et historique génériques,"E03 Plateforme API, webhooks et événements",R0,P0,4.0,VELA-0301,epics/E03-plateforme-api.md
+VELA-0303,Écritures datées et conflits avec le futur,"E03 Plateforme API, webhooks et événements",R0,P0,6.0,VELA-0302,epics/E03-plateforme-api.md
+VELA-0304,Outbox et catalogue d'événements,"E03 Plateforme API, webhooks et événements",R0,P0,4.0,VELA-0007,epics/E03-plateforme-api.md
+VELA-0305,"Webhooks signés, rejeux et console","E03 Plateforme API, webhooks et événements",R0,P0,6.0,VELA-0304,epics/E03-plateforme-api.md
+VELA-0401,Catalogue de permissions par module,"E04 Droits, rôles et périmètres",R0,P0,3.0,VELA-0203,epics/E04-droits-roles-perimetres.md
+VELA-0501,Journal d'audit consultable,"E05 RGPD, sécurité et audit",R0,P0,4.0,VELA-0203,epics/E05-rgpd-securite-audit.md
+VELA-3001,Fonctionnalités activables par client et par rôle,E30 Livraison continue et nouveautés,R0,P0,5.0,VELA-0201 VELA-0401,epics/E30-livraison-continue.md
+VELA-3002,"Environnements : aperçu par pull request, recette, préproduction",E30 Livraison continue et nouveautés,R0,P0,6.0,VELA-0003 VELA-0004,epics/E30-livraison-continue.md
+VELA-3004,Tests de non régression automatiques des parcours métier,E30 Livraison continue et nouveautés,R0,P0,6.0,VELA-0002 VELA-0102,epics/E30-livraison-continue.md
+VELA-3005,Compatibilité de l'API et dépréciations,E30 Livraison continue et nouveautés,R0,P0,2.0,VELA-0301,epics/E30-livraison-continue.md
+VELA-0601,"Entités juridiques, sites et centres de coûts",E06 Organisation et architecture des emplois,R1,P0,4.0,VELA-0201,epics/E06-organisation-emplois.md
+VELA-0603,"Familles d'emplois, emplois types, grades et bandes",E06 Organisation et architecture des emplois,R1,P0,5.0,VELA-0601,epics/E06-organisation-emplois.md
+VELA-0701,Créer et dupliquer une position,E07 Positions et organigramme,R1,P0,5.0,VELA-0603 VELA-0303,epics/E07-positions-organigramme.md
+VELA-0402,Rôles et attributions à la position,"E04 Droits, rôles et périmètres",R1,P0,5.0,VELA-0401 VELA-0701,epics/E04-droits-roles-perimetres.md
+VELA-0403,"Périmètres : hiérarchie, organisation, entités, profondeur N-n","E04 Droits, rôles et périmètres",R1,P0,8.0,VELA-0402,epics/E04-droits-roles-perimetres.md
+VELA-0404,Exceptions par personne et par module,"E04 Droits, rôles et périmètres",R1,P0,4.0,VELA-0403,epics/E04-droits-roles-perimetres.md
+VELA-0405,Filtrage des champs selon les permissions,"E04 Droits, rôles et périmètres",R1,P0,5.0,VELA-0403,epics/E04-droits-roles-perimetres.md
+VELA-0502,Chiffrement des données sensibles,"E05 RGPD, sécurité et audit",R1,P0,4.0,VELA-0003,epics/E05-rgpd-securite-audit.md
+VELA-0602,Arbre d'organisation daté,E06 Organisation et architecture des emplois,R1,P0,5.0,VELA-0601 VELA-0303,epics/E06-organisation-emplois.md
+VELA-1001,Moteur de circuits de validation,E10 Workflows et actions à faire,R1,P0,8.0,VELA-0403,epics/E10-workflows-actions.md
+VELA-0702,Validation DRH puis CEO au dessus d'un grade,E07 Positions et organigramme,R1,P0,4.0,VELA-0701 VELA-1001,epics/E07-positions-organigramme.md
+VELA-0703,Organigramme à date (API),E07 Positions et organigramme,R1,P0,4.0,VELA-0302,epics/E07-positions-organigramme.md
+VELA-0704,"Organigramme : arbre sur PC, liste sur mobile",E07 Positions et organigramme,R1,P0,8.0,VELA-0703 VELA-0102,epics/E07-positions-organigramme.md
+VELA-0901,Catalogue d'événements et sous raisons,E09 Événements RH et historique daté,R1,P0,3.0,VELA-0302,epics/E09-evenements-rh.md
+VELA-0801,"Embaucher : personne, contrat et affectation",E08 Personnes et dossier salarié,R1,P0,5.0,VELA-0701 VELA-0901,epics/E08-personnes-dossier.md
+VELA-0802,Profil en blocs,E08 Personnes et dossier salarié,R1,P0,8.0,VELA-0405 VELA-0102,epics/E08-personnes-dossier.md
+VELA-0804,Libre service : adresse et banque,E08 Personnes et dossier salarié,R1,P0,5.0,VELA-0502 VELA-1001,epics/E08-personnes-dossier.md
+VELA-0902,Mobilité et promotion datées,E09 Événements RH et historique daté,R1,P0,5.0,VELA-0901 VELA-0303,epics/E09-evenements-rh.md
+VELA-0903,"Départ et réembauche, y compris dans un autre pays",E09 Événements RH et historique daté,R1,P0,6.0,VELA-0902,epics/E09-evenements-rh.md
+VELA-1002,Boîte Actions à faire unifiée,E10 Workflows et actions à faire,R1,P0,5.0,VELA-1001,epics/E10-workflows-actions.md
+VELA-1101,"Passerelle IA : niveaux, mesure et budget",E11 Assistant Vela et passerelle IA,R1,P0,5.0,VELA-0007,epics/E11-assistant-vela-ia.md
+VELA-1102,Outils générés depuis l'API et cartes de confirmation,E11 Assistant Vela et passerelle IA,R1,P0,6.0,VELA-1101 VELA-0301,epics/E11-assistant-vela-ia.md
+VELA-1103,Interface de conversation,E11 Assistant Vela et passerelle IA,R1,P0,6.0,VELA-1102 VELA-0102,epics/E11-assistant-vela-ia.md
+VELA-1107,Suite d'évaluation de l'assistant,E11 Assistant Vela et passerelle IA,R1,P0,4.0,VELA-1102,epics/E11-assistant-vela-ia.md
+VELA-1201,Dictée et commande vocale,E12 Voix,R1,P0,6.0,VELA-1103 VELA-1101,epics/E12-voix.md
+VELA-1204,Banc d'essai des fournisseurs de reconnaissance vocale,E12 Voix,R1,P0,2.0,,epics/E12-voix.md
+VELA-1301,"Accueil : actions, compteurs et équipe","E13 Accueil, fil social et notifications",R1,P0,6.0,VELA-1002 VELA-0102,epics/E13-accueil-notifications.md
+VELA-1302,"Notifications : application, mail et push","E13 Accueil, fil social et notifications",R1,P0,5.0,VELA-0304,epics/E13-accueil-notifications.md
+VELA-1501,Import Excel ou CSV assisté par Vela,E15 Reprise de données et imports,R1,P0,8.0,VELA-0801 VELA-0701,epics/E14-E16-recherche-imports-parametrage.md
+VELA-1601,Modèles par pays préremplis,E16 Paramétrage par dialogue et politiques RH,R1,P0,4.0,VELA-0601,epics/E14-E16-recherche-imports-parametrage.md
+VELA-0104,Accessibilité et performance mobile,E01 Front mobile first et design system,R1,P1,5.0,VELA-0102,epics/E01-front-mobile-first.md
+VELA-0204,SSO avec l'annuaire du client,"E02 Identité, SSO et multi tenant",R1,P1,5.0,VELA-0202,epics/E02-identite-multi-tenant.md
+VELA-0306,"Idempotence, concurrence et limites de débit","E03 Plateforme API, webhooks et événements",R1,P1,4.0,VELA-0301,epics/E03-plateforme-api.md
+VELA-0307,Champs personnalisés,"E03 Plateforme API, webhooks et événements",R1,P1,8.0,VELA-0302,epics/E03-plateforme-api.md
+VELA-0406,Administrer les droits en conversation,"E04 Droits, rôles et périmètres",R1,P1,5.0,VELA-0402 VELA-1102,epics/E04-droits-roles-perimetres.md
+VELA-0505,"Registre, sous-traitants et contrats","E05 RGPD, sécurité et audit",R1,P1,2.0,,epics/E05-rgpd-securite-audit.md
+VELA-0705,Réorganisation guidée et fusion de départements,E07 Positions et organigramme,R1,P1,8.0,VELA-0602 VELA-0303 VELA-1102,epics/E07-positions-organigramme.md
+VELA-0706,Drapeau Leadership position,E07 Positions et organigramme,R1,P1,1.0,VELA-0701,epics/E07-positions-organigramme.md
+VELA-0803,Frise du parcours,E08 Personnes et dossier salarié,R1,P1,4.0,VELA-0802 VELA-0901,epics/E08-personnes-dossier.md
+VELA-0807,Drapeaux High potential et key people,E08 Personnes et dossier salarié,R1,P1,2.0,VELA-0802,epics/E08-personnes-dossier.md
+VELA-0904,Changements planifiés et conflits futurs,E09 Événements RH et historique daté,R1,P1,4.0,VELA-0303,epics/E09-evenements-rh.md
+VELA-0905,Prorata et calculs datés,E09 Événements RH et historique daté,R1,P1,3.0,VELA-0302,epics/E09-evenements-rh.md
+VELA-1003,Relances et escalade des validations bloquées,E10 Workflows et actions à faire,R1,P1,3.0,VELA-1002,epics/E10-workflows-actions.md
+VELA-1104,Routage d'intention et outils par module,E11 Assistant Vela et passerelle IA,R1,P1,4.0,VELA-1102,epics/E11-assistant-vela-ia.md
+VELA-1105,Second fournisseur et résidence des données,E11 Assistant Vela et passerelle IA,R1,P1,5.0,VELA-1101,epics/E11-assistant-vela-ia.md
+VELA-1603,Documents de politiques RH,E16 Paramétrage par dialogue et politiques RH,R1,P1,3.0,VELA-0601,epics/E14-E16-recherche-imports-parametrage.md
+VELA-1106,Réponses sur les politiques RH,E11 Assistant Vela et passerelle IA,R1,P1,6.0,VELA-1102 VELA-1603,epics/E11-assistant-vela-ia.md
+VELA-1108,Explicabilité : ce que Vela a fait,E11 Assistant Vela et passerelle IA,R1,P1,3.0,VELA-1102 VELA-0501,epics/E11-assistant-vela-ia.md
+VELA-1401,"Rechercher personnes, positions et pages",E14 Recherche globale,R1,P1,4.0,VELA-0403,epics/E14-E16-recherche-imports-parametrage.md
+VELA-1502,Import de l'historique daté,E15 Reprise de données et imports,R1,P1,5.0,VELA-1501,epics/E14-E16-recherche-imports-parametrage.md
+VELA-1503,Contrôle de qualité de la donnée,E15 Reprise de données et imports,R1,P1,4.0,VELA-1501,epics/E14-E16-recherche-imports-parametrage.md
+VELA-1602,Paramétrage conversationnel avec aperçu d'impact,E16 Paramétrage par dialogue et politiques RH,R1,P1,6.0,VELA-1102 VELA-1601,epics/E14-E16-recherche-imports-parametrage.md
+VELA-2707,"Secteur, tranche d'effectif et accord benchmark du client",E27 Reporting et indicateurs,R1,P1,2.0,VELA-0201,epics/E27-E28-reporting-proactivite.md
+VELA-3003,Déploiement progressif et retour arrière automatique,E30 Livraison continue et nouveautés,R1,P1,5.0,VELA-0004 VELA-0005,epics/E30-livraison-continue.md
+VELA-3006,Centre des nouveautés et notes de version,E30 Livraison continue et nouveautés,R1,P1,4.0,VELA-3001 VELA-1102,epics/E30-livraison-continue.md
+VELA-3007,Cycle de vie des interrupteurs,E30 Livraison continue et nouveautés,R1,P1,2.0,VELA-3001,epics/E30-livraison-continue.md
+VELA-1701,Types d'absence par pays,E17 Absences et télétravail,R2,P0,4.0,VELA-1601,epics/E17-absences-teletravail.md
+VELA-1702,Compteurs et acquisitions,E17 Absences et télétravail,R2,P0,10.0,VELA-1701 VELA-0905,epics/E17-absences-teletravail.md
+VELA-1703,"Demander, valider, annuler",E17 Absences et télétravail,R2,P0,6.0,VELA-1702 VELA-1001,epics/E17-absences-teletravail.md
+VELA-1704,Jours fériés et calendriers de travail,E17 Absences et télétravail,R2,P0,3.0,VELA-0601,epics/E17-absences-teletravail.md
+VELA-1705,Calendrier d'équipe et planning,E17 Absences et télétravail,R2,P0,5.0,VELA-1703 VELA-0403,epics/E17-absences-teletravail.md
+VELA-1708,Absences à la voix,E17 Absences et télétravail,R2,P0,3.0,VELA-1703 VELA-1201,epics/E17-absences-teletravail.md
+VELA-1801,Constructeur d'export avec transformations,E18 Export paie et intégrations,R2,P0,8.0,VELA-0304 VELA-0905,epics/E18-export-paie.md
+VELA-1802,"Envoi par SFTP ou API, planifié ou sur événement",E18 Export paie et intégrations,R2,P0,4.0,VELA-1801 VELA-0007,epics/E18-export-paie.md
+VELA-1804,Variables de paie du mois,E18 Export paie et intégrations,R2,P0,4.0,VELA-1703 VELA-1801,epics/E18-export-paie.md
+VELA-2701,Moteur d'indicateurs et catalogue,E27 Reporting et indicateurs,R2,P0,8.0,VELA-0403 VELA-0302,epics/E27-E28-reporting-proactivite.md
+VELA-2703,Affichage par rôle et seuils de confidentialité,E27 Reporting et indicateurs,R2,P0,3.0,VELA-2701,epics/E27-E28-reporting-proactivite.md
+VELA-2801,Moteur d'alertes,E28 Proactivité IA,R2,P0,5.0,VELA-1002 VELA-0007,epics/E27-E28-reporting-proactivite.md
+VELA-2802,"Échéances : période d'essai, fin de CDD, visites, entretiens",E28 Proactivité IA,R2,P0,2.0,VELA-2801,epics/E27-E28-reporting-proactivite.md
+VELA-0503,Durées de conservation et purge,"E05 RGPD, sécurité et audit",R2,P1,5.0,VELA-0501,epics/E05-rgpd-securite-audit.md
+VELA-0504,"Droits des personnes : accès, export, rectification","E05 RGPD, sécurité et audit",R2,P1,4.0,VELA-0802,epics/E05-rgpd-securite-audit.md
+VELA-0507,Tests d'intrusion et durcissement,"E05 RGPD, sécurité et audit",R2,P1,5.0,VELA-0305,epics/E05-rgpd-securite-audit.md
+VELA-0805,Documents du salarié,E08 Personnes et dossier salarié,R2,P1,5.0,VELA-0802,epics/E08-personnes-dossier.md
+VELA-1303,Fil social personnalisé,"E13 Accueil, fil social et notifications",R2,P1,8.0,VELA-1301,epics/E13-accueil-notifications.md
+VELA-1706,Télétravail déclaratif et plafond,E17 Absences et télétravail,R2,P1,3.0,VELA-1703,epics/E17-absences-teletravail.md
+VELA-1707,Pièces jointes et arrêt maladie,E17 Absences et télétravail,R2,P1,3.0,VELA-1703 VELA-0805,epics/E17-absences-teletravail.md
+VELA-1803,Contrôle de Vela avant chaque export,E18 Export paie et intégrations,R2,P1,4.0,VELA-1801 VELA-1101,epics/E18-export-paie.md
+VELA-0206,Agir pour le compte d'un autre (proxy),"E02 Identité, SSO et multi tenant",R2,P2,4.0,VELA-0402,epics/E02-identite-multi-tenant.md
+VELA-1004,Délégation pendant une absence,E10 Workflows et actions à faire,R2,P2,3.0,VELA-1001 VELA-1703,epics/E10-workflows-actions.md
+VELA-1304,Anniversaires et liens utiles,"E13 Accueil, fil social et notifications",R2,P2,2.0,VELA-1301,epics/E13-accueil-notifications.md
+VELA-1604,Image par entité,E16 Paramétrage par dialogue et politiques RH,R2,P2,2.0,VELA-0102,epics/E14-E16-recherche-imports-parametrage.md
+VELA-3008,Aperçu anticipé des refontes d'écran,E30 Livraison continue et nouveautés,R2,P2,3.0,VELA-3001 VELA-3006,epics/E30-livraison-continue.md
+VELA-1901,Besoin de recrutement depuis une position,E19 Recrutement,R3,P0,3.0,VELA-0702,epics/E19-recrutement.md
+VELA-0604,Fiche de poste rédigée avec Vela,E06 Organisation et architecture des emplois,R3,P2,3.0,VELA-0603 VELA-1101,epics/E06-organisation-emplois.md
+VELA-1902,"Offre rédigée avec Vela, une annonce pour plusieurs positions",E19 Recrutement,R3,P0,5.0,VELA-1901 VELA-0604,epics/E19-recrutement.md
+VELA-1904,Suivi des candidats,E19 Recrutement,R3,P0,8.0,VELA-1901,epics/E19-recrutement.md
+VELA-1905,Entretiens : créneaux et fiche dictée,E19 Recrutement,R3,P0,6.0,VELA-1904 VELA-1201,epics/E19-recrutement.md
+VELA-1907,Embauche et refus en masse,E19 Recrutement,R3,P0,5.0,VELA-1904 VELA-0801,epics/E19-recrutement.md
+VELA-1909,RGPD des candidats,E19 Recrutement,R3,P0,2.0,VELA-1904 VELA-0503,epics/E19-recrutement.md
+VELA-2001,Parcours relatifs à une date pivot,E20 Onboarding et offboarding,R3,P0,6.0,VELA-1002 VELA-0801,epics/E20-onboarding-offboarding.md
+VELA-2002,Préboarding et collecte d'informations,E20 Onboarding et offboarding,R3,P0,5.0,VELA-2001 VELA-0804,epics/E20-onboarding-offboarding.md
+VELA-0506,Conformité AI Act pour les usages RH,"E05 RGPD, sécurité et audit",R3,P1,4.0,VELA-1101,epics/E05-rgpd-securite-audit.md
+VELA-1903,Multidiffusion,E19 Recrutement,R3,P1,6.0,VELA-1902,epics/E19-recrutement.md
+VELA-1906,Point au hiring manager,E19 Recrutement,R3,P1,3.0,VELA-1905,epics/E19-recrutement.md
+VELA-2003,Suivi des étapes en retard,E20 Onboarding et offboarding,R3,P1,3.0,VELA-2001,epics/E20-onboarding-offboarding.md
+VELA-2004,Offboarding et enquête de sortie,E20 Onboarding et offboarding,R3,P1,4.0,VELA-0903 VELA-2001,epics/E20-onboarding-offboarding.md
+VELA-2005,Signature électronique,E20 Onboarding et offboarding,R3,P1,4.0,VELA-0805,epics/E20-onboarding-offboarding.md
+VELA-1908,Vivier et mobilité interne,E19 Recrutement,R3,P2,6.0,VELA-1904 VELA-1401,epics/E19-recrutement.md
+VELA-2101,"Objectifs individuels, jauge et commentaires",E21 Objectifs,R4,P0,6.0,VELA-0802,epics/E21-E22-objectifs-formulaires.md
+VELA-2201,Constructeur de formulaires,E22 Formulaires et campagnes,R4,P0,8.0,VELA-0102,epics/E21-E22-objectifs-formulaires.md
+VELA-2202,Campagnes et circuits,E22 Formulaires et campagnes,R4,P0,8.0,VELA-2201 VELA-1001,epics/E21-E22-objectifs-formulaires.md
+VELA-2301,Banque de questions et enquêtes anonymes,E23 Engagement,R4,P0,6.0,VELA-2201,epics/E23-E24-engagement-formation.md
+VELA-2302,Seuil d'anonymat et résultats,E23 Engagement,R4,P0,3.0,VELA-2301,epics/E23-E24-engagement-formation.md
+VELA-2401,Catalogue et inscriptions,E24 Formation,R4,P0,6.0,VELA-1001,epics/E23-E24-engagement-formation.md
+VELA-2404,Formations obligatoires poussées,E24 Formation,R4,P0,3.0,VELA-2401 VELA-2001,epics/E23-E24-engagement-formation.md
+VELA-1202,Remplir un formulaire à la voix,E12 Voix,R4,P1,5.0,VELA-1201 VELA-2201,epics/E12-voix.md
+VELA-2102,Objectifs d'équipe en cascade,E21 Objectifs,R4,P1,5.0,VELA-2101,epics/E21-E22-objectifs-formulaires.md
+VELA-2103,Contrôle SMART par Vela,E21 Objectifs,R4,P1,2.0,VELA-2101 VELA-1101,epics/E21-E22-objectifs-formulaires.md
+VELA-2203,Remplir avec Vela,E22 Formulaires et campagnes,R4,P1,5.0,VELA-2202 VELA-1202,epics/E21-E22-objectifs-formulaires.md
+VELA-2204,Vue HRBP et DRH des campagnes,E22 Formulaires et campagnes,R4,P1,5.0,VELA-2202,epics/E21-E22-objectifs-formulaires.md
+VELA-2206,Entretien de parcours professionnel (France),E22 Formulaires et campagnes,R4,P1,3.0,VELA-2202,epics/E21-E22-objectifs-formulaires.md
+VELA-2303,Enquêtes liées aux événements,E23 Engagement,R4,P1,3.0,VELA-2301 VELA-2001,epics/E23-E24-engagement-formation.md
+VELA-2402,Sessions présentielles et liste d'attente,E24 Formation,R4,P1,4.0,VELA-2401,epics/E23-E24-engagement-formation.md
+VELA-2403,E-learning SCORM et xAPI,E24 Formation,R4,P1,8.0,VELA-2401,epics/E23-E24-engagement-formation.md
+VELA-0806,Profil public,E08 Personnes et dossier salarié,R4,P2,4.0,VELA-0802,epics/E08-personnes-dossier.md
+VELA-1205,Conversation mains libres,E12 Voix,R4,P2,8.0,VELA-1201 VELA-1202,epics/E12-voix.md
+VELA-2205,Calibration,E22 Formulaires et campagnes,R4,P2,6.0,VELA-2204,epics/E21-E22-objectifs-formulaires.md
+VELA-2207,Feedback continu,E22 Formulaires et campagnes,R4,P2,4.0,VELA-2101,epics/E21-E22-objectifs-formulaires.md
+VELA-2405,Enquêtes à chaud et à froid,E24 Formation,R4,P2,2.0,VELA-2401 VELA-2303,epics/E23-E24-engagement-formation.md
+VELA-2501,Revue de rémunération : budget et grille de mérite,E25 Rémunération,R5,P0,10.0,VELA-0603 VELA-2202,epics/E25-E26-remuneration-benchmark.md
+VELA-2502,Validation et lettres d'augmentation,E25 Rémunération,R5,P0,5.0,VELA-2501 VELA-1001,epics/E25-E26-remuneration-benchmark.md
+VELA-2503,Bonus au prorata,E25 Rémunération,R5,P0,4.0,VELA-0905 VELA-2501,epics/E25-E26-remuneration-benchmark.md
+VELA-2504,Égalité femmes hommes : index France et gender pay gap UK,E25 Rémunération,R5,P1,5.0,VELA-2501,epics/E25-E26-remuneration-benchmark.md
+VELA-2601,Collecte de la rémunération des candidats,E26 Benchmark de rémunération,R5,P1,3.0,VELA-1905,epics/E25-E26-remuneration-benchmark.md
+VELA-2602,Veille IA des salaires publiés,E26 Benchmark de rémunération,R5,P1,6.0,VELA-2601 VELA-1101,epics/E25-E26-remuneration-benchmark.md
+VELA-2603,Positionnement par emploi et grade,E26 Benchmark de rémunération,R5,P1,4.0,VELA-2602 VELA-0603,epics/E25-E26-remuneration-benchmark.md
+VELA-2803,Écarts de rémunération et d'égalité,E28 Proactivité IA,R5,P1,3.0,VELA-2801 VELA-2504,epics/E27-E28-reporting-proactivite.md
+VELA-2702,Formules éditables par l'Admin HRIS,E27 Reporting et indicateurs,R6,P1,6.0,VELA-2701,epics/E27-E28-reporting-proactivite.md
+VELA-2704,Tableau de bord CEO et messages clés,E27 Reporting et indicateurs,R6,P1,4.0,VELA-2701 VELA-1101,epics/E27-E28-reporting-proactivite.md
+VELA-2705,Exports Excel et PowerPoint,E27 Reporting et indicateurs,R6,P1,4.0,VELA-2701,epics/E27-E28-reporting-proactivite.md
+VELA-2706,Questions en langage naturel sur les données,E27 Reporting et indicateurs,R6,P1,5.0,VELA-2701 VELA-1102,epics/E27-E28-reporting-proactivite.md
+VELA-2708,Contributions anonymisées et calcul des pairs,E27 Reporting et indicateurs,R6,P1,6.0,VELA-2707 VELA-2701 VELA-0007,epics/E27-E28-reporting-proactivite.md
+VELA-2709,"Comparer ses indicateurs aux pairs, activable par rôle",E27 Reporting et indicateurs,R6,P1,5.0,VELA-2708 VELA-2703,epics/E27-E28-reporting-proactivite.md
+VELA-2710,Cadre juridique du benchmark,E27 Reporting et indicateurs,R6,P1,2.0,VELA-2708,epics/E27-E28-reporting-proactivite.md
+VELA-2805,Action suivante prête à valider,E28 Proactivité IA,R6,P1,3.0,VELA-2801 VELA-1102,epics/E27-E28-reporting-proactivite.md
+VELA-0407,Performance des périmètres,"E04 Droits, rôles et périmètres",R6,P2,5.0,VELA-0403,epics/E04-droits-roles-perimetres.md
+VELA-2804,Risque de départ,E28 Proactivité IA,R6,P2,6.0,VELA-2801 VELA-2701,epics/E27-E28-reporting-proactivite.md
+VELA-1203,Réponses vocales,E12 Voix,R6,P3,3.0,VELA-1201,epics/E12-voix.md
+VELA-2901,Provisionnement SCIM,E29 Montée en gamme grands comptes,R7,P1,5.0,VELA-0204,epics/E29-grands-comptes.md
+VELA-2902,Base dédiée par client,E29 Montée en gamme grands comptes,R7,P1,5.0,VELA-0201,epics/E29-grands-comptes.md
+VELA-2903,Environnement qualifié SecNumCloud et IA hébergée,E29 Montée en gamme grands comptes,R7,P1,20.0,VELA-0003 VELA-1105 VELA-2902,epics/E29-grands-comptes.md
+VELA-2905,Certification ISO 27001,E29 Montée en gamme grands comptes,R7,P1,10.0,VELA-0507 VELA-0006,epics/E29-grands-comptes.md
+VELA-1206,Voix souveraine auto hébergée,E12 Voix,R7,P2,5.0,VELA-1204 VELA-2903,epics/E12-voix.md
+VELA-2904,Bac à sable client,E29 Montée en gamme grands comptes,R7,P2,6.0,VELA-2902,epics/E29-grands-comptes.md
+VELA-2906,Pays supplémentaires,E29 Montée en gamme grands comptes,R7,P2,5.0,VELA-1601,epics/E29-grands-comptes.md
+VELA-2907,Export vers un entrepôt de données,E29 Montée en gamme grands comptes,R7,P2,5.0,VELA-0304 VELA-2701,epics/E29-grands-comptes.md

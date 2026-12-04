@@ -1,6 +1,16 @@
+import type { Done } from './journey';
+import type { RepConfig, Ind, RepRole } from './reporting/catalog';
+import { DEFAULT_PEER, PeerCfg } from './reporting/peers';
+import { PolicyDoc, PolicyQ, SEED_POLICIES, SEED_POLICY_QS, sameQ } from './policies';
 import React, { createContext, useContext, useRef, useState, useCallback, useEffect } from 'react';
-import { Candidate, Config, DEFAULT_CONFIG, Position, Role, SEED_CANDIDATES, SEED_POSITIONS, TODAY, personById, PEOPLE, GRADES } from './data';
+import { Candidate, Config, DEFAULT_CONFIG, Offer, Position, Role, SEED_CANDIDATES, SEED_BD_CANDIDATES, SEED_DATA_CANDIDATES, SEEDED_JOBS, SEED_POSITIONS, TODAY, personById, PEOPLE, GRADES, SUGGESTIONS } from './data';
+import type { Mini } from './team';
+import { byId as teamById } from './team';
+import { seedObjectives, seedTeamObjs, Obj, TeamObj } from './objectives';
+import { seedForms, FormInst } from './forms';
+import { COURSES, SEED_ENROLL, Course, Enroll, AbsFile } from './catalog';
 import { addDays, fmtDate, nextBusinessDay, uid, firstName, prevBusinessDay } from './util';
+import { SEED_KUDOS, SEED_GRANTS, Kudo, BadgeGrant, Prefs } from './gamifConfig';
 
 export interface Mail {
   id: string; date: string; to: string; toLabel: string; subject: string; body: string;
@@ -13,6 +23,14 @@ export interface Job {
   channels: { linkedin: boolean; wttj: boolean; indeed: boolean };
   publishedAt?: string; filled: number; location: string; contract: string; grade: string;
 }
+
+/** Candidats rattachés à une offre : ceux sans jobId appartiennent à l'offre du scénario de démo. */
+export const candsOf = (s: { candidates: Candidate[]; today: string }, job: { id: string }) =>
+  s.candidates.filter(c => (c.jobId ? c.jobId === job.id : !SEEDED_JOBS.includes(job.id)) && s.today >= c.appliedAt);
+export const isDemoCand = (c: Candidate) => !c.jobId;
+
+/** Remplit un modèle ({prenom}, {poste}...) avec les valeurs données. */
+export const fillTpl = (tpl: string, v: Record<string, string>) => tpl.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m);
 
 export interface Onboarding {
   candidateId: string; employeeId?: string; hireDate: string; startDate: string;
@@ -33,23 +51,53 @@ export interface AiLog { id: string; date: string; role: Role; text: string }
 export interface Toast { id: string; text: string }
 
 export interface State {
-  today: string; role: Role; page: string; pageArg?: string;
+  today: string; role: Role; page: string; pageArg?: string; from?: string; fromArg?: string; proxyFrom?: Role; seenMails?: string[]; tourDone?: boolean; tourSeen?: boolean;
   positions: Position[]; jobs: Job[]; candidates: Candidate[]; mails: Mail[];
   onboarding?: Onboarding; notifs: Notif[]; aiLog: AiLog[]; config: Config;
   linkedinSent: string[]; toasts: Toast[]; nextCode: number;
+  objectives: Record<string, Obj[]>; teamObjs: TeamObj[]; forms: FormInst[];
+  org: OrgPatch; pub?: Record<string, Record<string, unknown>>; hipo: string[]; leaders: string[]; seenCands: string[]; reorgs: { date: string; label: string; by: Role }[];
+  /** Campagnes d'évaluation lancées par un HRBP ou la DRH sur leur périmètre. */
+  campaigns: Campaign[]; policies: PolicyDoc[]; policyQs: PolicyQ[]; guards: Record<string, boolean>;
+  /** Reporting : formules modifiées, indicateurs ajoutés et affichage par rôle, réglés par l'Admin HRIS. */
+  report: RepConfig;
+  /** Benchmark entre entreprises (Administration > Reporting > Benchmark entreprises). */
+  peer: PeerCfg;
+  mine: Mine;
+  journey: { at: number; done: Done };
+  /** Décisions du manager sur les demandes de l'équipe (absences, formations, notes de frais). */
+  decided: Record<string, 'ok' | 'ko'>;
+  learning: { courses: Course[]; enroll: Enroll[] };
+  /** Reconnaissance : kudos, badges attribués à la main, préférences personnelles (rythme, notifications). */
+  kudos: Kudo[]; badgeGrants: BadgeGrant[]; prefs: Record<string, Prefs>;
 }
 
+/** Libre-service collaborateur : demandes faites via Vela pendant la démo. */
+export interface LeaveReq { id: string; who: string; type: string; from: string; to: string; days: number; date: string; status?: 'en_attente' | 'validee' | 'refusee' | 'annulee'; half?: 'am' | 'pm'; comment?: string; file?: AbsFile }
+export interface Mine { addr: Record<string, string>; leaves: LeaveReq[]; requests: { who: string; label: string; date: string }[] }
+
+/** Modifications d'organisation appliquées pendant la démo (réorganisations). */
+export interface OrgPatch { moves: Record<string, string>; titles: Record<string, string>; depts: Record<string, string>; added: Mini[]; removed: string[] }
+
 const initial = (): State => ({
-  today: TODAY, role: 'rh', page: 'accueil',
-  positions: SEED_POSITIONS, jobs: [], candidates: SEED_CANDIDATES.map(c => ({ ...c })), mails: [],
+  today: TODAY, role: 'manager', page: 'accueil',
+  positions: SEED_POSITIONS, jobs: [seedJobBd(), seedJobData()], candidates: [...SEED_CANDIDATES, ...SEED_BD_CANDIDATES, ...SEED_DATA_CANDIDATES].map(c => ({ ...c })), mails: [],
   notifs: [
     { id: 'n0', date: TODAY, role: 'manager', text: 'Demain, Sami Benali fête son anniversaire.', page: 'accueil' },
   ],
   aiLog: [], config: JSON.parse(JSON.stringify(DEFAULT_CONFIG)), linkedinSent: [], toasts: [], nextCode: 300,
+  objectives: seedObjectives(), teamObjs: seedTeamObjs(), forms: seedForms(),
+  org: { moves: {}, titles: {}, depts: {}, added: [], removed: [] }, campaigns: [], policies: SEED_POLICIES.map(d => ({ ...d, rules: [...d.rules] })), policyQs: SEED_POLICY_QS.map(q => ({ ...q })), guards: {}, peer: { ...DEFAULT_PEER, roles: [...DEFAULT_PEER.roles] }, report: { formulas: {}, custom: [], vis: {} }, seenCands: [...SEED_CANDIDATES, ...SEED_BD_CANDIDATES, ...SEED_DATA_CANDIDATES].filter(c => c.stage !== 'nouveau').map(c => c.id), hipo: ['lea', 'malik', 'zoe', 'sami'], leaders: ['thomas', 'helene', 'marc', 'claire', 'julien', 'kevin', 'agnes'], reorgs: [],
+  mine: { addr: {}, leaves: [], requests: [] },
+  journey: { at: 0, done: {} },
+  decided: {},
+  learning: { courses: COURSES.map(c => ({ ...c, sessions: c.sessions?.map(x => ({ ...x })) })), enroll: SEED_ENROLL.map(e => ({ ...e })) },
+  kudos: SEED_KUDOS.map(k => ({ ...k })), badgeGrants: SEED_GRANTS.map(g => ({ ...g })), prefs: {},
 });
 
-export const ROLE_PERSON: Record<Role, string> = { rh: 'camille', recruteur: 'lucie', drh: 'helene', ceo: 'thomas', manager: 'marc', journeh: 'journeh' };
-export const ROLE_LABEL: Record<Role, string> = { rh: 'Camille, RH (accès complet)', recruteur: 'Lucie, chargée de recrutement', drh: 'Hélène, DRH', ceo: 'Thomas, CEO', manager: 'Marc, manager', journeh: 'Journeh, nouvelle arrivante' };
+export type Campaign = { id: string; label: string; scope: string; by: Role; launchedAt: string; open: string; selfDue: string; mgrDue: string; calib: string; people: number; managers: number; joiners: number; upward: boolean };
+export const ROLE_PERSON: Record<Role, string> = { rh: 'camille', hrbp: 'ines', recruteur: 'lucie', drh: 'helene', ceo: 'thomas', manager: 'marc', collab: 'louis', journeh: 'journeh' };
+export const ROLE_LABEL: Record<Role, string> = { manager: 'Marc, manager', collab: 'Louis, collaborateur', journeh: 'Leïla, nouvelle arrivante', hrbp: 'Inès, HRBP', drh: 'Hélène, DRH', recruteur: 'Lucie, recruteuse', rh: 'Camille, Admin HRIS', ceo: 'Thomas, CEO' };
 
 export const gradeRank = (g: string) => Number(g.replace(/\D/g, ''));
 export const needsCeo = (grade: string, cfg: Config) => gradeRank(grade) >= gradeRank(cfg.ceoGradeThreshold);
@@ -62,12 +110,12 @@ export function schedule(s: State) {
   const infoDate = addDays(o.startDate, -cfg.infoRequestDaysBefore) < o.hireDate ? o.hireDate : addDays(o.startDate, -cfg.infoRequestDaysBefore);
   const atLeastHire = (d: string) => (d < o.hireDate ? o.hireDate : d);
   return [
-    { key: 'welcome', date: addDays(o.hireDate, cfg.welcomeDelayDays), label: 'Mail de bienvenue et signature de la promesse', who: 'Journeh', cfgKey: 'welcomeDelayDays', rule: `${cfg.welcomeDelayDays} j après l'embauche` },
-    { key: 'info', date: infoDate, label: 'Demande des informations de contrat, création du profil en préboarding', who: 'Journeh', cfgKey: 'infoRequestDaysBefore', rule: `${cfg.infoRequestDaysBefore} j avant l'arrivée, immédiat si moins` },
+    { key: 'welcome', date: addDays(o.hireDate, cfg.welcomeDelayDays), label: 'Mail de bienvenue et signature de la promesse', who: 'Leïla', cfgKey: 'welcomeDelayDays', rule: `${cfg.welcomeDelayDays} j après l'embauche` },
+    { key: 'info', date: infoDate, label: 'Demande des informations de contrat, création du profil en préboarding', who: 'Leïla', cfgKey: 'infoRequestDaysBefore', rule: `${cfg.infoRequestDaysBefore} j avant l'arrivée, immédiat si moins` },
     { key: 'manager', date: atLeastHire(addDays(o.startDate, -cfg.managerBriefDaysBefore)), label: 'Consignes d’accueil et checklist envoyées au manager', who: 'Marc Dubois', cfgKey: 'managerBriefDaysBefore', rule: `${cfg.managerBriefDaysBefore} j avant l'arrivée` },
     { key: 'it', date: atLeastHire(addDays(o.startDate, -cfg.itListDaysBefore)), label: 'Liste des arrivées et départs à l’IT et au workplace', who: 'Kevin Lambert, Sonia Petit', cfgKey: 'itListDaysBefore', rule: `${cfg.itListDaysBefore} j avant l'arrivée` },
-    { key: 'day1', date: o.startDate, label: 'Premier jour : présentation et e-learnings disponibles', who: 'Journeh', cfgKey: '', rule: 'Date d’arrivée' },
-    { key: 'survey', date: addDays(o.startDate, cfg.surveyDaysAfter), label: 'Questionnaire d’onboarding à 1 mois', who: 'Journeh', cfgKey: 'surveyDaysAfter', rule: `${cfg.surveyDaysAfter} j après l'arrivée` },
+    { key: 'day1', date: o.startDate, label: 'Premier jour : présentation et e-learnings disponibles', who: 'Leïla', cfgKey: '', rule: 'Date d’arrivée' },
+    { key: 'survey', date: addDays(o.startDate, cfg.surveyDaysAfter), label: 'Questionnaire d’onboarding à 3 mois', who: 'Leïla', cfgKey: 'surveyDaysAfter', rule: `${cfg.surveyDaysAfter} j après l'arrivée` },
   ];
 }
 
@@ -83,14 +131,14 @@ function automate(s: State): State {
     o.sent[ev.key] = s.today;
     const d = s.today;
     if (ev.key === 'welcome') {
-      mails.push({ id: uid('m'), date: d, to: 'journeh.karimi@gmail.com', toLabel: cand.name, audience: 'journeh', kind: 'Bienvenue', cta: 'Signer ma promesse d’embauche',
+      mails.push({ id: uid('m'), date: d, to: 'leila.karimi@gmail.com', toLabel: cand.name, audience: 'journeh', kind: 'Bienvenue', cta: 'Signer ma promesse d’embauche',
         subject: `Bienvenue chez Orféo, ${fn} !`,
-        body: `Bonjour ${fn},\n\nToute l'équipe est ravie que tu rejoignes Orféo en tant que cheffe de produit le ${fmtDate(o.startDate, { day: true })}.\n\nPremière étape : signe électroniquement ta promesse d'embauche depuis ton espace. Une fois signée, tu découvriras une courte vidéo de présentation de l'entreprise.\n\nÀ très vite,\nCamille Laurent, recrutement` });
+        body: `Bonjour ${fn},\n\nToute l'équipe est ravie que tu rejoignes Orféo en tant que product project manager le ${fmtDate(o.startDate, { day: true })}.\n\nPremière étape : signe électroniquement ta promesse d'embauche depuis ton espace. Une fois signée, tu découvriras une courte vidéo de présentation de l'entreprise.\n\nÀ très vite,\nCamille Laurent, recrutement` });
       notifs.push({ id: uid('n'), date: d, role: 'journeh', text: 'Ta promesse d’embauche est prête à être signée.', page: 'portail' });
     }
     if (ev.key === 'info') {
       o.employeeId = 'emp-journeh';
-      mails.push({ id: uid('m'), date: d, to: 'journeh.karimi@gmail.com', toLabel: cand.name, audience: 'journeh', kind: 'Préboarding', cta: 'Compléter mes informations',
+      mails.push({ id: uid('m'), date: d, to: 'leila.karimi@gmail.com', toLabel: cand.name, audience: 'journeh', kind: 'Préboarding', cta: 'Compléter mes informations',
         subject: 'Quelques informations pour préparer ton contrat',
         body: `Bonjour ${fn},\n\nPour établir ton contrat et préparer ton arrivée, merci de compléter tes informations personnelles (identité, numéro de sécurité sociale, adresse, personnes à charge) dans ton espace Vela.\n\nCela prend environ 5 minutes. Une bonne partie est déjà pré-remplie à partir de ton CV.\n\nCamille` });
       notifs.push({ id: uid('n'), date: d, role: 'rh', text: `Profil de ${cand.name} créé en préboarding dans le core HR.`, page: 'salarie' });
@@ -104,7 +152,7 @@ function automate(s: State): State {
       notifs.push({ id: uid('n'), date: d, role: 'manager', text: `Checklist d'accueil de ${fn} disponible.`, page: 'equipe' });
     }
     if (ev.key === 'it') {
-      const list = `Arrivées\n${cand.name}, cheffe de produit, Produit, Lyon, arrivée le ${fmtDate(o.startDate)}, poste portable macOS, accès Jira, Figma, Notion, Metabase\nAntoine Petit, account executive, Sales, Paris, arrivée le ${fmtDate(addDays(o.startDate, 0))}\n\nDéparts\nGaëlle Simon, comptable, Finance, Lyon, départ le ${fmtDate(addDays(o.startDate, -3))}, restitution du matériel`;
+      const list = `Arrivées\n${cand.name}, product project manager, Produit, Lyon, arrivée le ${fmtDate(o.startDate)}, poste portable macOS, accès Jira, Figma, Notion, Metabase\nAntoine Petit, account executive, Sales, Paris, arrivée le ${fmtDate(addDays(o.startDate, 0))}\n\nDéparts\nGaëlle Simon, comptable, Finance, Lyon, départ le ${fmtDate(addDays(o.startDate, -3))}, restitution du matériel`;
       for (const pid of ['kevin', 'sonia']) {
         const pp = personById(pid)!;
         mails.push({ id: uid('m'), date: d, to: pp.email, toLabel: pp.name, audience: 'it', kind: 'Liste IT et workplace', batch: 'it-' + d,
@@ -118,8 +166,8 @@ function automate(s: State): State {
     }
     if (ev.key === 'survey') {
       notifs.push({ id: uid('n'), date: d, role: 'journeh', text: 'Un mois déjà ! Réponds au questionnaire d’onboarding (2 min).', page: 'portail' });
-      mails.push({ id: uid('m'), date: d, to: 'journeh.karimi@orfeo.io', toLabel: cand.name, audience: 'journeh', kind: 'Questionnaire', cta: 'Répondre',
-        subject: 'Ton avis sur ton premier mois chez Orféo', body: `Bonjour ${fn},\n\nCela fait un mois que tu as rejoint Orféo. Prends 2 minutes pour nous dire comment s'est passée ton arrivée : 5 questions, tes réponses aident à améliorer l'accueil des prochains arrivants.\n\nMerci !` });
+      mails.push({ id: uid('m'), date: d, to: 'leila.karimi@orfeo.io', toLabel: cand.name, audience: 'journeh', kind: 'Questionnaire', cta: 'Répondre',
+        subject: 'Ton avis sur tes trois premiers mois chez Orféo', body: `Bonjour ${fn},\n\nCela fait trois mois que tu as rejoint Orféo. Prends 2 minutes pour nous dire comment s'est passée ton arrivée : 5 questions, tes réponses aident à améliorer l'accueil des prochains arrivants.\n\nMerci !` });
     }
   }
   return { ...s, onboarding: o, mails, notifs };
@@ -136,6 +184,36 @@ export function buildJobBody(pos: Position, cfg: Config) {
     profil: get('Profil recherché') || 'Profil à préciser.',
     perks: [...cfg.adTemplate.perks],
     process: [...cfg.adTemplate.process],
+  };
+}
+
+function seedJobBd(): Job {
+  const pos = SEED_POSITIONS.find(p => p.id === 'pos-006')!;
+  return {
+    id: 'job-bd', title: pos.title, positionIds: [pos.id], status: 'publiee', publishedAt: '2026-11-10', filled: 0, location: pos.location, contract: pos.contract, grade: pos.grade,
+    channels: { linkedin: true, wttj: true, indeed: true },
+    body: {
+      intro: DEFAULT_CONFIG.adTemplate.intro,
+      mission: "Tu développes notre portefeuille de chargeurs et de transporteurs en Île-de-France : prospection, rendez-vous de découverte, démonstrations et signature, en binôme avec un account executive.",
+      profil: "2 à 5 ans en développement commercial, idéalement en SaaS B2B. Goût pour la prospection et le terrain. La connaissance du transport ou de la logistique est un plus.",
+      perks: [...DEFAULT_CONFIG.adTemplate.perks],
+      process: ['Échange avec Lucie, recrutement (30 min)', 'Entretien et mise en situation avec Julien, VP Sales (1 h)', 'Offre'],
+    },
+  };
+}
+
+function seedJobData(): Job {
+  const pos = SEED_POSITIONS.find(p => p.id === 'pos-007')!;
+  return {
+    id: 'job-data', title: pos.title, positionIds: [pos.id], status: 'publiee', publishedAt: '2026-11-12', filled: 0, location: pos.location, contract: pos.contract, grade: pos.grade,
+    channels: { linkedin: true, wttj: false, indeed: true },
+    body: {
+      intro: DEFAULT_CONFIG.adTemplate.intro,
+      mission: "Tu mesures l’usage de nos modules, construis les tableaux de bord de l’équipe Produit et aides les product managers à décider à partir des données.",
+      profil: "2 à 4 ans en analyse de données, SQL indispensable, idéalement sur un produit SaaS. Goût pour la vulgarisation.",
+      perks: [...DEFAULT_CONFIG.adTemplate.perks],
+      process: ['Échange avec Lucie, recrutement (30 min)', 'Cas pratique avec Léa, Product lead (1 h 30)', 'Offre'],
+    },
   };
 }
 
@@ -156,13 +234,16 @@ function makeActions(set: (u: Updater) => void, get: () => State) {
 
   const a = {
     toast, log, notify,
-    go: (page: string, pageArg?: string) => set(s => ({ ...s, page, pageArg })),
-    setRole: (role: Role) => set(s => ({ ...s, role, pageArg: undefined, page: 'accueil' })),
+    go: (page: string, pageArg?: string) => set(s => ({ ...s, page, pageArg, ...(s.page !== page ? { from: s.page, fromArg: s.pageArg } : {}) })),
+    setRole: (role: Role) => set(s => ({ ...s, role, proxyFrom: undefined, pageArg: undefined, page: 'accueil' })),
+    proxy: (role: Role) => set(s => ({ ...s, proxyFrom: s.proxyFrom ?? s.role, role, pageArg: undefined, page: 'accueil' })),
+    endProxy: () => set(s => ({ ...s, role: s.proxyFrom ?? s.role, proxyFrom: undefined, pageArg: undefined, page: 'accueil' })),
+    markAllRead: (notifIds: string[], mailIds: string[]) => set(s => ({ ...s, notifs: s.notifs.map(n => notifIds.includes(n.id) ? { ...n, read: true } : n), seenMails: [...(s.seenMails ?? []), ...mailIds] })),
     setDate: (d: string) => set(s => automate({ ...s, today: d })),
     reset: () => set(() => initial()),
     setConfig: (patch: Partial<Config>) => set(s => ({ ...s, config: { ...s.config, ...patch } })),
 
-    createPositions: (data: Partial<Position> & { title: string }, count: number, submit = true) => {
+    createPositions: (data: Partial<Position> & { title: string }, count: number, submit: boolean | 'approved' = true) => {
       const ids: string[] = [];
       set(s => {
         const list: Position[] = [];
@@ -171,13 +252,13 @@ function makeActions(set: (u: Updater) => void, get: () => State) {
           list.push({
             id, code: 'POS-0' + (s.nextCode + i), title: data.title, jobFamily: data.jobFamily || 'Product Management', grade: data.grade || 'G9',
             dept: data.dept || 'Produit', costCenter: data.costCenter || 'CC-410', location: data.location || 'Lyon', contract: data.contract || 'CDI',
-            managerId: data.managerId || 'marc', hrbpId: data.hrbpId || 'ines', compManagerId: data.compManagerId || data.managerId || 'marc',
-            jobDesc: data.jobDesc || '', status: submit ? 'validation_drh' : 'brouillon', createdAt: s.today, approvals: [], duplicatedFrom: data.duplicatedFrom,
+            managerId: data.managerId || 'marc', hrbpId: data.hrbpId || 'ines', recruiterId: data.recruiterId || 'lucie', compManagerId: data.compManagerId || data.managerId || 'marc',
+            jobDesc: data.jobDesc || '', status: submit === 'approved' ? 'approuvee' : submit ? 'validation_drh' : 'brouillon', createdAt: s.today, approvals: submit === 'approved' ? [{ by: ROLE_PERSON[s.role], role: 'DRH', date: s.today, decision: 'ok' as const, comment: 'Création directe, sans circuit de validation' }] : [], duplicatedFrom: data.duplicatedFrom, leadership: data.leadership,
           });
         }
-        return { ...s, positions: [...s.positions, ...list], nextCode: s.nextCode + count, notifs: submit ? [...s.notifs, { id: uid('n'), date: s.today, role: 'drh', text: `${count > 1 ? count + ' positions' : 'Une position'} « ${data.title} » à valider.`, page: 'positions' }] : s.notifs };
+        return { ...s, positions: [...s.positions, ...list], nextCode: s.nextCode + count, notifs: submit === true ? [...s.notifs, { id: uid('n'), date: s.today, role: 'drh', text: `${count > 1 ? count + ' positions' : 'Une position'} « ${data.title} » à valider.`, page: 'positions' }] : s.notifs };
       });
-      toast(count > 1 ? `${count} positions créées et envoyées à la DRH` : 'Position créée et envoyée à la DRH');
+      if (submit !== 'approved') toast(count > 1 ? `${count} positions créées et envoyées à la DRH` : 'Position créée et envoyée à la DRH');
       return ids;
     },
     duplicatePosition: (id: string) => {
@@ -187,6 +268,108 @@ function makeActions(set: (u: Updater) => void, get: () => State) {
       toast(`Position ${src.code} dupliquée en brouillon`);
     },
     submitPosition: (id: string) => set(s => ({ ...s, positions: s.positions.map(p => p.id === id ? { ...p, status: 'validation_drh' } : p), notifs: [...s.notifs, { id: uid('n'), date: s.today, role: 'drh', text: 'Une position est à valider.', page: 'positions' }] })),
+    applyReorg: (patch: Partial<OrgPatch>, label: string) => set(s => ({ ...s,
+      org: { moves: { ...s.org.moves, ...patch.moves }, titles: { ...s.org.titles, ...patch.titles }, depts: { ...s.org.depts, ...patch.depts }, added: [...s.org.added, ...(patch.added ?? [])], removed: [...s.org.removed, ...(patch.removed ?? [])] },
+      reorgs: [...s.reorgs, { date: s.today, label, by: s.role }],
+      notifs: [...s.notifs, { id: uid('n'), date: s.today, role: 'manager', text: `Réorganisation : ${label}`, page: 'equipe' }],
+    })),
+    updateObj: (pid: string, oid: string, patch: Partial<Obj>) => set(s => ({ ...s, objectives: { ...s.objectives, [pid]: (s.objectives[pid] ?? []).map(o => o.id === oid ? { ...o, ...patch } : o) } })),
+    addObj: (pid: string, title: string, extra: Partial<Obj> = {}) => set(s => ({ ...s, objectives: { ...s.objectives, [pid]: [...(s.objectives[pid] ?? []), { id: uid('o'), title, weight: 20, progress: 0, due: '2027-06-30', period: 'S1-2027', setAt: s.today, active: true, comments: [], feedback: [], ...extra }] } })),
+    addTeamObj: (owner: string, o: Omit<TeamObj, 'id' | 'owner'>) => { const id = 't-' + uid('x'); set(s => ({ ...s, teamObjs: [...s.teamObjs, { ...o, id, owner }] })); return id; },
+    updateTeamObj: (id: string, patch: Partial<TeamObj>) => set(s => ({ ...s, teamObjs: s.teamObjs.map(t => t.id === id ? { ...t, ...patch } : t) })),
+    removeTeamObj: (id: string) => set(s => ({ ...s, teamObjs: s.teamObjs.filter(t => t.id !== id).map(t => t.parent === id ? { ...t, parent: undefined } : t), objectives: Object.fromEntries(Object.entries(s.objectives).map(([k, l]) => [k, l.map(o => o.parent === id ? { ...o, parent: undefined } : o)])) })),
+    commentObj: (pid: string, oid: string, text: string) => set(s => ({ ...s, objectives: { ...s.objectives, [pid]: (s.objectives[pid] ?? []).map(o => o.id === oid ? { ...o, comments: [...o.comments, { who: ROLE_PERSON[s.role], text, date: s.today }] } : o) } })),
+    askFeedback: (pid: string, oid: string, who: string) => { set(s => ({ ...s, objectives: { ...s.objectives, [pid]: (s.objectives[pid] ?? []).map(o => o.id === oid ? { ...o, feedback: [...o.feedback, { who, status: 'demande' as const, date: s.today }] } : o) } })); toast('Demande de feedback envoyée'); },
+    updateForm: (id: string, patch: Partial<FormInst>) => set(s => ({ ...s, forms: s.forms.map(f => f.id === id ? { ...f, ...patch } : f) })),
+    setAddr: (who: string, addr: string) => set(s => ({ ...s, mine: { ...s.mine, addr: { ...s.mine.addr, [who]: addr } } })),
+    addLeave: (l: Omit<LeaveReq, 'id' | 'date'>) => set(s => ({ ...s, mine: { ...s.mine, leaves: [...s.mine.leaves, { ...l, id: 'lv' + Date.now(), date: s.today }] } })),
+    addRequest: (who: string, label: string) => set(s => ({ ...s, mine: { ...s.mine, requests: [...s.mine.requests, { who, label, date: s.today }] } })),
+    jdone: (p: Partial<Done>) => set(s => ({ ...s, journey: { ...s.journey, done: { ...s.journey.done, ...p } } })),
+    attachLeave: (id: string, file: AbsFile) => set(s => ({ ...s, mine: { ...s.mine, leaves: s.mine.leaves.map(l => l.id === id ? { ...l, file } : l) } })),
+    setLeave: (id: string, status: 'validee' | 'refusee' | 'annulee') => set(s => ({ ...s, mine: { ...s.mine, leaves: s.mine.leaves.map(l => l.id === id ? { ...l, status } : l) } })),
+    decideReq: (ids: string[], d: 'ok' | 'ko') => set(s => {
+      const decided = { ...s.decided }; ids.forEach(id => (decided[id] = d));
+      const enroll = s.learning.enroll.map(e => (e.req && ids.includes(e.req) && e.status === 'en_attente' ? { ...e, status: (d === 'ok' ? 'inscrit' : 'refuse') as Enroll['status'] } : e));
+      return { ...s, decided, learning: { ...s.learning, enroll } };
+    }),
+    /** Inscription à une formation. by : qui inscrit (HRBP ou manager), ce qui contourne la validation. */
+    enroll: (course: string, who: string, opt: { session?: string; by?: string } = {}) => {
+      let out: Enroll['status'] = 'inscrit';
+      set(s => {
+        const c = s.learning.courses.find(x => x.id === course)!;
+        const ses = c.sessions?.find(x => x.id === opt.session) ?? c.sessions?.find(x => x.date >= s.today && x.taken < x.seats) ?? c.sessions?.[0];
+        const full = !!ses && ses.taken >= ses.seats;
+        const needs = !opt.by && c.validation !== 'aucune';
+        const self = ['elearning', 'linkedin', 'parcours'].includes(c.format) && !c.sessions?.length;
+        out = needs ? 'en_attente' : full ? 'liste' : self ? (opt.by ? 'a_faire' : 'en_cours') : 'inscrit';
+        const e: Enroll = { id: uid('en'), course, who, status: out, session: ses?.id, date: s.today, by: opt.by, progress: out === 'en_cours' ? 0 : undefined };
+        const courses = out === 'inscrit' && ses ? s.learning.courses.map(x => x.id === course ? { ...x, sessions: x.sessions!.map(y => y.id === ses.id ? { ...y, taken: y.taken + 1 } : y) } : x) : s.learning.courses;
+        const prev = s.learning.enroll.filter(x => !(x.course === course && x.who === who && ['a_faire', 'annule', 'refuse'].includes(x.status)));
+        const notifs = needs ? [...s.notifs, { id: uid('n'), date: s.today, role: 'manager' as Role, text: `Demande de formation à valider : ${c.title}`, page: 'formation' }] : s.notifs;
+        return { ...s, notifs, learning: { courses, enroll: [...prev, e] } };
+      });
+      return out as Enroll['status'];
+    },
+    setEnroll: (id: string, patch: Partial<Enroll>) => set(s => {
+      const e0 = s.learning.enroll.find(e => e.id === id);
+      const g = s.config.gamif;
+      const badge = e0 && patch.status === 'termine' && e0.status !== 'termine' && g.badges.on ? g.badges.defs.find(d => d.on && d.rule.kind === 'course' && d.rule.course === e0.course) : undefined;
+      const role = badge && (Object.keys(ROLE_PERSON) as Role[]).find(r => ROLE_PERSON[r] === e0!.who);
+      const notifs = role && g.notif.badges && s.prefs[e0!.who]?.nBadges !== false ? [...s.notifs, { id: uid('n'), date: s.today, role, text: `Nouveau badge sur ton profil : ${badge!.label}.`, page: 'profil' }] : s.notifs;
+      return { ...s, notifs, learning: { ...s.learning, enroll: s.learning.enroll.map(e => e.id === id ? { ...e, ...patch } : e) } };
+    }),
+    // Reconnaissance
+    giveKudo: (k: Omit<Kudo, 'id' | 'date'>) => set(s => {
+      const role = (Object.keys(ROLE_PERSON) as Role[]).find(r => ROLE_PERSON[r] === k.to);
+      const from = k.from === 'journeh' ? 'Leïla' : firstName(teamById(k.from)?.name ?? '');
+      const notify = role && s.config.gamif.notif.kudos && s.prefs[k.to]?.nKudos !== false;
+      return { ...s, kudos: [{ ...k, id: uid('k'), date: s.today }, ...s.kudos], notifs: notify ? [...s.notifs, { id: uid('n'), date: s.today, role: role!, text: `${from} t’a envoyé un kudo${k.value ? ` (${k.value})` : ''}.`, page: 'profil' }] : s.notifs };
+    }),
+    grantBadge: (g: Omit<BadgeGrant, 'date'>) => set(s => ({ ...s, badgeGrants: [...s.badgeGrants, { ...g, date: s.today }] })),
+    setPrefs: (who: string, patch: Prefs) => set(s => ({ ...s, prefs: { ...s.prefs, [who]: { ...s.prefs[who], ...patch } } })),
+    setGamif: (patch: Partial<Config['gamif']>) => set(s => ({ ...s, config: { ...s.config, gamif: { ...s.config.gamif, ...patch } } })),
+    decideEnroll: (id: string, ok: boolean) => set(s => {
+      const e = s.learning.enroll.find(x => x.id === id); if (!e) return s;
+      const c = s.learning.courses.find(x => x.id === e.course)!;
+      const ses = c.sessions?.find(x => x.id === e.session);
+      const full = !!ses && ses.taken >= ses.seats;
+      const status: Enroll['status'] = !ok ? 'refuse' : full ? 'liste' : ses ? 'inscrit' : 'en_cours';
+      const courses = status === 'inscrit' && ses ? s.learning.courses.map(x => x.id === c.id ? { ...x, sessions: x.sessions!.map(y => y.id === ses.id ? { ...y, taken: y.taken + 1 } : y) } : x) : s.learning.courses;
+      return { ...s, decided: e.req ? { ...s.decided, [e.req]: ok ? 'ok' : 'ko' } : s.decided, learning: { courses, enroll: s.learning.enroll.map(x => x.id === id ? { ...x, status } : x) } };
+    }),
+    /** Annule une participation ; la première personne en liste d'attente récupère la place. */
+    cancelEnroll: (id: string, reason: string) => {
+      let promoted = '';
+      set(s => {
+        const e = s.learning.enroll.find(x => x.id === id); if (!e) return s;
+        const freed = e.status === 'inscrit' && e.session;
+        const next = freed ? s.learning.enroll.find(x => x.course === e.course && x.session === e.session && x.status === 'liste') : undefined;
+        if (next) promoted = next.who;
+        const enroll = s.learning.enroll.map(x => x.id === id ? { ...x, status: 'annule' as const, reason } : next && x.id === next.id ? { ...x, status: 'inscrit' as const } : x);
+        const courses = freed && !next ? s.learning.courses.map(x => x.id === e.course ? { ...x, sessions: x.sessions!.map(y => y.id === e.session ? { ...y, taken: Math.max(0, y.taken - 1) } : y) } : x) : s.learning.courses;
+        return { ...s, learning: { courses, enroll } };
+      });
+      return promoted as string;
+    },
+    saveCourse: (c: Course) => set(s => ({ ...s, learning: { ...s.learning, courses: s.learning.courses.some(x => x.id === c.id) ? s.learning.courses.map(x => x.id === c.id ? c : x) : [c, ...s.learning.courses] } })),
+    setPub: (id: string, patch: Record<string, unknown>) => set(s => ({ ...s, pub: { ...(s.pub ?? {}), [id]: { ...((s.pub ?? {})[id] ?? {}), ...patch } } })),
+    /** Vu ou non vu d'une candidature, comme un mail lu ou non lu. */
+    launchCampaign: (c: Campaign) => set(s => ({ ...s, campaigns: [...s.campaigns.filter(x => x.id !== c.id), c] })),
+    addPolicy: (d: PolicyDoc) => set(s => ({ ...s, policies: [d, ...s.policies.filter(x => x.id !== d.id)] })),
+    updatePolicy: (id: string, patch: Partial<PolicyDoc>) => set(s => ({ ...s, policies: s.policies.map(d => d.id === id ? { ...d, ...patch } : d) })),
+    removePolicy: (id: string) => set(s => ({ ...s, policies: s.policies.filter(d => d.id !== id) })),
+    askPolicy: (q: string, who: string) => set(s => { const ex = s.policyQs.find(x => !x.answer && sameQ(x.q, q)); return { ...s, policyQs: ex ? s.policyQs.map(x => x === ex ? { ...x, n: x.n + 1, at: s.today } : x) : [{ id: 'pq' + Date.now(), q, who, at: s.today, n: 1 }, ...s.policyQs] }; }),
+    setRepFormula: (id: string, src: string | null) => set(s => { const f = { ...s.report.formulas }; if (src === null) delete f[id]; else f[id] = src; return { ...s, report: { ...s.report, formulas: f } }; }),
+    saveRepInd: (i: Ind) => set(s => ({ ...s, report: { ...s.report, custom: s.report.custom.some(x => x.id === i.id) ? s.report.custom.map(x => x.id === i.id ? i : x) : [...s.report.custom, i] } })),
+    removeRepInd: (id: string) => set(s => { const vis = { ...s.report.vis }; delete vis[id]; return { ...s, report: { ...s.report, custom: s.report.custom.filter(x => x.id !== id), vis } }; }),
+    setRepVis: (id: string, roles: RepRole[] | null) => set(s => { const vis = { ...s.report.vis }; if (roles === null) delete vis[id]; else vis[id] = roles; return { ...s, report: { ...s.report, vis } }; }),
+    resetRepVis: () => set(s => ({ ...s, report: { ...s.report, vis: {} } })),
+    setPeer: (p: Partial<PeerCfg>) => set(s => ({ ...s, peer: { ...s.peer, ...p } })),
+    setGuard: (id: string, on: boolean) => set(s => ({ ...s, guards: { ...s.guards, [id]: on } })),
+    answerPolicyQ: (id: string, answer: string) => set(s => ({ ...s, policyQs: s.policyQs.map(x => x.id === id ? { ...x, answer, answeredAt: s.today } : x) })),
+    markSeen: (id: string, seen = true) => set(s => (s.seenCands.includes(id) === seen ? s : { ...s, seenCands: seen ? [...s.seenCands, id] : s.seenCands.filter(x => x !== id) })),
+    toggleHipo: (id: string) => set(s => ({ ...s, hipo: s.hipo.includes(id) ? s.hipo.filter(x => x !== id) : [...s.hipo, id] })),
+    toggleLeader: (id: string) => set(s => ({ ...s, leaders: s.leaders.includes(id) ? s.leaders.filter(x => x !== id) : [...s.leaders, id] })),
     updatePosition: (id: string, patch: Partial<Position>) => set(s => ({ ...s, positions: s.positions.map(p => p.id === id ? { ...p, ...patch } : p) })),
     decide: (ids: string[], decision: 'ok' | 'ko', comment?: string) => {
       set(s => {
@@ -223,7 +406,18 @@ function makeActions(set: (u: Updater) => void, get: () => State) {
       const ch = [j.channels.linkedin && 'LinkedIn', j.channels.wttj && 'Welcome to the Jungle', j.channels.indeed && 'Indeed'].filter(Boolean).join(', ');
       toast(`Annonce diffusée sur ${ch}`);
     },
-    sendInmail: (liId: string) => { set(s => ({ ...s, linkedinSent: [...s.linkedinSent, liId] })); toast('Message envoyé via LinkedIn'); },
+    /** Export d'un profil LinkedIn Recruiter vers le pipeline d'une annonce (One-Click Export de Recruiter System Connect). */
+    exportLi: (sugId: string, jobId?: string) => {
+      const p = Object.values(SUGGESTIONS).flat().find(x => x.id === sugId);
+      if (!p?.li || get().candidates.some(c => c.id === 'cand-' + sugId)) return;
+      const job = get().jobs.find(j => j.id === jobId);
+      const cand: Candidate = { id: 'cand-' + sugId, name: p.name, current: p.title, company: p.company, location: p.li.location.split(',')[0], years: p.li.years, source: 'LinkedIn', stars: p.li.match >= 80 ? 4 : 3, match: p.li.match,
+        reasons: [p.why], gaps: [], stage: 'nouveau', hue: p.hue, appliedAt: get().today, cv: [...p.li.exp, `Compétences : ${p.li.skills.join(', ')}. ${p.li.location.split(',')[0]}.`],
+        ...(job ? { jobId: job.id } : {}) };
+      set(s => ({ ...s, candidates: [...s.candidates, cand] }));
+      toast(`${p.name} ajouté au pipeline${job ? ` ${job.title}` : ''}, depuis LinkedIn Recruiter`);
+    },
+    sendInmail: (liId: string, via: 'linkedin' | 'mail' = 'linkedin') => { set(s => ({ ...s, linkedinSent: [...s.linkedinSent, liId] })); toast(via === 'mail' ? 'Message envoyé par mail' : 'Message envoyé via LinkedIn'); },
     moveToInterview: (candId: string, slots: string[], body: string) => {
       set(s => {
         const c = s.candidates.find(x => x.id === candId)!;
@@ -235,26 +429,54 @@ function makeActions(set: (u: Updater) => void, get: () => State) {
       });
       toast('Invitation envoyée avec 3 créneaux de ton agenda Outlook');
     },
+    /** Mail à des destinataires hors annuaire (équipes, nouveaux arrivants). */
+    sendMailTo: (to: { email: string; name: string }[], subject: string, body: string, kind: string) => set(s => ({ ...s, mails: [...s.mails, ...to.map(p => ({ id: uid('m'), date: s.today, to: p.email, toLabel: p.name, audience: 'autre' as const, kind, subject, body }))] })),
+    sendMail: (toIds: string[], subject: string, body: string, kind: string) => {
+      set(s => ({ ...s, mails: [...s.mails, ...toIds.map(id => { const t = personById(id) ?? teamById(id); const p = t ? { email: (t as any).email ?? t.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ /g, '.') + '@orfeo.io', name: t.name } : { email: id + '@orfeo.io', name: id }; return { id: uid('m'), date: s.today, to: p.email, toLabel: p.name, audience: 'autre' as const, kind, subject, body }; })] }));
+    },
+    moveStage: (candId: string, stage: string) => {
+      set(s => ({ ...s, candidates: s.candidates.map(x => x.id === candId ? { ...x, stage } : x) }));
+      const st = get().config.recruitStages.find(x => x.id === stage);
+      toast(`${get().candidates.find(c => c.id === candId)!.name} passe à l’étape ${st?.label ?? stage}`);
+    },
+    addNote: (candId: string, stage: string, text: string, note?: number) => {
+      set(s => ({ ...s, candidates: s.candidates.map(x => x.id === candId ? { ...x, notes: [...(x.notes ?? []), { stage, text, note, by: personById(ROLE_PERSON[s.role])?.name ?? 'Camille Laurent', date: s.today }] } : x) }));
+      toast('Compte rendu enregistré');
+    },
+    makeOffer: (candId: string, o: Omit<Offer, 'sentAt' | 'status'>, mailBody: string) => {
+      set(s => {
+        const c = s.candidates.find(x => x.id === candId)!;
+        return {
+          ...s,
+          candidates: s.candidates.map(x => x.id === candId ? { ...x, stage: 'offre', offer: { ...o, sentAt: s.today, status: 'envoyee' } } : x),
+          mails: [...s.mails, { id: uid('m'), date: s.today, to: c.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ /g, '.') + '@gmail.com', toLabel: c.name, audience: c.id === 'cand-journeh' ? 'journeh' : 'candidat', kind: 'Offre', cta: 'Signer la lettre d’offre', subject: 'Orféo : votre proposition d’embauche', body: mailBody + '\n\n--- Lettre d’offre jointe ---\n\n' + o.letter }],
+        };
+      });
+      toast(`Offre envoyée à ${get().candidates.find(c => c.id === candId)!.name}, lettre jointe à signer en ligne`);
+    },
     saveInterview: (candId: string, form: Record<string, string>, transcript?: string) => {
       set(s => ({ ...s, candidates: s.candidates.map(x => x.id === candId ? { ...x, interview: { ...x.interview, form, transcript: transcript ?? x.interview?.transcript } } : x) }));
       toast('Fiche d’entretien enregistrée');
     },
-    sendManagerUpdate: (body: string, subject: string) => {
-      set(s => ({ ...s, mails: [...s.mails, { id: uid('m'), date: s.today, to: personById('marc')!.email, toLabel: 'Marc Dubois', audience: 'manager', kind: 'Point recrutement', subject, body }], notifs: [...s.notifs, { id: uid('n'), date: s.today, role: 'manager', text: 'Camille t’a envoyé un point sur le recrutement Chef de produit.', page: 'recrutement' }] }));
-      toast('Point envoyé à Marc Dubois');
+    sendManagerUpdate: (body: string, subject: string, toId = 'marc') => {
+      const to = personById(toId)!;
+      set(s => ({ ...s, mails: [...s.mails, { id: uid('m'), date: s.today, to: to.email, toLabel: to.name, audience: toId === 'marc' ? 'manager' : 'autre', kind: 'Point recrutement', subject, body }], notifs: toId === 'marc' ? [...s.notifs, { id: uid('n'), date: s.today, role: 'manager', text: 'Camille t’a envoyé un point sur le recrutement Chef de produit.', page: 'recrutement' }] : s.notifs }));
+      toast(`Point envoyé à ${to.name}`);
     },
     hire: (candId: string, startDate: string) => {
       set(s => {
         const c = s.candidates.find(x => x.id === candId)!;
-        const job = s.jobs.find(j => j.status === 'publiee') ?? s.jobs[0];
+        const job = c.jobId ? s.jobs.find(j => j.id === c.jobId) : (s.jobs.find(j => !SEEDED_JOBS.includes(j.id) && j.status === 'publiee') ?? s.jobs.find(j => !SEEDED_JOBS.includes(j.id)));
         if (!job) return s;
+        const demo = !c.jobId;
+        const off = c.offer;
         const pid = job.positionIds.find(id => s.positions.find(p => p.id === id)?.status !== 'pourvue');
         const next: State = {
           ...s,
-          candidates: s.candidates.map(x => x.id === candId ? { ...x, stage: 'embauche' } : x),
+          candidates: s.candidates.map(x => x.id === candId ? { ...x, stage: 'embauche', offer: x.offer ? { ...x.offer, status: 'acceptee' } : x.offer } : x),
           jobs: s.jobs.map(j => j.id === job.id ? { ...j, filled: j.filled + 1, status: j.filled + 1 >= j.positionIds.length ? 'pourvue' : 'publiee' } : j),
-          positions: s.positions.map(p => p.id === pid ? { ...p, status: 'pourvue', holderId: candId === 'cand-journeh' ? 'emp-journeh' : candId } : p),
-          onboarding: candId === 'cand-journeh' || !s.onboarding ? { candidateId: candId, hireDate: s.today, startDate, sent: {}, dependents: [], checklist: [], events: [], elearning: { onboarding: 0, securite: 0 } } : s.onboarding,
+          positions: s.positions.map(p => p.id === pid ? { ...p, status: 'pourvue', holderId: candId === 'cand-journeh' ? 'emp-journeh' : demo ? candId : undefined } : p),
+          onboarding: demo && (candId === 'cand-journeh' || !s.onboarding) ? { candidateId: candId, hireDate: s.today, startDate, sent: {}, dependents: [], checklist: [], events: [], elearning: { onboarding: 0, securite: 0 }, hr: off ? { salary: String(off.salary), bonus: String(off.bonus), contract: off.contract } : undefined } : s.onboarding,
         };
         return automate(next);
       });
@@ -266,20 +488,20 @@ function makeActions(set: (u: Updater) => void, get: () => State) {
         const mails = [...s.mails];
         const candidates = s.candidates.map(x => {
           if (!ids.includes(x.id)) return x;
-          const vu = x.stage === 'entretien' || !!x.interview?.form;
+          const vu = !['nouveau', 'preselection'].includes(x.stage) || !!x.interview?.form || !!x.notes?.some(n => n.stage !== 'preselection');
           mails.push({ id: uid('m'), date: s.today, to: x.name.toLowerCase().replace(/ /g, '.') + '@gmail.com', toLabel: x.name, audience: 'candidat', kind: vu ? 'Refus après entretien' : 'Refus sur dossier', batch,
             subject: 'Votre candidature chez Orféo', body: (vu ? tplVu : tplNonVu).replace(/\{prenom\}/g, firstName(x.name)) });
           return { ...x, stage: 'refuse' as const, rejectedKind: vu ? 'vu' as const : 'non_vu' as const };
         });
         return { ...s, candidates, mails };
       });
-      toast(`${ids.length} candidats prévenus, l'offre reste ouverte pour le second poste`);
+      toast(ids.length === 1 ? `Candidature refusée, ${get().candidates.find(c => c.id === ids[0])!.name} est prévenu(e) par mail` : `${ids.length} candidats prévenus, l'offre reste ouverte pour le second poste`);
     },
     updateOnb: (patch: Partial<Onboarding>) => set(s => s.onboarding ? { ...s, onboarding: { ...s.onboarding, ...patch } } : s),
-    sign: () => { set(s => s.onboarding ? { ...s, onboarding: { ...s.onboarding, esigned: s.today }, notifs: [...s.notifs, { id: uid('n'), date: s.today, role: 'rh', text: 'Journeh Karimi a signé sa promesse d’embauche.', page: 'onboarding' }] } : s); toast('Promesse signée électroniquement'); },
+    sign: () => { set(s => s.onboarding ? { ...s, onboarding: { ...s.onboarding, esigned: s.today }, notifs: [...s.notifs, { id: uid('n'), date: s.today, role: 'rh', text: 'Leïla Karimi a signé sa promesse d’embauche.', page: 'onboarding' }] } : s); toast('Promesse signée électroniquement'); },
     addEvent: (ev: Omit<Onboarding['events'][number], 'id'>) => {
       set(s => s.onboarding ? { ...s, onboarding: { ...s.onboarding, events: [...s.onboarding.events, { ...ev, id: uid('ev') }] },
-        mails: [...s.mails, ...ev.invitees.map(pid => { const pp = personById(pid) ?? { email: 'journeh.karimi@orfeo.io', name: 'Journeh Karimi' } as any; return { id: uid('m'), date: s.today, to: pp.email, toLabel: pp.name, audience: (pid === 'journeh' ? 'journeh' : 'autre') as Mail['audience'], kind: 'Invitation', batch: 'ev-' + ev.title, subject: `Invitation : ${ev.title}`, body: `${ev.title}\n${fmtDate(ev.date, { day: true })} à ${ev.time}, ${ev.place}\n\nOrganisé par Marc Dubois pour l'arrivée de Journeh Karimi.` }; })] } : s);
+        mails: [...s.mails, ...ev.invitees.map(pid => { const pp = personById(pid) ?? { email: 'leila.karimi@orfeo.io', name: 'Leïla Karimi' } as any; return { id: uid('m'), date: s.today, to: pp.email, toLabel: pp.name, audience: (pid === 'journeh' ? 'journeh' : 'autre') as Mail['audience'], kind: 'Invitation', batch: 'ev-' + ev.title, subject: `Invitation : ${ev.title}`, body: `${ev.title}\n${fmtDate(ev.date, { day: true })} à ${ev.time}, ${ev.place}\n\nOrganisé par Marc Dubois pour l'arrivée de Leïla Karimi.` }; })] } : s);
       toast(`Événement « ${ev.title} » créé, ${ev.invitees.length} invitations envoyées`);
     },
   };
@@ -302,7 +524,7 @@ export const useStore = () => useContext(StoreCtx)!;
 // ---------- Aides ----------
 
 export const JOURNEH_PROFILE = {
-  name: 'Journeh Karimi', email: 'journeh.karimi@gmail.com', phone: '06 12 48 90 33',
+  name: 'Leïla Karimi', email: 'leila.karimi@gmail.com', phone: '06 12 48 90 33',
   education: 'Master Management de la supply chain, emlyon business school (2018)',
   experience: ['Product owner, Kardinal, 2022 à 2026', 'Chef de projet produit, Hardis Group, 2020 à 2022', 'Analyste supply chain, Fnac Darty, 2018 à 2020'],
   skills: ['Discovery', 'SQL', 'Optimisation de tournées', 'Figma', 'Anglais C1', 'Persan natif'],

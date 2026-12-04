@@ -1,0 +1,38 @@
+/* Reconnaissance : kudos, badges, rythme d'apprentissage. */
+.kudo-ai { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.kudo-tip { border: 1px solid var(--line); background: var(--surface-2); border-radius: var(--r); padding: 10px 12px; width: 100%; }
+.kudo-tip.ok { background: var(--good-soft); border-color: transparent; }
+.kudo-tip p { margin: 0 0 6px; }
+.kudo-sug { font-style: italic; color: var(--ink); }
+.kudo-l { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.kudo-l li { display: flex; gap: 10px; align-items: flex-start; }
+.kudo-l p { margin: 3px 0 0; font-size: 13.5px; }
+.kudo-recap { background: var(--accent-soft); border-radius: var(--r); padding: 12px 14px; }
+.post .kudo-v { margin-bottom: 6px; }
+.badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.badge { display: flex; gap: 10px; align-items: center; border: 1px solid var(--line); border-radius: var(--r); padding: 8px 10px; background: var(--surface); }
+.badge b { display: block; font-size: 13px; }
+.badge small { display: block; font-size: 11.5px; }
+.badge.off { opacity: .55; }
+.badge-i { flex: none; width: 34px; height: 34px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-size: 16px; font-weight: 700; }
+.badge-i.sm { width: 24px; height: 24px; font-size: 12px; vertical-align: middle; }
+.rhythm { margin-bottom: 16px; }
+.rhythm-b { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; margin: 4px 0 10px; }
+.rhythm-n { display: flex; flex-direction: column; min-width: 120px; }
+.rhythm-n b { font-family: var(--font-display); font-size: 34px; line-height: 1; color: var(--accent); }
+.rhythm-n span { font-size: 12.5px; color: var(--ink-2); }
+.rhythm-w { display: flex; gap: 5px; flex-wrap: wrap; }
+.rw { display: inline-block; width: 18px; height: 18px; border-radius: 5px; background: var(--surface-2); border: 1px solid var(--line); }
+.rw.ok { background: var(--accent); border-color: var(--accent); }
+.rw.pause { background: repeating-linear-gradient(45deg, var(--info-soft), var(--info-soft) 3px, var(--surface) 3px, var(--surface) 6px); border-color: var(--info-soft); }
+.rw.miss { background: var(--surface-2); }
+.rw.now { border: 2px dashed var(--accent); background: var(--surface); }
+.rhythm-k { display: flex; gap: 14px; flex-wrap: wrap; font-size: 11.5px; margin-top: 8px; }
+.rhythm-k span { display: inline-flex; gap: 5px; align-items: center; }
+.rhythm-k .rw { width: 11px; height: 11px; border-radius: 3px; }
+.rhythm.off p { margin: 0; }
+.nudge { border: 1px dashed var(--line-strong); border-radius: var(--r); padding: 10px 12px; margin-top: 8px; display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+@media (max-width: 640px) {
+  .badges { grid-template-columns: 1fr; }
+  .rw { width: 15px; height: 15px; }
+}

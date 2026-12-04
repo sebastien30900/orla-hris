@@ -1,3 +1,4 @@
+import { LANG } from './i18n';
 // Accès aux capacités du viewer claude.ai (IA, dictée, voix). Tout est optionnel :
 // hors claude.ai, la maquette bascule sur un mode scénarisé.
 
@@ -49,7 +50,7 @@ let ttsApi: any = null;
 cap('tts').then(t => { ttsApi = t; });
 export function speak(text: string) {
   if (!ttsApi) return;
-  ttsApi.speak(text.slice(0, 1900), { language: 'fr' }).catch(() => {});
+  ttsApi.speak(text.slice(0, 1900), { language: LANG }).catch(() => {});
 }
 export function stopSpeaking() { try { ttsApi?.stop(); } catch { /* ignore */ } }
 export const ttsReady = () => !!ttsApi;

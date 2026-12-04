@@ -3,6 +3,17 @@ import { useStore, Mail } from '../store';
 import { MailView, Empty } from '../ui';
 import { fmtDate } from '../util';
 
+/** Le hiring manager répond au point d'étape directement depuis le mail ; la réponse part à l'expéditeur. */
+export function replyProps(s: ReturnType<typeof useStore>['s'], act: ReturnType<typeof useStore>['act'], m: Mail) {
+  if (s.role !== 'manager' || m.kind !== 'Point recrutement') return {};
+  const from = /\n(Lucie)\s*$/.test(m.body) ? 'lucie' : 'camille';
+  const who = m.body.match(/\n([^\n]+), [^\n]+ chez /)?.[1];
+  return {
+    replyDraft: `Merci ${from === 'lucie' ? 'Lucie' : 'Camille'}. ${who ? `Je souhaite rencontrer ${who} en entretien final, la semaine prochaine si possible.` : 'Je regarde les profils et je reviens vers toi.'}`,
+    onReply: (t: string) => { act.sendMail([from], 'RE : ' + m.subject, t, 'Réponse du hiring manager'); act.toast(`Réponse envoyée à ${from === 'lucie' ? 'Lucie' : 'Camille'}`); },
+  };
+}
+
 export function Outbox() {
   const { s, act } = useStore();
   const mine = s.mails.filter(m => s.role === 'rh' || s.role === 'drh' || s.role === 'recruteur' ? true : s.role === 'manager' ? m.audience === 'manager' : s.role === 'journeh' ? m.audience === 'journeh' : false).slice().reverse();
@@ -43,7 +54,7 @@ export function Outbox() {
               {cur.mails.length > 1 && (
                 <div className="row">{cur.mails.slice(0, 30).map((m, i) => <button key={m.id} className="chip" style={i === idx ? { borderColor: 'var(--accent)', color: 'var(--ink)' } : {}} onClick={() => setIdx(i)}>{m.toLabel}{m.kind.startsWith('Refus') ? (m.kind.includes('entretien') ? ' · vu' : '') : ''}</button>)}</div>
               )}
-              <MailView m={cur.mails[Math.min(idx, cur.mails.length - 1)]} onCta={cta(cur.mails[Math.min(idx, cur.mails.length - 1)])} />
+              <MailView m={cur.mails[Math.min(idx, cur.mails.length - 1)]} onCta={cta(cur.mails[Math.min(idx, cur.mails.length - 1)])} {...replyProps(s, act, cur.mails[Math.min(idx, cur.mails.length - 1)])} />
             </div>
           )}
         </div>

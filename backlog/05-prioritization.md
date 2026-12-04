@@ -275,7 +275,7 @@ The Scenario columns give the cumulative end date of each release, in months fro
 | 167 | [VELA-2705 Excel and PowerPoint exports](epics/E27-E28-reporting-proactivity.md) | E27 | P1 | 4 d | 1.5 d | 768 d | VELA-2701 |
 | 168 | [VELA-2706 Natural language questions on the data](epics/E27-E28-reporting-proactivity.md) | E27 | P1 | 5 d | 2 d | 773 d | VELA-2701, VELA-1102 |
 | 169 | [VELA-2708 Anonymized contributions and peer calculation](epics/E27-E28-reporting-proactivity.md) | E27 | P1 | 6 d | 2.5 d | 779 d | VELA-2707, VELA-2701, VELA-0007 |
-| 170 | [VELA-2709 Compare KPIs with peers, enabled per role](epics/E27-E28-reporting-proactivity.md) | E27 | P1 | 5 d | 2 d | 784 d | VELA-2708, VELA-2703 |
+| 170 | [VELA-2709 Compare KPIs with peers at the finest available level](epics/E27-E28-reporting-proactivity.md) | E27 | P1 | 5 d | 2 d | 784 d | VELA-2708, VELA-2703 |
 | 171 | [VELA-2710 Legal framework for the benchmark](epics/E27-E28-reporting-proactivity.md) | E27 | P1 | 2 d | 1 d | 786 d | VELA-2708 |
 | 172 | [VELA-2805 Next action ready to approve](epics/E27-E28-reporting-proactivity.md) | E28 | P1 | 3 d | 1.5 d | 789 d | VELA-2801, VELA-1102 |
 | 173 | [VELA-0407 Scope performance](epics/E04-roles-permissions-scopes.md) | E04 | P2 | 5 d | 3 d | 794 d | VELA-0403 |

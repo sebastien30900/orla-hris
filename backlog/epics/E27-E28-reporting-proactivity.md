@@ -197,7 +197,7 @@ Dev tips
 
 ## E27 continued: cross-company benchmark (request of Dec 4, 2026)
 
-If the tenant enables it, every reporting KPI can be compared with companies in the same sector and the same headcount band, provided at least 5 companies contribute. Migration and tests: starter/db/migrations/0006_benchmark.sql, starter/db/tests/benchmark.sql.
+If the tenant enables it in the admin console, every comparable reporting KPI is compared with companies of the same sector and the same headcount band, provided at least 5 companies contribute. When there are not enough of them, the comparison widens (sector of any size, then size in any sector, then all companies) and the screen says so. Only ratios and percentages are compared, never raw numbers such as a headcount. There is no selector for the user: Vela always shows the finest comparison available. Precisions of Dec 5, 2026. Migration and tests: starter/db/migrations/0006_benchmark.sql, starter/db/tests/benchmark.sql.
 
 ### VELA-2707 Tenant sector, headcount band and benchmark consent
 Priority: P1 · Release: R1 · Estimate: 2 d · Depends on: VELA-0201
@@ -206,7 +206,7 @@ As the Vela team, I want to know each tenant's sector, headcount band and benchm
 
 Acceptance criteria
 - sector, headcount_band, benchmark_opt_in and consent date fields on the tenant (already migrated), filled in at provisioning.
-- Consent is a contract clause that the HRIS Admin can enable and revoke in the admin console; revocation removes the tenant's contributions from the next calculation.
+- A single switch in the admin console (Reporting, Benchmark), held by the HRIS Admin, both shows the comparison and shares the tenant's aggregates. Off by default. While it is off, the tenant's data is never used in any benchmark; turning it off removes the tenant's contributions from the next calculation.
 - Headcount band recalculated every month from the actual headcount.
 
 Starter code
@@ -224,7 +224,7 @@ Priority: P1 · Release: R6 · Estimate: 6 d · Depends on: VELA-2707, VELA-2701
 As a tenant that has enabled the benchmark, my aggregated KPIs feed a comparison base every night that contains no individual data and no tenant identifier.
 
 Acceptance criteria
-- Each tenant publishes its own aggregated KPIs (under its RLS) into benchmark.contribution; only comparable KPIs are published (rates, medians, ratios, amounts by job and country), never a raw headcount or individual data.
+- Each tenant publishes its own aggregated KPIs (under its RLS) into benchmark.contribution; only ratios and percentages are published (turnover rate, absenteeism rate, compa-ratio, gender pay gap in percent...), listed in benchmark.comparable_kpi; a raw number such as a headcount or a payroll amount is refused by the database, and no individual data ever leaves the tenant.
 - A job with a dedicated database role, which only sees contributions, calculates quartiles by sector, by band, by sector across all sizes, and across all companies.
 - A statistic is only published if at least 5 companies contribute and none accounts for more than 50% (dominance rule); tested.
 - Only contributing tenants see their peers (give to get).
@@ -233,23 +233,26 @@ Starter code
 ```sql
 -- starter/db/migrations/0006_benchmark.sql
 select benchmark.refresh_peer_stats('2026-11');   -- run by the job, role vela_benchmark
--- starter/db/tests/benchmark.sql: 5 SaaS published, 4 manufacturers not published, 1 tenant without consent excluded
+-- starter/db/tests/benchmark.sql: 5 SaaS published, 4 manufacturers not published, 1 tenant without consent excluded,
+--   raw headcount refused
 ```
 
 Dev tips
 - No application query ever reads several tenants: only the aggregation job crosses the boundary, and only on aggregates.
 - Tenants on a dedicated database or in a SecNumCloud (French sovereign cloud qualification) environment send their aggregated contributions through a signed call to the benchmark service; the rule stays the same.
-- Salary amounts are converted into a reference currency per country and are only compared for the same country and job family.
+- Salary positioning is compared through ratios only (compa-ratio, gap to the pay range midpoint in percent), so currencies never need converting.
 
-### VELA-2709 Compare KPIs with peers, enabled per role
+### VELA-2709 Compare KPIs with peers at the finest available level
 Priority: P1 · Release: R6 · Estimate: 5 d · Depends on: VELA-2708, VELA-2703
 
-As a CHRO, CEO, HRBP or manager, I see next to each KPI the median and quartiles of comparable companies, and I choose the sector, the headcount band or both.
+As a CHRO, CEO, HRBP or manager, I see next to each ratio or percentage KPI the median and quartiles of the most comparable companies, without having to choose anything.
 
 Acceptance criteria
-- Compare button on every comparable KPI and chart: tenant value, median, quartiles, number of companies.
-- Enabled in the admin console (Reporting, Benchmark): global switch tied to consent, then per role; HRBP, CHRO, manager and CEO enabled by default.
-- If fewer than 5 companies: clear message "not enough comparable companies", never an approximate value.
+- On every ratio or percentage KPI and chart: tenant value, median, quartiles, number of companies, and the comparison used, e.g. "Software companies of 200 to 499 employees (12 companies)".
+- Default comparison: same sector and same headcount band. If fewer than 5 companies, Vela widens to the sector of any size, then to the size band of any sector, then to all companies, and states it: "Not enough software companies of your size: compared with all companies of 200 to 499 employees."
+- No comparison on raw numbers (headcount, payroll cost, number of hires): the compare block simply does not appear.
+- Shown only if the HRIS Admin has enabled the benchmark; then per role through the reporting.benchmark permission (HRBP, CHRO, manager and CEO by default). No selector for the user.
+- If no level reaches 5 companies: clear message "not enough comparable companies yet", never an approximate value.
 - The tenant's value on a manager scope remains subject to internal thresholds (nothing under 5 people).
 - By voice: "How does our turnover compare with software companies of our size?".
 
@@ -257,11 +260,14 @@ Starter code
 ```ts
 app.get('/v1/reporting/kpis/:code/peers', { schema: { operationId: 'getKpiPeers', tags: ['Reporting'],
   params: z.object({ code: z.string() }),
-  querystring: z.object({ period: z.string(), segment: z.enum(['sector','size','sector_and_size','all']) }) },
+  querystring: z.object({ period: z.string(), dimension: z.string().default('all') }) },
   config: { agent: { tier: 'fast', mutating: false } }, preHandler: requirePermission('reporting.benchmark') },
-  async (req) => withTx(req.ctx, (db) => db.query(
-    `select companies, p25, median, p75 from benchmark.peer_stat
-     where kpi_code = $1 and period = $2 and sector = $3 and headcount_band = $4`, peerKey(req))));
+  async (req) => withTx(req.ctx, async (db) => {
+    // finest level with at least 5 companies; level tells the screen which comparison is shown
+    const { rows } = await db.query('select * from benchmark.peers($1, $2, $3)',
+      [req.params.code, req.query.period, req.query.dimension]);
+    return rows[0] ?? { level: null, message: 'not enough comparable companies yet' };
+  }));
 ```
 
 Dev tips

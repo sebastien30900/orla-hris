@@ -168,7 +168,7 @@ VELA-2704,CEO dashboard and key messages,E27 Reporting,R6,P1,4.0,1.5,VELA-2701 V
 VELA-2705,Excel and PowerPoint exports,E27 Reporting,R6,P1,4.0,1.5,VELA-2701,epics/E27-E28-reporting-proactivity.md
 VELA-2706,Natural language questions on the data,E27 Reporting,R6,P1,5.0,2.0,VELA-2701 VELA-1102,epics/E27-E28-reporting-proactivity.md
 VELA-2708,Anonymized contributions and peer calculation,E27 Reporting,R6,P1,6.0,2.5,VELA-2707 VELA-2701 VELA-0007,epics/E27-E28-reporting-proactivity.md
-VELA-2709,"Compare KPIs with peers, enabled per role",E27 Reporting,R6,P1,5.0,2.0,VELA-2708 VELA-2703,epics/E27-E28-reporting-proactivity.md
+VELA-2709,Compare KPIs with peers at the finest available level,E27 Reporting,R6,P1,5.0,2.0,VELA-2708 VELA-2703,epics/E27-E28-reporting-proactivity.md
 VELA-2710,Legal framework for the benchmark,E27 Reporting,R6,P1,2.0,1.0,VELA-2708,epics/E27-E28-reporting-proactivity.md
 VELA-2805,Next action ready to approve,E28 Proactivity,R6,P1,3.0,1.5,VELA-2801 VELA-1102,epics/E27-E28-reporting-proactivity.md
 VELA-0407,Scope performance,"E04 Roles, permissions and scopes",R6,P2,5.0,3.0,VELA-0403,epics/E04-roles-permissions-scopes.md

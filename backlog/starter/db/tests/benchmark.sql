@@ -45,5 +45,28 @@ do $$ begin
   -- All companies from 200 to 499: 9.
   assert (select companies from benchmark.peer_stat where sector = '*' and headcount_band = '200-499') = 9, 'band across all sectors';
 end $$;
+
+-- Finest level first, then a stated widening when there are not enough companies.
+select set_config('vela.tenant_id', seed.sid('bench:saas:1')::text, false);
+do $$ begin
+  assert (select level from benchmark.peers('turnover_rate', '2026-11')) = 'sector_and_size', 'SaaS compared at the finest level';
+end $$;
+select set_config('vela.tenant_id', seed.sid('bench:ind:1')::text, false);
+do $$ begin
+  assert (select level from benchmark.peers('turnover_rate', '2026-11')) = 'size', 'manufacturing widened to its size band';
+  assert (select companies from benchmark.peers('turnover_rate', '2026-11')) = 9, 'widened comparison counts 9 companies';
+end $$;
+-- A tenant without the benchmark sees no peers.
+select set_config('vela.tenant_id', seed.sid('bench:saas:6')::text, false);
+do $$ begin
+  assert not exists (select 1 from benchmark.peers('turnover_rate', '2026-11')), 'no peers without opt-in';
+end $$;
+-- Raw numbers cannot be contributed.
+do $$ begin
+  begin
+    insert into benchmark.contribution(kpi_code, period, value, population) values ('headcount', '2026-11', 250, 250);
+    raise exception 'raw headcount accepted';
+  exception when foreign_key_violation then null; end;
+end $$;
 reset role;
 select 'OK: cross-tenant benchmark' as result;

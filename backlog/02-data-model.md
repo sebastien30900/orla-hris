@@ -54,7 +54,7 @@ Fixed rules on top of configuration: compensation is never visible to a manager 
 
 ## Cross-tenant benchmark
 
-benchmark.contribution receives the aggregated KPIs of each tenant that has given consent (under its own RLS). benchmark.peer_stat holds quartiles by industry and headcount band, with no tenant identifier, published only from 5 companies upward. Only the aggregation job, with a dedicated role, reads contributions from several tenants. Tested in starter/db/tests/benchmark.sql.
+benchmark.contribution receives the aggregated KPIs of each tenant that has given consent (under its own RLS). benchmark.peer_stat holds quartiles by industry and headcount band, with no tenant identifier, published only from 5 companies upward. Only the aggregation job, with a dedicated role, reads contributions from several tenants. Only ratios and percentages listed in benchmark.comparable_kpi can be contributed, never raw numbers. benchmark.peers() returns, for the current tenant, the finest comparison that reaches 5 companies (sector and size, then sector, then size, then all) and the level used, so that a wider comparison is always stated. Tested in starter/db/tests/benchmark.sql.
 
 ## Multiple countries
 

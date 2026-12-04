@@ -39,5 +39,5 @@ jq -c '.[]' issues.json | while read -r issue; do
   [[ -n "$ms" ]] && args+=(-F milestone="$ms")
   run gh api "repos/$REPO/issues" "${args[@]}" >/dev/null
   echo "created: $title"
-  [[ "$APPLY" == "--apply" ]] && sleep 1   # stay within the API rate limits
+  [[ "$APPLY" == "--apply" ]] && sleep 2   # stay within the API rate limits
 done

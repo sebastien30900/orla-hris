@@ -22,10 +22,24 @@ do $$ begin
   end if;
 end $$;
 
+-- Only ratios and percentages are compared between companies, never raw numbers such as a headcount.
+create table benchmark.comparable_kpi (
+  kpi_code text primary key,
+  unit     text not null check (unit in ('percent', 'ratio'))
+);
+insert into benchmark.comparable_kpi(kpi_code, unit) values
+  ('turnover_rate', 'percent'), ('voluntary_turnover_rate', 'percent'), ('absenteeism_rate', 'percent'),
+  ('time_to_fill_ratio', 'ratio'), ('offer_acceptance_rate', 'percent'), ('women_in_management_rate', 'percent'),
+  ('training_access_rate', 'percent'), ('promotion_rate', 'percent'), ('compa_ratio', 'ratio'),
+  ('gender_pay_gap_rate', 'percent'), ('payroll_cost_per_revenue_rate', 'percent'), ('span_of_control_ratio', 'ratio'),
+  ('engagement_favorable_rate', 'percent');
+grant usage on schema benchmark to vela_app, vela_benchmark;
+grant select on benchmark.comparable_kpi to vela_app, vela_benchmark;
+
 -- Contributions: one row per tenant, KPI and period. Written under RLS by the tenant itself.
 create table benchmark.contribution (
   tenant_id     uuid not null default vela.current_tenant(),
-  kpi_code      text not null,                 -- only comparable KPIs (rates, medians, ratios)
+  kpi_code      text not null references benchmark.comparable_kpi,  -- ratios and percentages only
   period        text not null,                 -- e.g. 2026-11 or 2026-Q4
   dimension     text not null default 'all',   -- e.g. all, job_family:product
   value         numeric not null,
@@ -95,3 +109,28 @@ begin
 end $$;
 revoke execute on function benchmark.refresh_peer_stats(text) from public;
 grant execute on function benchmark.refresh_peer_stats(text) to vela_benchmark;
+
+-- Peers of the current tenant for a KPI, at the finest level that has enough companies:
+-- sector and size, then sector (all sizes), then size (all sectors), then all companies.
+-- level tells the screen which comparison is shown, so that a wider one is always stated.
+-- Returns nothing if the tenant has not enabled the benchmark (give to get).
+create or replace function benchmark.peers(p_kpi text, p_period text, p_dimension text default 'all')
+returns table (level text, sector text, headcount_band text, companies int, p25 numeric, median numeric, p75 numeric)
+language sql stable as $$
+  with me as (
+    select t.sector, t.headcount_band from vela.tenant t
+    where t.id = vela.current_tenant() and t.benchmark_opt_in
+  ), candidates as (
+    select 1 as rank, 'sector_and_size' as level, me.sector, me.headcount_band from me
+    union all select 2, 'sector', me.sector, '*' from me
+    union all select 3, 'size', '*', me.headcount_band from me
+    union all select 4, 'all', '*', '*' from me
+  )
+  select c.level, s.sector, s.headcount_band, s.companies, s.p25, s.median, s.p75
+  from candidates c
+  join benchmark.peer_stat s on s.kpi_code = p_kpi and s.period = p_period and s.dimension = p_dimension
+   and s.sector = c.sector and s.headcount_band = c.headcount_band
+  order by c.rank limit 1
+$$;
+grant execute on function benchmark.peers(text, text, text) to vela_app;
+

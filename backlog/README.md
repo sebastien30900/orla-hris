@@ -70,10 +70,10 @@ The simplest and most professional way:
 1. This folder lives in the product's private Git repository. Inviting each developer to the repository (Settings, Collaborators) is enough for them to get everything: documents, code, history.
 2. Stories become GitHub issues with labels (epic, release, priority, estimate) and one milestone per release:
    ```bash
-   ./issues/import-github.sh sebastien30900/vela-hris            # dry run
-   ./issues/import-github.sh sebastien30900/vela-hris --apply    # creation
+   ./issues/import-github.sh sebastien30900/orla-hris            # dry run
+   ./issues/import-github.sh sebastien30900/orla-hris --apply    # creation
    ```
 3. A GitHub Project (free) in board view, with To do, In progress, In review and Done columns, grouped by milestone: in the repository's Projects tab, New project, Board, then add the issues with the filter `is:issue label:release:R0`.
 4. For a contractor or an agency without GitHub access, issues/issues.csv can be imported into Jira, Linear or a spreadsheet.
 
-When real development starts, the starter code moves to a repository dedicated to the product (vela-platform for example), and this backlog follows it.
+When real development starts, the starter code moves to a repository dedicated to the product (orla-platform for example), and this backlog follows it.

@@ -19,6 +19,7 @@ import { REQUESTS } from '../team';
 import { courseOf } from '../learning';
 import { askVela } from '../askVela';
 import { t } from '../i18n';
+import { groupOfRole } from '../homeConfig';
 
 // ---------- Personnes et profil ----------
 function meOf(role: Role, onbStart?: string, st?: State): Mini {
@@ -121,7 +122,7 @@ export function Home() {
           <Todo me={me} />
           <nav className="home-quick" aria-label="Accès rapides">
             <button className="chip" onClick={() => setLeave(true)}>🌴 Poser des congés</button>
-            {([['h-leave', 'Mes compteurs'], ['h-cele', '🎂 Anniversaires'], ['h-team', 'Qui est où'], ['h-links', 'Liens utiles']] as const).map(([id, l]) => <button key={id} className="chip" onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{l}</button>)}
+            {([['h-leave', 'Mes compteurs'], ['h-cele', '🎂 Anniversaires'], ['h-team', 'Qui est où'], ['h-links', 'Liens utiles']] as const).filter(([id]) => id !== 'h-cele' || s.config.home.perso[groupOfRole(s.role)] || s.config.home.pro[groupOfRole(s.role)]).map(([id, l]) => <button key={id} className="chip" onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{l}</button>)}
           </nav>
           <Composer me={me} team={team.people} onPost={publish} />
           <div className="chips feed-f" role="tablist">
@@ -131,7 +132,7 @@ export function Home() {
         </div>
         <aside className="home-side">
           <div id="h-leave"><LeaveCard me={me} onAsk={() => setLeave(true)} /></div>
-          <div id="h-cele"><Celebrations me={me} onWish={(name, what) => publish('kudos', `${what === 'perso' ? 'Joyeux anniversaire' : 'Joyeux anniversaire d’entreprise'} ${name.split(' ')[0]} ! 🎉`, ALL.find(x => x.name === name)?.id)} /></div>
+          {(s.config.home.perso[groupOfRole(s.role)] || s.config.home.pro[groupOfRole(s.role)]) && <div id="h-cele"><Celebrations me={me} onWish={(name, what) => publish('kudos', `${what === 'perso' ? 'Joyeux anniversaire' : 'Joyeux anniversaire d’entreprise'} ${name.split(' ')[0]} ! 🎉`, ALL.find(x => x.name === name)?.id)} /></div>}
           <div id="h-team"><TeamStatus team={team} /></div>
           <div id="h-links"><Links /></div>
           {s.role === 'rh' && (
@@ -431,12 +432,12 @@ function Links() {
     ['Organigramme', () => act.go(s.role === 'journeh' || s.role === 'collab' ? 'orga' : 'positions')],
   ];
   if (s.role !== 'journeh' && s.role !== 'collab' && s.role !== 'recruteur') mine.splice(1, 0, ['Reporting', () => act.go('reporting')]);
-  const apps = [['Slack', '#4a154b'], ['Teams', '#4b53bc'], ['Notion', '#222'], ['Drive', '#1a73e8'], ['Jira', '#0052cc'], ['Intranet', '#0d6e6e']];
+  const apps = s.config.home.links;
   return (
     <div className="card">
       <h3 style={{ marginBottom: 10 }}>Liens utiles</h3>
       <div className="chips">{mine.map(([l, f]) => <button key={l} className="chip link-chip" onClick={f}>{l}</button>)}</div>
-      <div className="apps">{apps.map(([n, c]) => <button key={n} className="app-ic" onClick={() => act.toast(`Ouverture de ${n}`)} title={n}><span style={{ background: c }}>{n[0]}</span><small>{n}</small></button>)}</div>
+      {apps.length > 0 && <div className="apps" data-testid="home-apps">{apps.map(a => <button key={a.id} className="app-ic" onClick={() => act.toast(`Ouverture de ${a.label}`)} title={a.url}><span style={{ background: a.color }}>{a.label[0]?.toUpperCase()}</span><small>{a.label}</small></button>)}</div>}
     </div>
   );
 }
@@ -470,12 +471,13 @@ function Celebrations({ me, onWish }: { me: Mini; onWish: (name: string, what: '
   const { s } = useStore();
   const [sent, setSent] = useState<Set<string>>(new Set());
   const items: { p: Mini; kind: 'perso' | 'pro'; what: string; date: string }[] = [];
+  const g = groupOfRole(s.role); const showPerso = s.config.home.perso[g]; const showPro = s.config.home.pro[g];
   for (const p of ALL) {
     if (p.id === me.id) continue;
     for (let k = 0; k <= 14; k++) {
       const d = addDays(s.today, k);
-      if (p.birth && d.slice(5) === p.birth) items.push({ p, kind: 'perso', what: 'Anniversaire', date: d });
-      if (p.hireDate && d.slice(5) === p.hireDate.slice(5) && d.slice(0, 4) !== p.hireDate.slice(0, 4)) { const n = Number(d.slice(0, 4)) - Number(p.hireDate.slice(0, 4)); items.push({ p, kind: 'pro', what: `${n} an${n > 1 ? 's' : ''} chez ${COMPANY.name}`, date: d }); }
+      if (showPerso && p.birth && d.slice(5) === p.birth) items.push({ p, kind: 'perso', what: 'Anniversaire', date: d });
+      if (showPro && p.hireDate && d.slice(5) === p.hireDate.slice(5) && d.slice(0, 4) !== p.hireDate.slice(0, 4)) { const n = Number(d.slice(0, 4)) - Number(p.hireDate.slice(0, 4)); items.push({ p, kind: 'pro', what: `${n} an${n > 1 ? 's' : ''} chez ${COMPANY.name}`, date: d }); }
     }
   }
   items.sort((a, b) => a.date.localeCompare(b.date));

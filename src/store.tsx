@@ -327,6 +327,7 @@ function makeActions(set: (u: Updater) => void, get: () => State) {
     }),
     grantBadge: (g: Omit<BadgeGrant, 'date'>) => set(s => ({ ...s, badgeGrants: [...s.badgeGrants, { ...g, date: s.today }] })),
     setPrefs: (who: string, patch: Prefs) => set(s => ({ ...s, prefs: { ...s.prefs, [who]: { ...s.prefs[who], ...patch } } })),
+    setHome: (patch: Partial<Config['home']>) => set(s => ({ ...s, config: { ...s.config, home: { ...s.config.home, ...patch } } })),
     setGamif: (patch: Partial<Config['gamif']>) => set(s => ({ ...s, config: { ...s.config, gamif: { ...s.config.gamif, ...patch } } })),
     decideEnroll: (id: string, ok: boolean) => set(s => {
       const e = s.learning.enroll.find(x => x.id === id); if (!e) return s;

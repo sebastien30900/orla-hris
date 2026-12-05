@@ -7,6 +7,7 @@ import { HomeSettings } from './SettingsHome';
 import { NudgeSettings, ToneSettings } from './OrlaMails';
 import { Flows, ApproverGroups } from './SettingsFlows';
 import { ApiOpen } from './SettingsApi';
+import { GroupSection, InheritNote } from './SettingsGroup';
 import { McpSettings, OneOnOneSettings, ImpactSettings } from '../veille5';
 import { EnvList, EnvCopy, AuditLog } from './SettingsEnv';
 import { IdeasSettings } from './SettingsIdeas';
@@ -35,6 +36,14 @@ type Sec = { id: string; label: string; keys: string };
 type Mod = { id: string; label: string; ico: string; desc: string; secs: Sec[] };
 
 export const MODULES: Mod[] = [
+  { id: 'groupe', label: 'Groupe et harmonisation', ico: '⧉', desc: 'Pays, entités et marques : réglages hérités du groupe, écarts, verrous, modèles, notifications, identité et vocabulaire par marque, documentation', secs: [
+    { id: 'structure', label: 'Structure et marques', keys: 'groupe entité entités pays filiale marque marques structure arbre multi-entités multi-pays tramo axe' },
+    { id: 'reglages', label: 'Réglages hérités', keys: 'hérité héritage écart surcharge verrou verrouillé marge modifié ici niveau pays marque relance budget guideline justificatif plage récapitulatif' },
+    { id: 'harmonisation', label: 'Harmonisation et écarts', keys: 'harmonisation score écart écarts radar comparer comparaison aligner converger différence pourquoi règle personne chaîne' },
+    { id: 'modeles', label: 'Modèles groupe', keys: 'modèle modèles groupe déclinaison version publier formulaire mail workflow campagne propagation' },
+    { id: 'notifs', label: 'Catalogue des notifications', keys: 'notification notifications événement canal mail push teams slack texte traduction langue récapitulatif' },
+    { id: 'marques', label: 'Identité et vocabulaire par marque', keys: 'marque identité logo couleur palette signature vocabulaire terme renommer coéquipier contraste' },
+    { id: 'doc', label: 'Documentation du paramétrage', keys: 'documentation doc paramétrage auditeur intégrateur export générer' }] },
   { id: 'general', label: 'Général', ico: '◎', desc: 'Entreprise, langues, apparence par entité, page d’accueil, agenda connecté, notifications, ton des mails, boîte à idées', secs: [
     { id: 'entreprise', label: 'Entreprise et langues', keys: 'société pays devise langue fuseau' }, { id: 'apparence', label: 'Apparence par entité', keys: 'couleur palette thème image fond accueil logo marque entité' }, { id: 'accueil', label: 'Page d’accueil', keys: 'accueil lien liens utiles application slack intranet anniversaire naissance entreprise afficher masquer rôle manager collaborateur' }, { id: 'agenda', label: 'Agenda et messagerie', keys: 'outlook gmail google calendrier invitation' }, { id: 'notif', label: 'Notifications', keys: 'anniversaire rappel' }, { id: 'ton', label: 'Ton des mails', keys: 'mail ton tutoiement vouvoiement tu vous politesse formule signature prénom nom modèle message notification rappel' }, { id: 'idees', label: 'Idées et support', keys: 'idée idées boîte à idées suggestion vote roadmap nouveautés release notes bug support ticket question amélioration' }] },
   { id: 'politiques', label: 'Politiques RH', ico: '§', desc: 'Documents lus par Orla pour répondre aux collaborateurs et vérifier le paramétrage', secs: [
@@ -108,13 +117,13 @@ export function Settings() {
 }
 
 const FAMILIES: { t: string; ids: string[] }[] = [
-  { t: 'Organisation et accès', ids: ['core', 'acces', 'connexion', 'flux', 'general'] },
+  { t: 'Organisation et accès', ids: ['groupe', 'core', 'acces', 'connexion', 'flux', 'general'] },
   { t: 'Temps et politiques', ids: ['absences', 'politiques', 'actions'] },
   { t: 'Talent', ids: ['recrutement', 'onboarding', 'formation', 'formulaires', 'competences', 'talentreview', 'compensation', 'reconnaissance'] },
   { t: 'Données et système', ids: ['reporting', 'integrations', 'environnements', 'audit'] },
 ];
-const MOD_ICO: Record<string, IconName> = { talentreview: 'target', general: 'gear', politiques: 'book', flux: 'flow', actions: 'check', core: 'org', absences: 'cal', formation: 'grad', reconnaissance: 'star', competences: 'grad', recrutement: 'brief', onboarding: 'arrive', formulaires: 'file', compensation: 'euro', reporting: 'chart', integrations: 'plug', acces: 'shield', connexion: 'shield', environnements: 'layers', audit: 'list' };
-const ADMIN_CHIPS = ['Le télétravail doit être validé par le manager', 'Vérifie que le paramétrage respecte les politiques RH', 'Envoie l’enquête à froid à 2 mois', 'Passe Orféo UK en palette Forêt'];
+const MOD_ICO: Record<string, IconName> = { groupe: 'layers', talentreview: 'target', general: 'gear', politiques: 'book', flux: 'flow', actions: 'check', core: 'org', absences: 'cal', formation: 'grad', reconnaissance: 'star', competences: 'grad', recrutement: 'brief', onboarding: 'arrive', formulaires: 'file', compensation: 'euro', reporting: 'chart', integrations: 'plug', acces: 'shield', connexion: 'shield', environnements: 'layers', audit: 'list' };
+const ADMIN_CHIPS = ['Au Royaume-Uni, la relance des validations passe à 5 jours', 'Le télétravail doit être validé par le manager', 'Vérifie que le paramétrage respecte les politiques RH', 'Envoie l’enquête à froid à 2 mois', 'Passe Orféo UK en palette Forêt'];
 
 function AdminHome() {
   const { s, act } = useStore();
@@ -182,6 +191,7 @@ function AdminHome() {
 
 function Section({ mod, sec }: { mod: string; sec: string }) {
   const k = `${mod}/${sec}`;
+  if (mod === 'groupe') return <GroupSection sec={sec} />;
   switch (k) {
     case 'general/entreprise': return <General />;
     case 'politiques/docs': return <PolicyDocs />;
@@ -235,10 +245,10 @@ function Section({ mod, sec }: { mod: string; sec: string }) {
     case 'formulaires/periodes': return <Periods />;
     case 'formulaires/liens': return <ObjLinkSettings />;
     case 'formulaires/cascade': return <ObjCascadeSettings />;
-    case 'flux/relances': return <StaleSettings />;
+    case 'flux/relances': return <><InheritNote id="relance" /><StaleSettings /></>;
     case 'compensation/revue': return <CompWorkflow />;
     case 'compensation/colonnes': return <CompColumns />;
-    case 'compensation/budgets': return <CompBudgets />;
+    case 'compensation/budgets': return <><InheritNote id="budget" /><CompBudgets /></>;
     case 'compensation/bonus': return <CompBonus />;
     case 'talentreview/grille': return <TRGridSettings />;
     case 'talentreview/visibilite': return <TRVisibility />;

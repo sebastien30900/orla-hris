@@ -33,6 +33,8 @@ import { ROLE_PERSON } from './store';
 import { GlobalSearch } from './Search';
 import { AbsencesPage } from './pages/Absences';
 import { LearningPage } from './pages/Learning';
+import { IdeasPage } from './pages/Ideas';
+import { ProductOwnerPage } from './pages/ProductOwner';
 import { BrandHost } from './Hosts';
 import { Icon, IconName } from './icons';
 import { TalentTabs, HelpHeaders, useNarrow, DemoPersona } from './simplify';
@@ -130,6 +132,7 @@ function DemoMenu({ moments }: { moments: { d: string; label: string }[] }) {
       <DemoPersona />
       {open && <div className="demo-sub">
         <button className="nav-item" onClick={() => act.go('parcours')}><span className="ico">↝</span>Parcours de Leïla</button>
+        <button className="nav-item" onClick={() => act.go('produit')} data-testid="demo-po"><span className="ico">⚑</span>Vue éditeur : backlog produit</button>
         <button className="nav-item" onClick={() => { act.reset(); act.toast('Démo réinitialisée'); }}><span className="ico">↺</span>Réinitialiser la démo</button>
         <DemoTime moments={moments} />
       </div>}
@@ -211,6 +214,8 @@ export function App() {
     case 'formulaire': page = <FormPage key={s.pageArg ?? ''} />; break;
     case 'absences': page = <AbsencesPage />; break;
     case 'formation': page = <LearningPage />; break;
+    case 'idees': page = <IdeasPage key={s.role} />; break;
+    case 'produit': page = <ProductOwnerPage />; break;
     default: page = <Soon id={s.page} />;
   }
 
@@ -258,6 +263,7 @@ export function App() {
             {flat.map(it => <button key={it.id} className={'nav-item' + (isOn(it) ? ' active' : '')} onClick={() => { act.go(it.id); setMore(false); }}><span className="ico"><Icon n={it.ico} /></span>{it.label}{!!it.count && <span className="count">{it.count}</span>}</button>)}
             <div className="nav-sec">Démo</div>
             <button className="nav-item" onClick={() => { act.go('parcours'); setMore(false); }}><span className="ico">↝</span>Parcours de Leïla</button>
+            <button className="nav-item" onClick={() => { act.go('produit'); setMore(false); }}><span className="ico">⚑</span>Vue éditeur : backlog produit</button>
             <button className="nav-item" onClick={() => { act.reset(); setMore(false); act.toast('Démo réinitialisée'); }}><span className="ico">↺</span>Réinitialiser la démo</button>
             <DemoTime moments={uniq} />
           </div></div>

@@ -2,6 +2,7 @@
 import { RepPeers } from './SettingsPeers';
 import { HomeSettings } from './SettingsHome';
 import { ApiOpen } from './SettingsApi';
+import { IdeasSettings } from './SettingsIdeas';
 import { GamifKudos, GamifBadges, GamifRhythm, GamifNotifs } from './Recognition';
 import { JourneyPlans, ActorChecklists } from './SettingsJourney';
 import { PolicyDocs, PolicyGaps, PolicyQuestions, PolicyNote, PolicyAssistant } from './SettingsPolicies';
@@ -24,8 +25,8 @@ type Sec = { id: string; label: string; keys: string };
 type Mod = { id: string; label: string; ico: string; desc: string; secs: Sec[] };
 
 export const MODULES: Mod[] = [
-  { id: 'general', label: 'Général', ico: '◎', desc: 'Entreprise, langues, apparence par entité, page d’accueil, agenda connecté, notifications', secs: [
-    { id: 'entreprise', label: 'Entreprise et langues', keys: 'société pays devise langue fuseau' }, { id: 'apparence', label: 'Apparence par entité', keys: 'couleur palette thème image fond accueil logo marque entité' }, { id: 'accueil', label: 'Page d’accueil', keys: 'accueil lien liens utiles application slack intranet anniversaire naissance entreprise afficher masquer rôle manager collaborateur' }, { id: 'agenda', label: 'Agenda et messagerie', keys: 'outlook gmail google calendrier invitation' }, { id: 'notif', label: 'Notifications', keys: 'anniversaire rappel' }] },
+  { id: 'general', label: 'Général', ico: '◎', desc: 'Entreprise, langues, apparence par entité, page d’accueil, agenda connecté, notifications, boîte à idées', secs: [
+    { id: 'entreprise', label: 'Entreprise et langues', keys: 'société pays devise langue fuseau' }, { id: 'apparence', label: 'Apparence par entité', keys: 'couleur palette thème image fond accueil logo marque entité' }, { id: 'accueil', label: 'Page d’accueil', keys: 'accueil lien liens utiles application slack intranet anniversaire naissance entreprise afficher masquer rôle manager collaborateur' }, { id: 'agenda', label: 'Agenda et messagerie', keys: 'outlook gmail google calendrier invitation' }, { id: 'notif', label: 'Notifications', keys: 'anniversaire rappel' }, { id: 'idees', label: 'Idées et support', keys: 'idée idées boîte à idées suggestion vote roadmap nouveautés release notes bug support ticket question amélioration' }] },
   { id: 'politiques', label: 'Politiques RH', ico: '§', desc: 'Documents lus par Orla pour répondre aux collaborateurs et vérifier le paramétrage', secs: [
     { id: 'docs', label: 'Documents', keys: 'politique charte accord handbook règlement document pdf télétravail congés frais mutuelle ia vela source' }, { id: 'assistant', label: 'Comment Orla répond', keys: 'assistant chatbot ia garde-fou guardrail architecture contexte annuaire couverture thème mobilité offres' }, { id: 'ecarts', label: 'Écarts de paramétrage', keys: 'écart conformité aligner règle politique paramétrage' }, { id: 'questions', label: 'Questions sans réponse', keys: 'question faq réponse collaborateur sans réponse' }] },
   { id: 'flux', label: 'Flux de validation', ico: '⇢', desc: 'Circuits d’approbation : positions, offres, absences, augmentations', secs: [
@@ -167,6 +168,7 @@ function Section({ mod, sec }: { mod: string; sec: string }) {
     case 'formation/enquetes': return <TrainingSurveys />;
     case 'formation/sources': return <TrainingSources />;
     case 'general/agenda': return <Agenda />;
+    case 'general/idees': return <IdeasSettings />;
     case 'general/notif': return <><Notifs /><GamifNotifs /></>;
     case 'reconnaissance/kudos': return <GamifKudos />;
     case 'reconnaissance/badges': return <GamifBadges />;

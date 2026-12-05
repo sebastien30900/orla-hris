@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { balances } from '../selfservice';
 import { leilaOf, journeyTodos } from '../journey';
 import { MobilityCard, openOffer } from './Skills';
+import { ReferralHomeCard } from './CandAdd';
 import { offersFor, toAdd } from '../skills';
 import { compTodos } from '../comp/CompReview';
 import { useComp } from '../comp/store';
@@ -125,6 +126,7 @@ export function Home() {
           {s.role === 'manager' && <Insights />}
           <Todo me={me} />
           <MobilityCard />
+          <ReferralHomeCard />
           <nav className="home-quick" aria-label="Accès rapides">
             <button className="chip" onClick={() => setLeave(true)}>🌴 Poser des congés</button>
             {([['h-leave', 'Mes compteurs'], ['h-cele', '🎂 Anniversaires'], ['h-team', 'Qui est où'], ['h-links', 'Liens utiles']] as const).filter(([id]) => id !== 'h-cele' || s.config.home.perso[groupOfRole(s.role)] || s.config.home.pro[groupOfRole(s.role)]).map(([id, l]) => <button key={id} className="chip" onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{l}</button>)}

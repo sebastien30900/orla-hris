@@ -7,7 +7,7 @@ import { useStore as useStoreT } from './store';
 function TestHooks() {
   const { act, get, set } = useStoreT();
   const w = window as unknown as Record<string, unknown>;
-  w.__velaGo = act.go; w.__velaState = get;
+  w.__velaGo = act.go; w.__velaState = get; w.__velaSetDate = act.setDate;
   w.__velaPlay = (id: string, lens: string) => { const i = ix(id); set(st => playTo(st, i)); setTimeout(() => act.go('parcours', `${i}:${lens}`), 0); };
   return null;
 }
@@ -20,6 +20,7 @@ import { Assistant } from './assistant';
 import { FormPage } from './pages/Forms';
 import { ProfileLinks, CvHost } from './Hosts';
 import { LiHost } from './sourcing';
+import { OpenJobsPage } from './pages/CandAdd';
 import { ObjOrgTree } from './teamGoals';
 import { Home } from './pages/Home';
 import { Positions } from './pages/Positions';
@@ -239,6 +240,7 @@ export function App() {
     case 'talentreview': page = <TalentReviewPage key={s.pageArg ?? ''} />; break;
     case 'idees': page = <IdeasPage key={s.role} />; break;
     case 'produit': page = <ProductOwnerPage />; break;
+    case 'offres': page = <OpenJobsPage />; break;
     default: page = <Soon id={s.page} />;
   }
 

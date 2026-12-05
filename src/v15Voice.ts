@@ -19,6 +19,7 @@ import { select, kpis, A as DATA, DEFAULT_FILTERS } from './reporting/engine';
 import { policyGaps, polTitle, ruleText } from './policies';
 import { reportAdmin } from './reportVoice';
 import { peerVoice } from './peerVoice';
+import { homeVoice, apiVoice } from './homeVoice';
 import { objVoice } from './objVoice';
 import { addDays } from './util';
 import { fmtDate, norm, uid } from './util';
@@ -772,6 +773,7 @@ const toFr = (t: string) => EN_FR.reduce((x, [re, to]) => x.replace(re, to), t.r
 export function v15Voice(text: string, c: VCtx): VReply | null {
   const g = gamifVoice(text, c); if (g) return g;
   if (c.s.role === 'journeh') return null;
+  const hv = homeVoice(text, c) ?? apiVoice(text, c); if (hv) return hv;
   const t0 = norm(text);
   const eng = looksEnglish(t0);
   const t = eng ? norm(toFr(t0)) : t0;

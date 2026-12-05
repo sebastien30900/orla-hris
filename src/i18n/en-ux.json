@@ -101,5 +101,9 @@
  "Comparaison avec les autres entreprises": "Comparison with other companies",
  "Secteur et taille": "Sector and size",
  "Même secteur": "Same sector",
- "Même taille": "Same size"
+ "Même taille": "Same size",
+ "Entreprise, langues, apparence par entité, page d’accueil, agenda connecté, notifications": "Company, languages, appearance per entity, home page, connected calendar, notifications",
+ "Page d’accueil": "Home page",
+ "API et intégrations": "API and integrations",
+ "API ouverte, export complet, paie, SSO, agendas, signature, job boards, export SFTP": "Open API, full export, payroll, SSO, calendars, e-signature, job boards, SFTP export"
 }

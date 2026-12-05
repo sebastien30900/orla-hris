@@ -137,3 +137,9 @@
   .ins-r .btn { grid-column: 2; justify-self: start; }
 }
 @media (max-width: 380px) { .rolepick.compact select { max-width: 70px; } .rolepick.compact .demo-tag { font-size: 8.5px; } .topbar .m-brand { font-size: 0; gap: 0; } }
+/* Administration > Page d'accueil */
+.hl-row{display:grid;grid-template-columns:32px minmax(0,1fr) minmax(0,1.6fr) auto;gap:8px;align-items:center}
+.hl-add{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) auto;margin-top:6px}
+.hl-ic{width:32px;height:32px;border-radius:9px;color:#fff;font-weight:800;display:grid;place-items:center}
+.hl-act{gap:2px}
+@media (max-width:640px){.hl-row{grid-template-columns:32px minmax(0,1fr) auto}.hl-row .hl-url{grid-column:2/4;order:4}.hl-add{grid-template-columns:minmax(0,1fr) auto}.hl-add .hl-url{grid-column:1/3;order:3}}

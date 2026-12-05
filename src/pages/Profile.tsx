@@ -21,6 +21,8 @@ import { TalentPortlet } from './TalentReview';
 import { canSeeTalent, canEditRisk } from '../talentReview';
 import { recentChange, fieldChanges, FieldKey, FIELD_L, VIA_L, tx, nameOf } from '../audit';
 import { LANG } from '../i18n';
+import { AppliedCard, appliedHist, useApplied } from '../comp/ProfileComp';
+import { fmt as fmtCur } from '../comp/model';
 
 const EV2STEP: Partial<Record<EvKind, Step['kind']>> = { promo: 'promo', mobilite: 'mobilite', essai: 'contrat', maternite: 'poste', paternite: 'poste', retour: 'poste', contrat: 'contrat', depart: 'poste', demission: 'poste' };
 
@@ -42,6 +44,7 @@ export function ProfilePage() {
   const [openF, setOpenF] = useState<string | null>(null);
   const [hist, setHist] = useState<{ f?: FieldKey } | null>(null);
   useEffect(() => { const h = (e: Event) => setHist({ f: (e as CustomEvent).detail?.f }); window.addEventListener('orla-field-history', h); return () => window.removeEventListener('orla-field-history', h); }, []);
+  const applied = useApplied(s.pageArg ?? selfId ?? '');
   if (!p) return <><button className="btn ghost sm" onClick={() => act.go(back, backArg)}>← {backL}</button><p className="faint">Dossier introuvable.</p></>;
   // Dossier complet : RH, direction, la personne elle-même et sa ligne managériale. Sinon, profil public.
   const me = ROLE_PERSON[s.role];
@@ -138,7 +141,7 @@ export function ProfilePage() {
         <Portlet id="comp" title="Compensation" ico="€">
           {canPay ? <>
             <div className="pf-pay">
-              <div><span className="fact-l">Salaire de base</span><b className="num">{euros(F.salary)}</b><small className="faint">brut annuel</small></div>
+              <div><span className="fact-l">Salaire de base</span><b className="num">{applied && applied.date <= s.today ? fmtCur(applied.to, applied.cur) : euros(F.salary)}</b><small className="faint">brut annuel</small></div>
               <div><span className="fact-l">Bonus cible</span><b className="num">{F.bonus} %</b><small className="faint">{euros(F.salary * F.bonus / 100)}</small></div>
               <div><span className="fact-l">Compa-ratio</span><b className={'num ' + (cr && cr < 0.95 ? 'warn-t' : '')}>{cr ? cr.toFixed(2).replace('.', ',') : 'n/a'}</b><small className="faint">vs médiane {F.grade}</small></div>
             </div>
@@ -150,8 +153,9 @@ export function ProfilePage() {
             )}
             <table className="t" style={{ marginTop: 10 }}>
               <thead><tr><th>Date</th><th>Salaire de base</th><th>Motif</th></tr></thead>
-              <tbody>{F.history.map(h => <tr key={h.date}><td>{fmtDate(h.date, { short: true })}</td><td className="num">{euros(h.base)}</td><td>{h.reason}</td></tr>)}</tbody>
+              <tbody>{([...appliedHist(applied, s.today).filter(x => !F.history.some(h => h.date === x.date)), ...F.history] as { date: string; base: number; reason: string; future?: boolean; edited?: boolean; cur?: 'EUR' | 'GBP' }[]).map(h => <tr key={h.date}><td>{fmtDate(h.date, { short: true })}</td><td className="num">{h.cur ? (h.future ? <span className="faint">{fmtCur(h.base, h.cur)}</span> : fmtCur(h.base, h.cur)) : euros(h.base)}</td><td>{h.reason}{h.future && <> <span className="pill info">À venir</span></>}{h.edited && <> <span className="pill">Corrigé</span></>}</td></tr>)}</tbody>
             </table>
+            <AppliedCard pid={p.id} />
             <button className="link" style={{ marginTop: 8 }} onClick={() => act.go('benchmark')}>Comparer au marché dans le benchmark</button>
           </> : <p className="faint">Rémunération visible par les RH et le compensation manager.</p>}
         </Portlet>

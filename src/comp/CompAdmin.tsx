@@ -79,8 +79,8 @@ export function CompColumns() {
     <div className="stack">
       <div className="card col">
         <h3>Colonnes de la feuille du compensation manager</h3>
-        <p className="muted">Toutes viennent du core HR et de son historique daté : rien à ressaisir. Les colonnes de saisie (augmentation, nouveau salaire, bonus) sont toujours là.</p>
-        <div className="cr-cols">{COLS.map(c => (
+        <p className="muted">Toutes viennent du core HR et de son historique daté : rien à ressaisir. Salaire actuel et nouveau salaire, augmentation, bonus de l’an dernier et nouveau bonus sont toujours affichés côte à côte.</p>
+        <div className="cr-cols">{COLS.filter(c => c.id !== 'salary').map(c => (
           <label key={c.id} className={'cr-col' + (on.includes(c.id) ? ' on' : '')}><input type="checkbox" checked={on.includes(c.id)} onChange={() => toggle(c.id)} /><span><b>{c.label}</b><small className="faint">{c.hint}</small></span></label>
         ))}</div>
         <Hint say="Ajoute la colonne ancienneté Orféo à la revue" />

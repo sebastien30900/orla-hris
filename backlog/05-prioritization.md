@@ -248,7 +248,7 @@ The Scenario columns give the cumulative end date of each release, in months fro
 | 149 | [VELA-2402 Classroom sessions and waitlist](epics/E23-E24-engagement-learning.md) | E24 | P1 | 4 d | 1.5 d | 680 d | VELA-2401 |
 | 150 | [VELA-2403 SCORM and xAPI e-learning](epics/E23-E24-engagement-learning.md) | E24 | P1 | 8 d | 3 d | 688 d | VELA-2401 |
 | 151 | [VELA-0806 Public profile](epics/E08-people-employee-file.md) | E08 | P2 | 4 d | 1.5 d | 692 d | VELA-0802 |
-| 152 | [VELA-3201 Skills on the profile, three levels, suggested by Vela](epics/E32-skills-internal-mobility.md) | E32 | P1 | 5 d | 2 d | 697 d | VELA-0806 |
+| 152 | [VELA-3201 Skills on the profile, three levels, suggested by Orla](epics/E32-skills-internal-mobility.md) | E32 | P1 | 5 d | 2 d | 697 d | VELA-0806 |
 | 153 | [VELA-3202 Endorsements with a comment](epics/E32-skills-internal-mobility.md) | E32 | P1 | 3 d | 1 d | 700 d | VELA-3201 |
 | 154 | [VELA-3203 Skills validated by a training test](epics/E32-skills-internal-mobility.md) | E32 | P1 | 3 d | 1 d | 703 d | VELA-3201, VELA-2403 |
 | 155 | [VELA-3204 Strengths in the annual review](epics/E32-skills-internal-mobility.md) | E32 | P1 | 3 d | 1 d | 706 d | VELA-3201, VELA-2201 |

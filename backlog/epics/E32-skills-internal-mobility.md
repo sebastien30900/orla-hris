@@ -2,12 +2,12 @@
 
 Release: R4 Performance and talent.
 
-How the leaders do it (checked on 5 December 2026): Workday Skills Cloud infers skills from the profile and feeds a talent marketplace of jobs and gigs; SAP SuccessFactors keeps a growth portfolio with self and manager ratings, and an Opportunity Marketplace; HiBob ships a skills framework and an AI skills assessment; Lucca (Poplee) works from competency grids set up by HR. All of them ask HR to build or import a skills framework first. Vela starts with none: three levels (beginner, advanced, expert), skills suggested by the assistant from the job and the CV, and three kinds of proof (colleague endorsements, the manager's endorsement, a passed training test). Internal mobility reuses the recruiting pipeline instead of a separate marketplace.
+How the leaders do it (checked on 5 December 2026): Workday Skills Cloud infers skills from the profile and feeds a talent marketplace of jobs and gigs; SAP SuccessFactors keeps a growth portfolio with self and manager ratings, and an Opportunity Marketplace; HiBob ships a skills framework and an AI skills assessment; Lucca (Poplee) works from competency grids set up by HR. All of them ask HR to build or import a skills framework first. Orla starts with none: three levels (beginner, advanced, expert), skills suggested by the assistant from the job and the CV, and three kinds of proof (colleague endorsements, the manager's endorsement, a passed training test). Internal mobility reuses the recruiting pipeline instead of a separate marketplace.
 
-### VELA-3201 Skills on the profile, three levels, suggested by Vela
+### VELA-3201 Skills on the profile, three levels, suggested by Orla
 Priority: P1 · Release: R4 · Estimate: 5 d · Depends on: VELA-0806
 
-As an employee, I list my skills on my public profile with a level (beginner, advanced, expert); when my profile is empty, Vela suggests the skills expected for my job and those found in my CV, and I confirm them in one tap.
+As an employee, I list my skills on my public profile with a level (beginner, advanced, expert); when my profile is empty, Orla suggests the skills expected for my job and those found in my CV, and I confirm them in one tap.
 
 Acceptance criteria
 - Three levels only; free-text skill names normalized against the tenant's existing names (no duplicate "SQL" and "sql").
@@ -65,7 +65,7 @@ Dev tips
 ### VELA-3204 Strengths in the annual review
 Priority: P1 · Release: R4 · Estimate: 3 d · Depends on: VELA-3201, VELA-2201
 
-As a manager filling in an annual review, I pick N strengths (3 by default) from the employee's profile skills, sorted by proof; with an empty profile, Vela suggests skills from the job.
+As a manager filling in an annual review, I pick N strengths (3 by default) from the employee's profile skills, sorted by proof; with an empty profile, Orla suggests skills from the job.
 
 Acceptance criteria
 - Question type "strengths" in the form builder, N set by the HRIS Admin.
@@ -100,7 +100,7 @@ Dev tips
 ### VELA-3206 Internal jobs pushed to employees
 Priority: P1 · Release: R4 · Estimate: 5 d · Depends on: VELA-3205, VELA-1904
 
-As an employee, Vela pushes me an open internal job when it matches my skills (with their proof) and my aspirations, once I have spent the minimum time in my role set by the HRIS Admin (18 months by default).
+As an employee, Orla pushes me an open internal job when it matches my skills (with their proof) and my aspirations, once I have spent the minimum time in my role set by the HRIS Admin (18 months by default).
 
 Acceptance criteria
 - Match score explained: skills held and missing, proof, aspiration, time in role.
@@ -120,7 +120,7 @@ Dev tips
 ### VELA-3207 Mobility policy, meeting with the manager, internal application
 Priority: P1 · Release: R4 · Estimate: 5 d · Depends on: VELA-3206, VELA-1603, VELA-1905
 
-As an employee, I see the mobility policy rules on the job, Vela books a 30-minute meeting with my manager from their calendar, then I apply with a message drafted by Vela; the application enters the recruiting pipeline tagged as internal.
+As an employee, I see the mobility policy rules on the job, Orla books a 30-minute meeting with my manager from their calendar, then I apply with a message drafted by Orla; the application enters the recruiting pipeline tagged as internal.
 
 Acceptance criteria
 - The policy is read from the HR policy documents, the meeting is suggested but never blocks the application.
@@ -138,7 +138,7 @@ Dev tips
 ### VELA-3208 Skills and mobility by voice
 Priority: P1 · Release: R4 · Estimate: 3 d · Depends on: VELA-3202, VELA-3207, VELA-1201
 
-As any user, I can do everything above by talking to Vela: add or rate a skill, endorse a colleague with a comment, ask who knows a skill, state my aspirations, ask for internal jobs, book the meeting with my manager, apply, pick strengths in a review, change the HRIS settings.
+As any user, I can do everything above by talking to Orla: add or rate a skill, endorse a colleague with a comment, ask who knows a skill, state my aspirations, ask for internal jobs, book the meeting with my manager, apply, pick strengths in a review, change the HRIS settings.
 
 Acceptance criteria
 - Each action that commits goes through a confirmation card (VELA-1102).

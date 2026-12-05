@@ -150,7 +150,7 @@ VELA-2303,Event-driven surveys,E23 Engagement,R4,P1,3.0,1.0,VELA-2301 VELA-2001,
 VELA-2402,Classroom sessions and waitlist,E24 Learning,R4,P1,4.0,1.5,VELA-2401,epics/E23-E24-engagement-learning.md
 VELA-2403,SCORM and xAPI e-learning,E24 Learning,R4,P1,8.0,3.0,VELA-2401,epics/E23-E24-engagement-learning.md
 VELA-0806,Public profile,E08 People and employee file,R4,P2,4.0,1.5,VELA-0802,epics/E08-people-employee-file.md
-VELA-3201,"Skills on the profile, three levels, suggested by Vela",E32 Skills and internal mobility,R4,P1,5.0,2.0,VELA-0806,epics/E32-skills-internal-mobility.md
+VELA-3201,"Skills on the profile, three levels, suggested by Orla",E32 Skills and internal mobility,R4,P1,5.0,2.0,VELA-0806,epics/E32-skills-internal-mobility.md
 VELA-3202,Endorsements with a comment,E32 Skills and internal mobility,R4,P1,3.0,1.0,VELA-3201,epics/E32-skills-internal-mobility.md
 VELA-3203,Skills validated by a training test,E32 Skills and internal mobility,R4,P1,3.0,1.0,VELA-3201 VELA-2403,epics/E32-skills-internal-mobility.md
 VELA-3204,Strengths in the annual review,E32 Skills and internal mobility,R4,P1,3.0,1.0,VELA-3201 VELA-2201,epics/E32-skills-internal-mobility.md

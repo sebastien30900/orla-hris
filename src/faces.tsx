@@ -44,7 +44,7 @@ const TRAITS: Record<string, T> = {
 
 const FEM = /^(hélène|camille|lucie|inès|nadia|léa|sonia|claire|élise|chloé|manon|jade|journeh|leïla|leila|amélie|sofia|lina|mathilde|julie|romane|nora|ana|sarah|ines|marie|emma|alice|zoé|agathe|clara|anna|laura|inès|chloe|elise)$/i;
 
-/** Prénom féminin, pour accorder les messages de Vela. */
+/** Prénom féminin, pour accorder les messages d’Orla. */
 export const isFem = (first: string) => FEM.test(first);
 
 const h = (s: string) => { let x = 2166136261; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619); } return x >>> 0; };

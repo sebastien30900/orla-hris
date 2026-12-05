@@ -1,4 +1,4 @@
-// Conversations guidées avec Vela : création de position et réorganisation.
+// Conversations guidées avec Orla : création de position et réorganisation.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore, State, needsCeo } from '../store';
 import { Avatar } from '../ui';
@@ -65,7 +65,7 @@ const POSITION: Flow = {
 };
 
 // ---------- Réorganisation ----------
-// Trois cas d'entrée, volontairement larges ; Vela précise ensuite par des questions (sort de l'équipe, position, date).
+// Trois cas d'entrée, volontairement larges ; Orla précise ensuite par des questions (sort de l'équipe, position, date).
 // Les formulaires en cours, demandes en attente et droits suivent automatiquement le nouveau rattachement : rien à clôturer à la main.
 const n1Of = (s: State, id?: string) => people(s).find(p => p.id === id)?.managerId;
 const hasTeam = (a: Ans, s: State) => !!a.leaver && reportsOf(s, a.leaver).length > 0;
@@ -127,7 +127,7 @@ const REORG: Flow = {
     const ids = Object.keys(moved);
     const forms = s.forms.filter(f => ids.includes(f.person) && (f.selfStatus !== 'termine' || f.mgrStatus !== 'termine')).length;
     if (ids.length) lines.push(['Repris automatiquement', `${forms} formulaire${forms > 1 ? 's' : ''} en cours, les demandes en attente et les objectifs suivent le nouveau manager. Rien à clôturer à la main.`]);
-    lines.push(['Date d’effet', fmtDate(a.date)], ['Communication', a.comms === 'oui' ? 'Messages préparés par Vela' : 'Non']);
+    lines.push(['Date d’effet', fmtDate(a.date)], ['Communication', a.comms === 'oui' ? 'Messages préparés par Orla' : 'Non']);
     return { lines, cta: s.role === 'hrbp' ? 'Appliquer et informer la DRH' : 'Appliquer la réorganisation', note: 'L’organigramme, les circuits de validation, les formulaires en cours et les droits d’accès des managers sont mis à jour automatiquement.' };
   },
   run: (a, s, act) => {
@@ -219,7 +219,7 @@ export function GuidedChat({ flow, onClose }: { flow: 'position' | 'reorg'; onCl
   return (
     <div className="overlay" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="modal gchat" role="dialog" aria-modal="true" aria-label={F.title}>
-        <div className="modal-h"><div className="row" style={{ gap: 10 }}><span className="ai-orb sm" aria-hidden="true" /><div><h2 style={{ margin: 0 }}>{F.title}</h2><div className="faint">Avec Vela, en conversation guidée</div></div></div><button className="btn ghost sm" onClick={() => onClose()} aria-label="Fermer">✕</button></div>
+        <div className="modal-h"><div className="row" style={{ gap: 10 }}><span className="ai-orb sm" aria-hidden="true" /><div><h2 style={{ margin: 0 }}>{F.title}</h2><div className="faint">Avec Orla, en conversation guidée</div></div></div><button className="btn ghost sm" onClick={() => onClose()} aria-label="Fermer">✕</button></div>
         <div className="gchat-b">
           {log.map((m, k) => (
             <div key={k} className={'gmsg ' + m.from}>

@@ -28,7 +28,7 @@ export function LearningPage() {
   return (
     <>
       <div className="page-h"><div><div className="eyebrow">Formation</div><h1>{tab === 'moi' ? 'Ma formation' : tab === 'equipe' ? 'Formation de l’équipe' : tab === 'catalogue' ? 'Gestion du catalogue' : 'Formation du périmètre'}</h1>
-        <p className="muted">{tab === 'moi' ? 'Ton catalogue, tes formations en cours et ton historique. Demande à Vela : « inscris-moi à la formation prise de parole ».' : tab === 'catalogue' ? 'Créer, publier et animer les formations. Rôle Admin learning, attribué dans Rôles et accès.' : 'Qui suit quoi, les validations et les inscriptions à piloter.'}</p></div></div>
+        <p className="muted">{tab === 'moi' ? 'Ton catalogue, tes formations en cours et ton historique. Demande à Orla : « inscris-moi à la formation prise de parole ».' : tab === 'catalogue' ? 'Créer, publier et animer les formations. Rôle Admin learning, attribué dans Rôles et accès.' : 'Qui suit quoi, les validations et les inscriptions à piloter.'}</p></div></div>
       {tabs.length > 1 && <div className="tabs" role="tablist">{tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={'tab' + (tab === k ? ' active' : '')} onClick={() => act.go('formation', k)}>{l}</button>)}</div>}
       {tab === 'moi' && <MyLearning onOpen={setOpen} onPlay={setPlay} />}
       {tab === 'equipe' && <TeamLearning people={reportsOf(meId(s), false).filter(p => !p.hireDate || p.hireDate <= s.today)} />}
@@ -144,7 +144,7 @@ function CourseSheet({ id, onClose, onPlay }: { id: string; onClose: () => void;
     if (st === 'en_cours' && c.format !== 'linkedin') onPlay(c.id);
   };
   const cta = !e || ['annule', 'refuse'].includes(e.status)
-    ? (selfPaced ? (c.format === 'linkedin' ? <button className="btn primary" onClick={() => { register(); act.toast('LinkedIn Learning s’ouvre dans un nouvel onglet, ta progression remontera dans Vela'); }}>Ouvrir dans LinkedIn Learning</button> : <button className="btn primary" onClick={register}>Commencer</button>)
+    ? (selfPaced ? (c.format === 'linkedin' ? <button className="btn primary" onClick={() => { register(); act.toast('LinkedIn Learning s’ouvre dans un nouvel onglet, ta progression remontera dans Orla'); }}>Ouvrir dans LinkedIn Learning</button> : <button className="btn primary" onClick={register}>Commencer</button>)
       : <button className="btn primary" onClick={register} disabled={!ses}>{full ? 'Rejoindre la liste d’attente' : c.validation !== 'aucune' ? 'Demander l’inscription' : 'S’inscrire'}</button>)
     : ['a_faire', 'en_cours'].includes(e.status) && c.format !== 'linkedin' ? <button className="btn primary" onClick={() => onPlay(c.id)}>{e.status === 'a_faire' ? 'Commencer' : 'Continuer'}</button>
       : ['inscrit', 'en_attente', 'liste'].includes(e.status) ? <button className="btn" onClick={() => { act.cancelEnroll(e.id, 'Demande du collaborateur'); act.toast('Inscription annulée'); onClose(); }}>Annuler mon inscription</button> : null;
@@ -160,7 +160,7 @@ function CourseSheet({ id, onClose, onPlay }: { id: string; onClose: () => void;
           <div className="kv"><span className="faint">Inscription</span><span>{VALID_TXT[c.validation]}{c.cost ? ` · ${c.cost}` : ''}</span></div>
           <div className="kv"><span className="faint">Animée par</span><span>{c.trainers.length ? c.trainers.join(', ') : c.provider}</span></div>
           {c.modules && <div className="kv"><span className="faint">Programme</span><ol className="lc-mods">{c.modules.map(m => <li key={m}>{m}</li>)}</ol></div>}
-          {c.source === 'scorm' && <div className="kv"><span className="faint">Contenu</span><span>Package SCORM {c.scorm}, lu directement dans Vela</span></div>}
+          {c.source === 'scorm' && <div className="kv"><span className="faint">Contenu</span><span>Package SCORM {c.scorm}, lu directement dans Orla</span></div>}
         </div>
       </div>
       {!!c.sessions?.length && <div className="lc-sessions" role="radiogroup" aria-label="Sessions">
@@ -431,9 +431,9 @@ function CourseEditor({ id, onClose }: { id?: string; onClose: () => void }) {
         <section><h4>2. Format et contenu</h4>
           <div className="seg wrap" role="group" aria-label="Format">{(Object.keys(FORMAT_L) as Format[]).map(f => <button key={f} className={c.format === f ? 'on' : ''} onClick={() => up({ format: f, source: f === 'linkedin' ? 'linkedin' : c.source === 'linkedin' ? 'vela' : c.source })}>{FORMAT_L[f]}</button>)}</div>
           {c.format === 'elearning' && <>
-            <div className="seg" role="group" aria-label="Source du contenu">{([['vela', 'Contenu créé dans Vela'], ['scorm', 'Package SCORM']] as const).map(([k, l]) => <button key={k} className={c.source === k ? 'on' : ''} onClick={() => up({ source: k })}>{l}</button>)}</div>
+            <div className="seg" role="group" aria-label="Source du contenu">{([['vela', 'Contenu créé dans Orla'], ['scorm', 'Package SCORM']] as const).map(([k, l]) => <button key={k} className={c.source === k ? 'on' : ''} onClick={() => up({ source: k })}>{l}</button>)}</div>
             {c.source === 'scorm' ? <div className="ce-img"><label className="btn sm">Importer un package SCORM (.zip)<input type="file" accept=".zip" hidden onChange={e => file(e.target.files?.[0], 'scorm')} /></label><span className="faint">{c.scorm ?? 'SCORM 1.2 et 2004 acceptés'}</span></div>
-              : <p className="faint">Trois étapes : présentation, vidéo, quiz. Vela peut générer le quiz à partir du descriptif.</p>}
+              : <p className="faint">Trois étapes : présentation, vidéo, quiz. Orla peut générer le quiz à partir du descriptif.</p>}
           </>}
           {c.format === 'linkedin' && <><Field label="Lien LinkedIn Learning"><input className="input" value={c.url ?? ''} onChange={e => up({ url: e.target.value })} placeholder="https://www.linkedin.com/learning/…" /></Field>
             <div className="chips">{LI_SUGG.map(x => <button key={x.t} className="chip" onClick={() => up({ title: c.title || x.t, duration: x.d, url: 'https://www.linkedin.com/learning/', provider: 'LinkedIn Learning' })}>{x.t} · {x.d}</button>)}</div>

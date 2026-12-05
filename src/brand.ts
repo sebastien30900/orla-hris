@@ -7,7 +7,7 @@ type Tone = { accent: string; soft: string; nav: string; navActive: string; navI
 export type Palette = { id: string; label: string; desc: string; light: Tone; dark: Tone };
 
 export const PALETTES: Palette[] = [
-  { id: 'sarcelle', label: 'Sarcelle', desc: 'La palette Vela, sobre et lisible',
+  { id: 'sarcelle', label: 'Sarcelle', desc: 'La palette Orla, sobre et lisible',
     light: { accent: '#0d6e6e', soft: '#e2f1f0', nav: '#10242b', navActive: '#1b3a42', navInk: '#c9d6d9' },
     dark: { accent: '#3fb5ad', soft: '#163a39', nav: '#0a1114', navActive: '#18292f', navInk: '#a9b9bd' } },
   { id: 'ocean', label: 'Océan', desc: 'Bleu profond, institutionnel',

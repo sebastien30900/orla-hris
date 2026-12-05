@@ -1,4 +1,4 @@
-// Calibration de la revue annuelle préparée par Vela : sévérité des managers, high potentials, écarts, ajustements proposés.
+// Calibration de la revue annuelle préparée par Orla : sévérité des managers, high potentials, écarts, ajustements proposés.
 import React, { useMemo, useState } from 'react';
 import { useStore } from '../store';
 import { Avatar, Modal } from '../ui';
@@ -46,8 +46,8 @@ export function CalibrationCard({ forms }: { forms: FormInst[] }) {
   return (
     <section className="card calib-card" data-testid="calibration">
       <div className="card-h"><div><h3>Calibration de la revue annuelle 2026</h3>
-        <p className="faint" style={{ margin: 0 }}>{done ? 'Calibration validée. Les notes ajustées sont tracées dans chaque formulaire.' : `Vela a analysé ${c.rated.length} notes retenues par ${c.mgrs.length} managers et prépare ${c.props.length} ajustement${c.props.length > 1 ? 's' : ''} à discuter.`}</p></div>
-        <button className="btn sm primary" onClick={() => setOpen(true)}>{done ? 'Revoir la calibration' : 'Préparer la calibration avec Vela'}</button></div>
+        <p className="faint" style={{ margin: 0 }}>{done ? 'Calibration validée. Les notes ajustées sont tracées dans chaque formulaire.' : `Orla a analysé ${c.rated.length} notes retenues par ${c.mgrs.length} managers et prépare ${c.props.length} ajustement${c.props.length > 1 ? 's' : ''} à discuter.`}</p></div>
+        <button className="btn sm primary" onClick={() => setOpen(true)}>{done ? 'Revoir la calibration' : 'Préparer la calibration avec Orla'}</button></div>
       {open && <CalibrationModal forms={forms} onClose={() => setOpen(false)} />}
     </section>
   );
@@ -69,7 +69,7 @@ export function CalibrationModal({ forms, onClose }: { forms: FormInst[]; onClos
     onClose();
   };
   return (
-    <Modal wide title="Calibration, revue annuelle 2026" sub={`Moyenne du périmètre : ${global.toFixed(1)}/5. Vela compare chaque manager à cette moyenne et propose des ajustements ; rien ne change sans ta validation.`} onClose={onClose}
+    <Modal wide title="Calibration, revue annuelle 2026" sub={`Moyenne du périmètre : ${global.toFixed(1)}/5. Orla compare chaque manager à cette moyenne et propose des ajustements ; rien ne change sans ta validation.`} onClose={onClose}
       footer={<div className="row" style={{ justifyContent: 'space-between', width: '100%' }}><span className="faint">{pending ? `${pending} proposition${pending > 1 ? 's' : ''} à trancher` : 'Toutes les propositions sont tranchées'}</span><button className="btn primary" onClick={validate}>Valider la calibration</button></div>}>
       <h4 style={{ marginTop: 0 }}>Notes moyennes par manager</h4>
       <div className="calib-mgrs">{mgrs.map(t => { const m = P(t.m); return (
@@ -79,7 +79,7 @@ export function CalibrationModal({ forms, onClose }: { forms: FormInst[]; onClos
           <b className="num">{t.avg.toFixed(1)}</b>
           {t.tone !== 'ok' && <span className="pill warn">{t.tone === 'severe' ? 'Plus sévère' : 'Plus généreux'}</span>}
         </div>); })}</div>
-      <h4>Ajustements proposés par Vela</h4>
+      <h4>Ajustements proposés par Orla</h4>
       {!props.length && <p className="faint">Aucun ajustement à proposer : les notes sont cohérentes entre équipes.</p>}
       <div className="col" style={{ gap: 8 }}>{props.map(p => { const pe = P(p.f.person); const d = dec[p.f.id]; return (
         <div key={p.f.id} className={'calib-prop' + (d ? ' done' : '')}>
@@ -88,7 +88,7 @@ export function CalibrationModal({ forms, onClose }: { forms: FormInst[]; onClos
           <small className="faint calib-why">{p.why}</small>
           <span className="row" style={{ gap: 6 }}>{d ? <span className={'pill ' + (d === 'ok' ? 'good' : '')}>{d === 'ok' ? 'Ajustée' : 'Maintenue'}</span> : <><button className="btn sm primary" onClick={() => accept(p)}>Ajuster</button><button className="btn sm" onClick={() => keep(p)}>Garder la note</button></>}</span>
         </div>); })}</div>
-      <p className="faint" style={{ marginTop: 12 }}>Chaque ajustement garde la note d’origine, l’auteur et la raison dans l’historique du formulaire. Tu peux aussi dire à Vela : « ajuste les notes de l’équipe de Marc » ou « garde toutes les notes des high potentials ».</p>
+      <p className="faint" style={{ marginTop: 12 }}>Chaque ajustement garde la note d’origine, l’auteur et la raison dans l’historique du formulaire. Tu peux aussi dire à Orla : « ajuste les notes de l’équipe de Marc » ou « garde toutes les notes des high potentials ».</p>
     </Modal>
   );
 }

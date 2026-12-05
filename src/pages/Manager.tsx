@@ -91,7 +91,7 @@ function EventModal({ start, onClose }: { start: string; onClose: () => void }) 
       <Field label="Titre"><input className="input" value={title} onChange={e => setTitle(e.target.value)} /></Field>
       <div className="grid2"><Field label="Date"><input className="input" type="date" value={date} onChange={e => setDate(e.target.value)} /></Field><Field label="Heure"><input className="input" type="time" value={time} onChange={e => setTime(e.target.value)} /></Field></div>
       <Field label="Lieu"><input className="input" value={place} onChange={e => setPlace(e.target.value)} /></Field>
-      <Field label="Invités" hint="Vela propose l’équipe, la HRBP et la nouvelle arrivante.">
+      <Field label="Invités" hint="Orla propose l’équipe, la HRBP et la nouvelle arrivante.">
         <div className="row">{team.map(id => { const n = id === 'journeh' ? 'Leïla Karimi' : personById(id)!.name; const on = inv.includes(id); return <button key={id} className={'chip'} style={on ? { borderColor: 'var(--accent)', color: 'var(--ink)', background: 'var(--accent-soft)' } : {}} onClick={() => setInv(on ? inv.filter(x => x !== id) : [...inv, id])}>{on ? '✓ ' : ''}{n}</button>; })}</div>
       </Field>
     </Modal>

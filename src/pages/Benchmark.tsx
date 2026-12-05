@@ -50,19 +50,19 @@ export function Benchmark() {
       <div className="page-h">
         <div><div className="eyebrow">Rémunération</div><h1>{isRec ? 'Fourchettes de marché' : 'Compensation'}</h1>
           <p className="muted">{isRec ? 'Les fourchettes du marché pour cadrer tes échanges avec les candidats, et ta collecte en entretien.' : 'Où se situent les salaires d’Orféo face au marché, par job family et par grade.'}</p></div>
-        {(isRec || tab === 'sources') && <button className="btn primary" onClick={startScan} disabled={!!scan && scan.step <= SITES_WEB.length}><span className="ai-chip">IA</span>Lancer la veille Vela</button>}
+        {(isRec || tab === 'sources') && <button className="btn primary" onClick={startScan} disabled={!!scan && scan.step <= SITES_WEB.length}><span className="ai-chip">IA</span>Lancer la veille Orla</button>}
       </div>
 
       {isRec && <div className="tiles">
         <div className="tile"><span className="t-l">Points de marché, 12 mois</span><b className="num">{nE + nO}</b><span className="faint">sans achat d’enquête</span></div>
         <div className="tile"><span className="t-l">Collectés en entretien</span><b className="num">{nE}</b><span className="faint">fixe, variable, type d’employeur</span></div>
-        <div className="tile"><span className="t-l">Lus dans les offres par Vela</span><b className="num">{nO}</b><span className="faint">fourchettes publiées</span></div>
+        <div className="tile"><span className="t-l">Lus dans les offres par Orla</span><b className="num">{nO}</b><span className="faint">fourchettes publiées</span></div>
         <div className="tile"><span className="t-l">{isRec ? 'Taux de collecte de l’équipe' : 'Salariés couverts par le benchmark'}</span><b className="num">{isRec ? '78 %' : Math.round((staffCovered / Math.max(1, staff)) * 100) + ' %'}</b><span className="faint">{isRec ? 'des entretiens avec la rému renseignée' : `${country === 0 ? 'France' : 'Royaume-Uni'}, au moins ${BENCH_MIN} points`}</span></div>
       </div>}
 
       {!isRec && tab === 'position' && low.length > 0 && (
         <div className="callout warn" style={{ marginBottom: 16 }}><span className="ico">◆</span>
-          <div><b>Vela a repéré {low.length} populations sous la médiane du marché</b>
+          <div><b>Orla a repéré {low.length} populations sous la médiane du marché</b>
             <div>{low.slice(0, 3).map(c => `${JOB_FAMILIES[c.jf]} G${c.gr} (compa-ratio ${c.compa!.toFixed(2).replace('.', ',')})`).join(', ')}. {lowCount} salariés sont sous le premier quartile du marché. À croiser avec l’attrition de ces équipes dans le reporting, et à traiter dans la prochaine revue de rémunération.</div></div>
         </div>
       )}
@@ -71,7 +71,7 @@ export function Benchmark() {
 
       {!isRec && tab === 'sources' && (
         <div className="row" style={{ marginBottom: 12, flexWrap: 'wrap', gap: 10 }}>
-          <div className="seg" role="group" aria-label="Source">{([['jobs', 'Par job'], ['veille', 'Lu dans les offres par Vela'], ['collecte', 'Collecté en entretien'], ['regles', 'Règles de calcul']] as const).map(([id, l]) => <button key={id} className={sub === id ? 'on' : ''} onClick={() => setSub(id)}>{l}</button>)}</div>
+          <div className="seg" role="group" aria-label="Source">{([['jobs', 'Par job'], ['veille', 'Lu dans les offres par Orla'], ['collecte', 'Collecté en entretien'], ['regles', 'Règles de calcul']] as const).map(([id, l]) => <button key={id} className={sub === id ? 'on' : ''} onClick={() => setSub(id)}>{l}</button>)}</div>
           <span className="faint">{nE + nO} points de marché sur 12 mois, sans achat d’enquête : {nO} offres publiées, {nE} entretiens.</span>
         </div>
       )}
@@ -118,7 +118,7 @@ export function Benchmark() {
         <div className="grid-side">
           <div className="card col">
             <div className="card-h"><h3>Dernière passe de veille</h3>{scan && scan.step > SITES_WEB.length ? <span className="pill good">Terminée</span> : scan ? <span className="pill warn">En cours</span> : <span className="faint">Cette nuit, 2 h 00</span>}</div>
-            {!scan && <p className="muted">Chaque nuit, Vela parcourt les offres publiées sur les job boards, garde celles qui affichent une fourchette de salaire, rattache le poste à une job family et estime le niveau à partir de l’intitulé, de l’expérience demandée et du périmètre. Lance une passe pour le voir faire.</p>}
+            {!scan && <p className="muted">Chaque nuit, Orla parcourt les offres publiées sur les job boards, garde celles qui affichent une fourchette de salaire, rattache le poste à une job family et estime le niveau à partir de l’intitulé, de l’expérience demandée et du périmètre. Lance une passe pour le voir faire.</p>}
             {scan && (
               <div className="scan">
                 {SITES_WEB.map((w, i) => <div key={w} className={'scan-row' + (scan.step > i ? ' done' : scan.step === i ? ' on' : '')}><span className="dot" /><span>{w}</span><span className="faint">{scan.step > i ? `${[212, 168, 341, 57, 96][i]} offres lues, ${[31, 22, 18, 9, 7][i]} avec salaire` : scan.step === i ? 'Lecture des offres…' : 'En attente'}</span></div>)}
@@ -143,7 +143,7 @@ export function Benchmark() {
             <p className="muted">La directive européenne sur la transparence salariale (2023/970) oblige les employeurs à communiquer la fourchette de rémunération avant l’entretien. De plus en plus d’offres affichent donc un salaire : c’est une source de benchmark gratuite, fraîche et très granulaire, à condition de la collecter et de la normaliser.</p>
             <h4>Sources suivies</h4>
             <div className="chips">{SITES_WEB.map(w => <span key={w} className="chip on">{w}</span>)}</div>
-            <h4>Ce que fait Vela</h4>
+            <h4>Ce que fait Orla</h4>
             <ul className="plain">
               <li>Déduplique une même offre publiée sur plusieurs sites</li>
               <li>Ramène tout en fixe annuel brut, en euros</li>
@@ -231,7 +231,7 @@ function Collecte({ live, isRec }: { live: Point[]; isRec: boolean }) {
           <h3>Comment ça marche</h3>
           <ol className="plain num-list">
             <li>Dans la fiche d’entretien, le recruteur raconte l’échange à voix haute.</li>
-            <li>Vela range la rémunération actuelle, le variable, les prétentions et le type d’employeur dans les bons champs.</li>
+            <li>Orla range la rémunération actuelle, le variable, les prétentions et le type d’employeur dans les bons champs.</li>
             <li>À l’enregistrement, un point de marché anonyme est créé et rattaché à une job family et à un grade.</li>
           </ol>
         </div>
@@ -243,7 +243,7 @@ function Collecte({ live, isRec }: { live: Point[]; isRec: boolean }) {
               <div className="progress"><i style={{ width: `${x.rate * 100}%`, background: x.rate >= 0.8 ? "var(--good)" : "var(--signal)" }} /></div>
             </div>
           ))}
-          <p className="faint">Taux d’entretiens avec la rémunération renseignée. Vela relance le recruteur quand le champ reste vide.</p>
+          <p className="faint">Taux d’entretiens avec la rémunération renseignée. Orla relance le recruteur quand le champ reste vide.</p>
         </div>
       </div>
     </div>
@@ -258,7 +258,7 @@ function CellDrawer({ c, country, live, isRec, onClose }: { c: Cell; country: 0 
   return (
     <Drawer title={`${JOB_FAMILIES[c.jf]}, grade G${c.gr}`} sub={`${country === 0 ? 'France' : 'Royaume-Uni'}, 12 mois glissants`} onClose={onClose}>
       <div className="col" style={{ gap: 14 }}>
-        {!ok ? <div className="restricted">Moins de {BENCH_MIN} points : pas de statistique affichée. Vela élargit la veille à cette famille.</div> : (
+        {!ok ? <div className="restricted">Moins de {BENCH_MIN} points : pas de statistique affichée. Orla élargit la veille à cette famille.</div> : (
           <>
             <div className="tiles three">
               <div className="tile"><span className="t-l">P25</span><b className="num">{k(c.p25)}</b></div>
@@ -271,7 +271,7 @@ function CellDrawer({ c, country, live, isRec, onClose }: { c: Cell; country: 0 
               {!isRec && c.own && <span className="own" style={{ left: x(c.own) }}><span>Orféo {k(c.own)}</span></span>}
             </div>
             <div className="legend"><span><span className="sw round" style={{ background: 'var(--info)' }} />Offre publiée</span><span><span className="sw round" style={{ background: 'var(--accent)' }} />Entretien</span></div>
-            {!isRec && c.compa !== null && <div className={'callout' + (c.compa < 0.95 ? ' warn' : '')}><span className="ico">€</span><div>Compa-ratio de {c.compa.toFixed(2).replace('.', ',')}. {c.below ? `${c.below} salariés d’Orféo sous le premier quartile du marché.` : 'Aucun salarié sous le premier quartile.'}{c.compa < 0.95 ? ' Vela proposera une enveloppe de rattrapage dans la revue de rémunération.' : ''}</div></div>}
+            {!isRec && c.compa !== null && <div className={'callout' + (c.compa < 0.95 ? ' warn' : '')}><span className="ico">€</span><div>Compa-ratio de {c.compa.toFixed(2).replace('.', ',')}. {c.below ? `${c.below} salariés d’Orféo sous le premier quartile du marché.` : 'Aucun salarié sous le premier quartile.'}{c.compa < 0.95 ? ' Orla proposera une enveloppe de rattrapage dans la revue de rémunération.' : ''}</div></div>}
           </>
         )}
         <h4>Points récents</h4>
@@ -289,7 +289,7 @@ function CellDrawer({ c, country, live, isRec, onClose }: { c: Cell; country: 0 
 }
 
 
-/** Données de marché par job : chaque point collecté (offre lue par Vela ou entretien), avec export Excel. */
+/** Données de marché par job : chaque point collecté (offre lue par Orla ou entretien), avec export Excel. */
 function JobsView({ live, country, setCountry }: { live: Point[]; country: 0 | 1; setCountry: (c: 0 | 1) => void }) {
   const [fam, setFam] = useState(-1);
   const [open, setOpen] = useState<string | null>(null);

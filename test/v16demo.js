@@ -32,7 +32,7 @@ const { chromium } = require('playwright');
   let r = await say(T('Crée deux positions de product project manager sous Marc', 'Create two product project manager positions under Marc'));
   let c = await card();
   check(/Product Management/.test(c) && !/Design/.test(c), 'position : famille de métier Product Management', c);
-  check(/(Rédigée par Vela|Written by Vela)/.test(c) && /(rédigé la fiche|wrote the job description)/.test(r), 'position : fiche de poste rédigée, comme annoncé', r);
+  check(/(Rédigée par Orla|Written by Orla)/.test(c) && /(rédigé la fiche|wrote the job description)/.test(r), 'position : fiche de poste rédigée, comme annoncé', r);
   check(/(DRH seule|HR Director only)/.test(c), 'position : circuit DRH seule sous le seuil', c);
   r = await confirmLast();
   check(/(2 positions créées|2 positions created and sent)/.test(r), 'positions créées', r);
@@ -64,7 +64,7 @@ const { chromium } = require('playwright');
   await say(T('J’ai déménagé, j’ai droit à combien de jours ?', 'I’ve moved house, how many days am I entitled to?'));
   r = await say(T('Je change de banque', 'I’m changing my bank'));
   check(!/(Mettre à jour mon adresse|Update my address)/.test(await card()) || /IBAN/.test(r), 'banque : pas de carte d’adresse', r);
-  if (FR) check(/IBAN/.test(r), 'banque : Vela demande le nouvel IBAN', r);
+  if (FR) check(/IBAN/.test(r), 'banque : Orla demande le nouvel IBAN', r);
   // 6. Télétravail depuis l'étranger (Louis)
   await role('collab');
   r = await say(T('Je peux télétravailler depuis le Portugal ?', 'Can I work remotely from Portugal?'));

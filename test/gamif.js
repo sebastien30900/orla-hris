@@ -1,4 +1,4 @@
-// Reconnaissance : kudos (valeurs, aide Vela, fil, profil, évaluation), badges, rythme d'apprentissage, notifications, admin et voix.
+// Reconnaissance : kudos (valeurs, aide Orla, fil, profil, évaluation), badges, rythme d'apprentissage, notifications, admin et voix.
 // Usage : node test/gamif.js [fr|en] [chemin du build]
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -25,7 +25,7 @@ process.on('exit', () => {});
     const closeAll = async () => { while (await p.locator('.overlay [aria-label="Fermer"], .overlay [aria-label="Close"]').count()) { await p.locator('.overlay [aria-label="Fermer"], .overlay [aria-label="Close"]').last().click(); await p.waitForTimeout(120); } };
     const go = async (fr, en) => { await p.evaluate(([a, b]) => { const re = new RegExp('^\\W*(' + a + '|' + b + ')\\W*$', 'i'); const l = [...document.querySelectorAll('.nav-item, .bottom-nav button, nav button')]; const x = l.find(x => re.test(x.textContent.trim())) || l.find(x => x.textContent.includes(a) || x.textContent.includes(b)); x && x.click(); }, [fr, en]); await p.waitForTimeout(450); };
 
-    // 1. Manager : signal privé et envoi d'un kudo avec l'aide de Vela
+    // 1. Manager : signal privé et envoi d'un kudo avec l'aide d’Orla
     await role('manager');
     const nudge = p.locator('.todo-row', { hasText: T('Dire merci à', 'Say thanks to') });
     ok(await nudge.count() === 1, `${tag} signal kudos dans À faire`);
@@ -35,14 +35,14 @@ process.on('exit', () => {});
     await modal.locator('textarea').fill(T('Bravo pour l’atelier', 'Great workshop'));
     await modal.locator('.chip').nth(2).click();
     await modal.locator('button', { hasText: T('plus précis', 'more specific') }).click(); await p.waitForTimeout(200);
-    ok(await modal.locator('.kudo-sug').count() === 1, `${tag} suggestion de Vela`);
+    ok(await modal.locator('.kudo-sug').count() === 1, `${tag} suggestion d’Orla`);
     await shot('1-kudo');
     await modal.locator('button', { hasText: T('Utiliser cette version', 'Use this version') }).click();
     await modal.locator('.btn.primary').click(); await p.waitForTimeout(300);
     ok(await p.locator('.post .kudo-v').count() >= 1, `${tag} kudo avec valeur dans le fil`);
 
     // 2. Profil de Léa (manager) : badges, kudos, évaluation
-    // ouverture directe du profil par Vela
+    // ouverture directe du profil par Orla
     const say = async (q) => {
       const n = await p.locator('.ai .msg.bot').count();
       if (!(await p.locator('#vela-input').count())) { await p.locator('.fab:visible, .open-ai:visible').first().click().catch(() => {}); await p.waitForTimeout(300); }

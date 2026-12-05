@@ -22,7 +22,7 @@ const FRW = /(^|[\s(«“'’])(le|la|les|des|du|une|est|pour|avec|dans|sur|pas|
       await p.waitForTimeout(500);
     };
     const wide = async () => p.evaluate(() => document.documentElement.scrollWidth);
-    const scan = async (sel) => { if (FR) return; const t = await p.locator(sel).allInnerTexts(); for (const x of t.join('\n').split('\n')) { const s = x.trim(); if (s && FRW.test(s.replace(/\b(Orféo|Vela)\b/g, ''))) left.add(sel + ' | ' + s.slice(0, 140)); } };
+    const scan = async (sel) => { if (FR) return; const t = await p.locator(sel).allInnerTexts(); for (const x of t.join('\n').split('\n')) { const s = x.trim(); if (s && FRW.test(s.replace(/\b(Orféo|Orla)\b/g, ''))) left.add(sel + ' | ' + s.slice(0, 140)); } };
     const pick = async (g) => { await p.click(`[data-testid=peer-bar] .peer-seg button[data-g="${g}"]`); await p.waitForTimeout(350); };
 
     // 1. DRH : comparaison affichée d'office, au groupe le plus fin, ratios et pourcentages seulement

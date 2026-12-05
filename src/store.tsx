@@ -72,7 +72,7 @@ export interface State {
   kudos: Kudo[]; badgeGrants: BadgeGrant[]; prefs: Record<string, Prefs>;
 }
 
-/** Libre-service collaborateur : demandes faites via Vela pendant la démo. */
+/** Libre-service collaborateur : demandes faites via Orla pendant la démo. */
 export interface LeaveReq { id: string; who: string; type: string; from: string; to: string; days: number; date: string; status?: 'en_attente' | 'validee' | 'refusee' | 'annulee'; half?: 'am' | 'pm'; comment?: string; file?: AbsFile }
 export interface Mine { addr: Record<string, string>; leaves: LeaveReq[]; requests: { who: string; label: string; date: string }[] }
 
@@ -140,7 +140,7 @@ function automate(s: State): State {
       o.employeeId = 'emp-journeh';
       mails.push({ id: uid('m'), date: d, to: 'leila.karimi@gmail.com', toLabel: cand.name, audience: 'journeh', kind: 'Préboarding', cta: 'Compléter mes informations',
         subject: 'Quelques informations pour préparer ton contrat',
-        body: `Bonjour ${fn},\n\nPour établir ton contrat et préparer ton arrivée, merci de compléter tes informations personnelles (identité, numéro de sécurité sociale, adresse, personnes à charge) dans ton espace Vela.\n\nCela prend environ 5 minutes. Une bonne partie est déjà pré-remplie à partir de ton CV.\n\nCamille` });
+        body: `Bonjour ${fn},\n\nPour établir ton contrat et préparer ton arrivée, merci de compléter tes informations personnelles (identité, numéro de sécurité sociale, adresse, personnes à charge) dans ton espace Orla.\n\nCela prend environ 5 minutes. Une bonne partie est déjà pré-remplie à partir de ton CV.\n\nCamille` });
       notifs.push({ id: uid('n'), date: d, role: 'rh', text: `Profil de ${cand.name} créé en préboarding dans le core HR.`, page: 'salarie' });
       notifs.push({ id: uid('n'), date: d, role: 'journeh', text: 'Complète tes informations personnelles pour ton contrat.', page: 'portail' });
     }
@@ -157,7 +157,7 @@ function automate(s: State): State {
         const pp = personById(pid)!;
         mails.push({ id: uid('m'), date: d, to: pp.email, toLabel: pp.name, audience: 'it', kind: 'Liste IT et workplace', batch: 'it-' + d,
           subject: `Arrivées et départs du mois de ${fmtDate(o.startDate).split(' ')[1]}`,
-          body: `Bonjour ${firstName(pp.name)},\n\nVoici les mouvements à préparer.\n\n${list}\n\nMerci de confirmer dans Vela une fois le matériel et le poste de travail prêts.` });
+          body: `Bonjour ${firstName(pp.name)},\n\nVoici les mouvements à préparer.\n\n${list}\n\nMerci de confirmer dans Orla une fois le matériel et le poste de travail prêts.` });
       }
     }
     if (ev.key === 'day1') {

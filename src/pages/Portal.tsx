@@ -58,7 +58,7 @@ export function Portal() {
             <h4 style={{ marginTop: 8 }}>Mon buddy</h4>
             <div className="row"><Avatar name="Léa Fontaine" hue={140} /><div><b>Léa Fontaine</b><div className="faint">Cheffe de produit senior</div></div></div>
           </div>
-          <div className="card col"><h3>Une question ?</h3><p className="faint">Demande à Vela : « Combien de jours de congés j’aurai en 2027 ? » ou « Où se garer à Lyon ? »</p></div>
+          <div className="card col"><h3>Une question ?</h3><p className="faint">Demande à Orla : « Combien de jours de congés j’aurai en 2027 ? » ou « Où se garer à Lyon ? »</p></div>
         </div>
       </div>
 
@@ -152,7 +152,7 @@ function ElearningModal({ which, onClose }: { which: 'onboarding' | 'securite'; 
   const step = Math.min(3, Math.floor(pct / 25));
   const setPct = (n: number) => act.updateOnb({ elearning: { ...o.elearning, [which]: n } });
   return (
-    <Modal title={course.title} sub="Module SCORM généré par Vela à partir des documents internes" onClose={onClose}
+    <Modal title={course.title} sub="Module SCORM généré par Orla à partir des documents internes" onClose={onClose}
       footer={pct >= 100 ? <button className="btn primary" onClick={onClose}>Terminer</button> : step < 3 ? <button className="btn primary" onClick={() => setPct(pct + 25)}>Chapitre suivant</button> : <button className="btn primary" disabled={answer === null} onClick={() => { if (answer === course.ok) { setPct(100); act.toast('Module validé, bravo !'); } else act.toast('Pas tout à fait, réessaie'); }}>Valider ma réponse</button>}>
       <div className="progress"><i style={{ width: `${pct}%` }} /></div>
       {pct >= 100 ? <div className="callout"><span className="ico">✓</span><div>Module terminé. Il apparaît dans ton historique de formation.</div></div> : step < 3 ? (

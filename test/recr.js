@@ -16,7 +16,7 @@ const { chromium } = require('playwright');
     await p.selectOption('.rolepick select', 'recruteur'); await p.waitForTimeout(300);
     await nav('Recrutement');
     await p.screenshot({ path: `test/rep/r-${name}-home.png`, fullPage: true });
-    await p.click('button:has-text("Créer l’offre avec Vela")'); await p.waitForTimeout(400);
+    await p.click('button:has-text("Créer l’offre avec Orla")'); await p.waitForTimeout(400);
     await p.screenshot({ path: `test/rep/r-${name}-job.png`, fullPage: true });
     await nav('Onboarding');
     await p.screenshot({ path: `test/rep/r-${name}-onb.png`, fullPage: true });

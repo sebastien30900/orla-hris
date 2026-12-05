@@ -32,7 +32,7 @@ export function TeamForms({ people, me }: { people: Mini[]; me: string }) {
   return (
     <>
       <section className="card fm-mine">
-        <div className="card-h"><h3>À compléter par moi <span className="todo-n" style={{ marginLeft: 6 }}>{mine.length}</span></h3><span className="faint">Ouvre un formulaire puis « Remplir avec Vela » : Vela te pose les questions et préremplit tout</span></div>
+        <div className="card-h"><h3>À compléter par moi <span className="todo-n" style={{ marginLeft: 6 }}>{mine.length}</span></h3><span className="faint">Ouvre un formulaire puis « Remplir avec Orla » : Orla te pose les questions et préremplit tout</span></div>
         {!mine.length && <p className="faint">Tout est à jour.</p>}
         <div className="fm-cards">{mine.map(f => { const p = P(f.person); const up = f.tpl === 'upward'; const target = up ? P(P(me)?.managerId ?? '') : p; return (
           <button key={f.id} className="fm-card" onClick={() => setOpen(f)}>
@@ -76,7 +76,7 @@ function FormFill({ f, onClose }: { f: FormInst; onClose: () => void }) {
   const done = f.mgrStatus === 'termine';
   const save = (final: boolean) => { act.updateForm(f.id, { mgrPerf: perf || undefined, wellbeing: wb || f.wellbeing, strengths: a, improve: b, text: t, mgrStatus: final ? 'termine' : 'en_cours' }); act.toast(final ? 'Formulaire envoyé' : 'Brouillon enregistré'); onClose(); };
   return (
-    <Modal wide title={up ? `Feedback à ${boss?.name}` : `${TPL_L[f.tpl]} · ${p?.name}`} sub={up ? 'Ton retour reste bienveillant et factuel. Vela peut t’aider à le formuler.' : `Partie manager · échéance ${fmtDate(f.due)}`} onClose={onClose}
+    <Modal wide title={up ? `Feedback à ${boss?.name}` : `${TPL_L[f.tpl]} · ${p?.name}`} sub={up ? 'Ton retour reste bienveillant et factuel. Orla peut t’aider à le formuler.' : `Partie manager · échéance ${fmtDate(f.due)}`} onClose={onClose}
       footer={done ? <button className="btn primary" onClick={onClose}>Fermer</button> : <><button className="btn" onClick={() => save(false)}>Enregistrer le brouillon</button><button className="btn primary" onClick={() => save(true)} disabled={up ? !t.trim() : !perf}>Envoyer</button></>}>
       {up ? <>
         <FeedbackHelper boss={boss?.name ?? 'ton manager'} onDraft={setT} />
@@ -84,7 +84,7 @@ function FormFill({ f, onClose }: { f: FormInst; onClose: () => void }) {
       </> : <>
         {f.selfStatus === 'termine' && f.selfPerf && <div className="fm-self"><span className="faint">Auto-évaluation de {p?.name.split(' ')[0]} :</span> <b>{PERF_L[f.selfPerf]}</b>{f.wellbeing ? <> · bien-être <b>{WB_L[f.wellbeing]}</b></> : null}</div>}
         <div className="fm-rate"><span>Note de performance</span><div className="seg" role="group" aria-label="Note de performance">{[1, 2, 3, 4, 5].map(n => <button key={n} className={perf === n ? 'on' : ''} disabled={done} onClick={() => setPerf(n)} title={PERF_L[n]}>{n}</button>)}</div><small className="faint">{PERF_L[perf]}</small></div>
-        {gap && <div className="fm-alert">Vela : ta note est éloignée de l’auto-évaluation ({f.selfPerf} contre {perf}). Prévois des exemples concrets pour l’entretien.</div>}
+        {gap && <div className="fm-alert">Orla : ta note est éloignée de l’auto-évaluation ({f.selfPerf} contre {perf}). Prévois des exemples concrets pour l’entretien.</div>}
         {f.tpl === 'revue' && <div className="fm-rate"><span>Bien-être perçu</span><div className="seg" role="group" aria-label="Bien-être">{[1, 2, 3, 4, 5].map(n => <button key={n} className={wb === n ? 'on' : ''} disabled={done} onClick={() => setWb(n)} title={WB_L[n]}>{n}</button>)}</div><small className="faint">{WB_L[wb]}</small></div>}
         <TextAI label="Points forts" value={a} onChange={setA} demo={`${p?.name.split(' ')[0]} a très bien piloté le lancement du module de suivi, il a su embarquer les Sales et le support.`} disabled={done} />
         <TextAI label="Axes de progrès" value={b} onChange={setB} demo="Il peut déléguer davantage et formaliser plus tôt les arbitrages avec la tech." disabled={done} />
@@ -128,7 +128,7 @@ export function TextAI({ label, value, onChange, demo, disabled }: { label: stri
       <textarea className="input" rows={3} value={value} onChange={e => onChange(e.target.value)} disabled={disabled} placeholder="Dicte ou écris ton commentaire" />
       {!disabled && <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
         <MicButton onText={onChange} demoText={demo} className="btn sm voice" />
-        <button type="button" className="btn sm" disabled={!value.trim() || !!busy} onClick={async () => { setBusy('r'); setAlts(await rephrase(value)); setBusy(''); }}><span className="ai-chip">IA</span>{busy === 'r' ? 'Vela réfléchit…' : 'Proposer des reformulations'}</button>
+        <button type="button" className="btn sm" disabled={!value.trim() || !!busy} onClick={async () => { setBusy('r'); setAlts(await rephrase(value)); setBusy(''); }}><span className="ai-chip">IA</span>{busy === 'r' ? 'Orla réfléchit…' : 'Proposer des reformulations'}</button>
         <button type="button" className="btn sm" disabled={!value.trim() || !!busy} onClick={async () => { setBusy('t'); onChange(await translate(value, LANG === 'en' ? 'fr' : 'en')); setBusy(''); }}><span className="ai-chip">IA</span>{busy === 't' ? 'Traduction…' : (LANG === 'en' ? 'Traduire en français' : 'Traduire en anglais')}</button>
       </div>}
       {alts && <div className="fm-alts">{alts.map((x, i) => <button key={i} type="button" className="fm-alt" onClick={() => { onChange(x); setAlts(null); }}><small className="faint">Proposition {i + 1}, touche pour l’utiliser</small>{x}</button>)}</div>}
@@ -150,7 +150,7 @@ function FeedbackHelper({ boss, onDraft }: { boss: string; onDraft: (t: string) 
     if (sample) { try { const r = await sample(`Rédige un feedback ascendant bienveillant, factuel et constructif (modèle situation, comportement, impact, demande) en 3 à 4 phrases, en français, tutoiement, sans tiret long ni astérisques, à partir de : situation "${all[0]}", observation "${all[1]}", impact "${all[2]}", demande "${all[3]}". Réponds uniquement avec le texte.`, { modelTier: 'quick' }); onDraft(r.text.trim()); return; } catch { /* repli */ } }
     onDraft(local);
   };
-  if (!on) return <button className="btn sm fm-help" onClick={() => setOn(true)}><span className="ai-chip">IA</span>M’aider à formuler mon feedback avec Vela</button>;
+  if (!on) return <button className="btn sm fm-help" onClick={() => setOn(true)}><span className="ai-chip">IA</span>M’aider à formuler mon feedback avec Orla</button>;
   return (
     <div className="fm-chat">
       {ans.map((x, k) => <React.Fragment key={k}><div className="gmsg vela"><span className="ai-orb xs" /><div className="gbub">{Q[k]}</div></div><div className="gmsg me"><div className="gbub">{x}</div></div></React.Fragment>)}
@@ -308,7 +308,7 @@ function FormView({ f, onClose, onProfile }: { f: FormInst; onClose: () => void;
   );
 }
 
-/** Page « formulaire » : le formulaire en pleine page, à côté de Vela qui peut le remplir en discutant. */
+/** Page « formulaire » : le formulaire en pleine page, à côté d’Orla qui peut le remplir en discutant. */
 export function FormPage() {
   const { s, act } = useStore();
   const f = s.forms.find(x => x.id === s.pageArg);

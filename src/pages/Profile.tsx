@@ -75,7 +75,7 @@ export function ProfilePage() {
           )}
         </div>
         <div className="pf-act">
-          <button className="btn sm" onClick={() => act.toast('Vela résume le dossier : parcours, rémunération, points d’attention')}><span className="ai-chip">IA</span>Résumer le dossier</button>
+          <button className="btn sm" onClick={() => act.toast('Orla résume le dossier : parcours, rémunération, points d’attention')}><span className="ai-chip">IA</span>Résumer le dossier</button>
           <button className="btn sm" onClick={() => act.toast('Formulaire de changement envoyé au manager pour validation')}>Demander un changement</button>
         </div>
       </div>

@@ -1,4 +1,4 @@
-// « Remplir avec Vela » : Vela remplit un formulaire en discutant, question par question.
+// « Remplir avec Orla » : Orla remplit un formulaire en discutant, question par question.
 // Elle explique la notation, accepte qu'on l'interrompe (question, « passe », « retour », « stop »),
 // écrit chaque réponse dans le formulaire ouvert à côté, puis laisse relire et envoyer.
 import type { State } from './store';
@@ -129,7 +129,7 @@ function target(text: string, s: State): { f?: FormInst; mode?: Mode; msg?: stri
   }
   return null;
 }
-/** Demande de remplissage reconnue : traitée par Vela localement, jamais par un modèle qui pourrait dire qu'il ne sait pas faire. */
+/** Demande de remplissage reconnue : traitée par Orla localement, jamais par un modèle qui pourrait dire qu'il ne sait pas faire. */
 export const isFormIntent = (text: string, s: State) => !!target(text, s);
 
 // ---------- Moteur ----------
@@ -222,7 +222,7 @@ export function formVoice(text: string, c: FCtx, pend?: string): FReply | null {
   const a = ansOf(s, f);
   const steps = stepsOf(s, f, mode, a);
 
-  if (/^(stop|arrete|pause|plus tard|on arrete|on reprendra|annule|laisse tomber|later|cancel)/.test(t)) return { text: 'D’accord, tout est enregistré en brouillon. Dis « reprends mon formulaire » ou rouvre-le avec « Remplir avec Vela » quand tu veux.' };
+  if (/^(stop|arrete|pause|plus tard|on arrete|on reprendra|annule|laisse tomber|later|cancel)/.test(t)) return { text: 'D’accord, tout est enregistré en brouillon. Dis « reprends mon formulaire » ou rouvre-le avec « Remplir avec Orla » quand tu veux.' };
 
   if (pos === 'end') {
     if (/(envoie|envoyer|valide|c.est bon|vas.y|go\b|send|submit)/.test(t)) {

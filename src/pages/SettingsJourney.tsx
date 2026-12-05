@@ -51,7 +51,7 @@ export function JourneyPlans() {
           <button className={plan === 'offboarding' ? 'on' : ''} onClick={() => { setPlan('offboarding'); setEdit(null); }}>Offboarding</button>
         </div>
       </div>
-      <p className="muted">Chaque action est placée par rapport à la date pivot, {plan === 'onboarding' ? 'la date d’arrivée' : 'le dernier jour'} (J). Vela les classe automatiquement, les envoie à leur responsable au bon moment et construit la checklist de chaque acteur. Tu peux aussi le demander à Vela : « ajoute une formation sécurité à J+7 pour le nouvel arrivant ».</p>
+      <p className="muted">Chaque action est placée par rapport à la date pivot, {plan === 'onboarding' ? 'la date d’arrivée' : 'le dernier jour'} (J). Orla les classe automatiquement, les envoie à leur responsable au bon moment et construit la checklist de chaque acteur. Tu peux aussi le demander à Orla : « ajoute une formation sécurité à J+7 pour le nouvel arrivant ».</p>
       <div className="jp">
         {groups.map(([g, acts]) => (
           <div key={g} className="jp-g">
@@ -95,7 +95,7 @@ function ActionEditor({ a, plan, onChange, onRemove }: { a: JAction; plan: Plan;
       <div className="field"><label>Informés</label><div className="chips">{(Object.keys(JACTOR) as JActor[]).filter(w => w !== a.owner).map(w => <button key={w} type="button" className={'chip' + (a.informed.includes(w) ? ' on' : '')} onClick={() => tog(w)}>{JACTOR[w]}</button>)}</div></div>
       {a.type === 'formulaire' && <div className="field"><label>Champs du Core HR alimentés par le formulaire</label><div className="chips">{CORE_FIELDS.map(f => { const on = a.fields?.includes(f); return <button key={f} type="button" className={'chip' + (on ? ' on' : '')} onClick={() => onChange({ fields: on ? (a.fields ?? []).filter(x => x !== f) : [...(a.fields ?? []), f] })}>{f}</button>; })}</div><small className="faint">Les réponses arrivent directement dans le profil, après contrôle par les RH si le champ est sensible.</small></div>}
       {a.type === 'formation' && <div className="field"><label>Module de formation</label><input className="input" value={a.course ?? ''} onChange={e => onChange({ course: e.target.value })} placeholder="Ex. Sécurité au travail · e-learning 30 min" /></div>}
-      {a.type === 'evenement' && <div className="field"><label>Durée (minutes)</label><input className="input num" type="number" min={15} step={15} style={{ width: 100 }} value={a.duration ?? 30} onChange={e => onChange({ duration: Number(e.target.value) })} /><small className="faint">Vela propose un créneau libre dans l’agenda connecté et invite le responsable et les informés.</small></div>}
+      {a.type === 'evenement' && <div className="field"><label>Durée (minutes)</label><input className="input num" type="number" min={15} step={15} style={{ width: 100 }} value={a.duration ?? 30} onChange={e => onChange({ duration: Number(e.target.value) })} /><small className="faint">Orla propose un créneau libre dans l’agenda connecté et invite le responsable et les informés.</small></div>}
       <div className="row" style={{ justifyContent: 'flex-end' }}><button className="btn sm ghost" onClick={onRemove}>Retirer l’action</button></div>
     </div>
   );

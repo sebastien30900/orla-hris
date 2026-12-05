@@ -31,9 +31,9 @@ export interface Ind {
 
 const ATTR = (c = '') => `SORTIES(${c}) / ((EFFECTIF_DEBUT(${c}) + COMPTER(${c})) / 2) * 12 / MOIS_ECOULES()`;
 
-/** Indicateurs fournis avec Vela, dans l'ordre de la page. */
+/** Indicateurs fournis avec Orla, dans l'ordre de la page. */
 export const BUILTIN: Ind[] = [
-  { id: 'msgs', label: 'Messages clés', sec: 'msgs', kind: 'fixed', unit: 'nb', good: 'none', how: 'Rédigés par Vela à partir des indicateurs de la page, modifiables par la DRH et l’Admin HRIS.' },
+  { id: 'msgs', label: 'Messages clés', sec: 'msgs', kind: 'fixed', unit: 'nb', good: 'none', how: 'Rédigés par Orla à partir des indicateurs de la page, modifiables par la DRH et l’Admin HRIS.' },
   { id: 'hc', label: 'Effectif fin de mois', sec: 'eff', kind: 'kpi', unit: 'nb', good: 'up', formula: 'COMPTER()' },
   { id: 'women', label: 'Part de femmes', sec: 'eff', kind: 'kpi', unit: 'pct', good: 'none', formula: 'COMPTER(genre = "F") / COMPTER()' },
   { id: 'age', label: 'Âge moyen', sec: 'eff', kind: 'kpi', unit: 'ans', good: 'none', formula: 'MOYENNE(age)' },

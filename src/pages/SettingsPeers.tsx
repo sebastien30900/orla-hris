@@ -24,7 +24,7 @@ export function RepPeers() {
   return (
     <div className="col" data-testid="peer-admin">
       <div className="card col">
-        <div className="card-h"><div><h3>Benchmark entre entreprises</h3><p className="faint" style={{ margin: 0 }}>Dans le reporting, chaque indicateur peut être comparé à celui d’autres clients de Vela du même secteur, de la même tranche d’effectif, ou des deux. Les autres entreprises restent anonymes.</p></div></div>
+        <div className="card-h"><div><h3>Benchmark entre entreprises</h3><p className="faint" style={{ margin: 0 }}>Dans le reporting, chaque indicateur peut être comparé à celui d’autres clients d’Orla du même secteur, de la même tranche d’effectif, ou des deux. Les autres entreprises restent anonymes.</p></div></div>
         <label className="check" data-opt="on"><input type="checkbox" checked={c.on} onChange={e => { const v = e.target.checked; act.setPeer({ on: v, share: v }); act.toast(v ? L('Benchmark entre entreprises activé', 'Cross-company benchmark on') : L('Benchmark entre entreprises désactivé, les données d’Orféo sortent des autres benchmarks', 'Cross-company benchmark off, Orféo data leaves other benchmarks')); }} /><span>{L('Activer le benchmark entre entreprises', 'Turn on the cross-company benchmark')}<small className="faint">{L('Donnant-donnant : activé, la comparaison s’affiche dans le reporting pour les rôles cochés ci-dessous, et les indicateurs agrégés d’Orféo enrichissent le benchmark. Désactivé, rien ne s’affiche et les données d’Orféo ne sont utilisées dans aucun autre benchmark.', 'Give and take: when on, the comparison shows in reporting for the roles ticked below, and Orféo aggregated indicators feed the benchmark. When off, nothing shows and Orféo data is used in no other benchmark.')}</small></span></label>
         <div className="col" style={{ gap: 6 }}>
           <b>Rôles qui voient le benchmark</b>
@@ -39,7 +39,7 @@ export function RepPeers() {
 
       <div className="card col">
         <h3>Groupes de comparaison</h3>
-        <p className="faint" style={{ margin: 0 }}>{EN ? `Nothing to choose: Vela always compares with the finest group, same sector and same size. When fewer than ${MIN_CO} companies shared an indicator in that group, Vela moves to the same sector, then the same size, and says so in reporting. Only ratios and percentages are compared, not raw numbers like headcount or payroll. ${CMP_KEYS.filter(k => !autoStat(k).fine && autoStat(k).ok).length} of ${CMP_KEYS.length} indicators use a wider group today.` : `Rien à choisir : Vela compare toujours au groupe le plus fin, même secteur et même taille. Quand moins de ${MIN_CO} entreprises ont partagé un indicateur dans ce groupe, Vela passe au même secteur, puis à la même taille, et le précise dans le reporting. Seuls les ratios et pourcentages sont comparés, pas les nombres bruts comme l’effectif ou la masse salariale. ${CMP_KEYS.filter(k => !autoStat(k).fine && autoStat(k).ok).length} indicateurs sur ${CMP_KEYS.length} utilisent aujourd’hui un groupe élargi.`}</p>
+        <p className="faint" style={{ margin: 0 }}>{EN ? `Nothing to choose: Orla always compares with the finest group, same sector and same size. When fewer than ${MIN_CO} companies shared an indicator in that group, Orla moves to the same sector, then the same size, and says so in reporting. Only ratios and percentages are compared, not raw numbers like headcount or payroll. ${CMP_KEYS.filter(k => !autoStat(k).fine && autoStat(k).ok).length} of ${CMP_KEYS.length} indicators use a wider group today.` : `Rien à choisir : Orla compare toujours au groupe le plus fin, même secteur et même taille. Quand moins de ${MIN_CO} entreprises ont partagé un indicateur dans ce groupe, Orla passe au même secteur, puis à la même taille, et le précise dans le reporting. Seuls les ratios et pourcentages sont comparés, pas les nombres bruts comme l’effectif ou la masse salariale. ${CMP_KEYS.filter(k => !autoStat(k).fine && autoStat(k).ok).length} indicateurs sur ${CMP_KEYS.length} utilisent aujourd’hui un groupe élargi.`}</p>
         <div className="scroll-x">
           <table className="t resp" data-testid="peer-groups">
             <thead><tr><th>Niveau</th><th>Entreprises</th><th>Indicateurs comparés</th><th>Masqués</th></tr></thead>
@@ -63,7 +63,7 @@ export function RepPeers() {
 
       <div className="card col" data-testid="peer-tenant">
         <h3>Côté plateforme : tenants et données partagées</h3>
-        <p className="faint" style={{ margin: 0 }}>Chaque client de Vela est un tenant isolé. Le benchmark ne casse pas cette isolation : seules des valeurs agrégées en sortent.</p>
+        <p className="faint" style={{ margin: 0 }}>Chaque client d’Orla est un tenant isolé. Le benchmark ne casse pas cette isolation : seules des valeurs agrégées en sortent.</p>
         <dl className="kv">
           <dt>Tenant</dt><dd className="num">{TENANT.id}</dd>
           <dt>{L('Hébergement', 'Hosting')}</dt><dd>{L(`${TENANT.region}, base de données dédiée`, `${TENANT.region}, dedicated database`)}</dd>
@@ -81,7 +81,7 @@ export function RepPeers() {
         </ol>
         <ul className="faint peer-rules">
           <li>Arrêt du partage : les agrégats d’Orféo sont retirés du benchmark sous 30 jours et l’accès à la comparaison est coupé.</li>
-          <li>Secteur et tranche d’effectif sont des attributs du tenant, gérés dans le back-office Vela et vérifiés à chaque renouvellement.</li>
+          <li>Secteur et tranche d’effectif sont des attributs du tenant, gérés dans le back-office Orla et vérifiés à chaque renouvellement.</li>
           <li>Contrat : clause dédiée dans l’accord de sous-traitance des données (DPA). Chaque activation est tracée dans le journal d’administration.</li>
         </ul>
       </div>

@@ -36,7 +36,7 @@ export function PositionForm({ d, setD, filledKeys = [] }: { d: PosDraft; setD: 
       <Field label="Fiche de poste" hint="Elle servira à générer l'annonce et à évaluer la correspondance des CV.">
         <textarea id="pf-desc" className={f('jobDesc')} rows={8} value={d.jobDesc} onChange={e => up({ jobDesc: e.target.value })} placeholder="Mission, responsabilités, profil recherché" />
       </Field>
-      <div><button className="btn sm" onClick={writeDesc} disabled={!d.title}><span className="ai-chip">IA</span>Rédiger la fiche avec Vela</button></div>
+      <div><button className="btn sm" onClick={writeDesc} disabled={!d.title}><span className="ai-chip">IA</span>Rédiger la fiche avec Orla</button></div>
     </div>
   );
 }
@@ -79,7 +79,7 @@ export function Positions() {
       {approvedGroups.filter(g => g[0].managerId === 'marc').map(g => (
         <div key={g[0].id} className="callout" style={{ marginBottom: 16 }}>
           <span className="ico">✓</span>
-          <div style={{ flex: 1 }}><b>{g.length} position{g.length > 1 ? 's' : ''} « {g[0].title} » approuvée{g.length > 1 ? 's' : ''}{needsCeo(g[0].grade, s.config) ? ' par la DRH et le CEO' : ' par la DRH (validation CEO non requise pour le grade ' + g[0].grade + ')'}.</b><div className="muted">Vela peut transformer la fiche de poste en une annonce unique pour {g.length > 1 ? `les ${g.length} postes` : 'ce poste'}, avec le modèle Orféo.</div></div>
+          <div style={{ flex: 1 }}><b>{g.length} position{g.length > 1 ? 's' : ''} « {g[0].title} » approuvée{g.length > 1 ? 's' : ''}{needsCeo(g[0].grade, s.config) ? ' par la DRH et le CEO' : ' par la DRH (validation CEO non requise pour le grade ' + g[0].grade + ')'}.</b><div className="muted">Orla peut transformer la fiche de poste en une annonce unique pour {g.length > 1 ? `les ${g.length} postes` : 'ce poste'}, avec le modèle Orféo.</div></div>
           {(s.role === 'rh' || s.role === 'recruteur') && <button className="btn primary" onClick={() => act.createJob(g.map(p => p.id))}>Générer l’annonce</button>}
         </div>
       ))}
@@ -130,7 +130,7 @@ export function Positions() {
       </section>
 
       {creating && (
-        <Modal title="Nouvelle position" sub="Astuce : tu peux aussi dire « Vela, crée deux positions de product project manager sous Marc »" onClose={() => setCreating(false)} wide
+        <Modal title="Nouvelle position" sub="Astuce : tu peux aussi dire « Orla, crée deux positions de product project manager sous Marc »" onClose={() => setCreating(false)} wide
           footer={<><button className="btn ghost" onClick={() => setCreating(false)}>Annuler</button><button className="btn" onClick={() => { act.createPositions(draft, draft.count, false); setCreating(false); }}>Enregistrer en brouillon</button><button className="btn primary" disabled={!draft.title} onClick={submit}>{needsCeo(draft.grade || 'G9', s.config) ? 'Envoyer en validation (DRH puis CEO)' : 'Envoyer en validation (DRH)'}</button></>}>
           <PositionForm d={draft} setD={setDraft} />
         </Modal>

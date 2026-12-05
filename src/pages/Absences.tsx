@@ -46,7 +46,7 @@ export function AbsencesPage() {
   return (
     <>
       <div className="page-h"><div><div className="eyebrow">Absences</div><h1>{tab === 'moi' ? 'Mes absences' : tab === 'equipe' ? 'Absences de l’équipe' : 'Absences du périmètre'}</h1>
-        <p className="muted">{tab === 'moi' ? 'Tes compteurs, ton calendrier et tes demandes. Tu peux aussi dire à Vela « pose-moi vendredi en télétravail ».' : 'Qui est absent, qui est en télétravail, et les demandes à traiter.'}</p></div></div>
+        <p className="muted">{tab === 'moi' ? 'Tes compteurs, ton calendrier et tes demandes. Tu peux aussi dire à Orla « pose-moi vendredi en télétravail ».' : 'Qui est absent, qui est en télétravail, et les demandes à traiter.'}</p></div></div>
       {tabs.length > 1 && <div className="tabs" role="tablist">{tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={'tab' + (tab === k ? ' active' : '')} onClick={() => act.go('absences', k)}>{l}</button>)}</div>}
       {tab === 'moi' && <MyAbsences />}
       {tab === 'equipe' && <TeamAbsences people={reportsOf(ROLE_PERSON[s.role], false).filter(p => !p.hireDate || p.hireDate <= s.today)} validate />}
@@ -195,7 +195,7 @@ export function AbsenceRequest({ me, init = {}, onClose }: { me: Mini; init?: { 
   };
   const groups = (['compteur', 'teletravail', 'evenement', 'maladie'] as const).map(c => [c, types.filter(x => x.cat === c)] as const).filter(g => g[1].length);
   return (
-    <Modal title="Poser une absence" sub="Ou dis simplement à Vela « pose-moi la semaine du 21 décembre »." onClose={onClose}
+    <Modal title="Poser une absence" sub="Ou dis simplement à Orla « pose-moi la semaine du 21 décembre »." onClose={onClose}
       footer={<><button className="btn ghost" onClick={onClose}>Annuler</button><button className="btn primary" disabled={!n || over || !!cap || needFile} onClick={send} title={needFile ? 'Ajoute la pièce jointe pour envoyer' : undefined}>{t.validation === 'info' ? 'Déclarer' : 'Envoyer la demande'}</button></>}>
       <Field label="Type d’absence"><select className="input" value={type} onChange={e => setType(e.target.value)}>{groups.map(([c, l]) => <optgroup key={c} label={CAT_L[c]}>{l.map(x => <option key={x.id} value={x.label}>{x.label}</option>)}</optgroup>)}</select></Field>
       <div className="grid2">

@@ -11,7 +11,7 @@ import type { BadgeDef } from '../gamifConfig';
 
 const hueOf = (id: string) => (id === 'journeh' ? 12 : byId(id)?.hue ?? 200);
 
-/** Ouvre la fenêtre d'envoi d'un kudo depuis n'importe où (accueil, profil, Vela). */
+/** Ouvre la fenêtre d'envoi d'un kudo depuis n'importe où (accueil, profil, Orla). */
 export const openKudo = (to?: string) => window.dispatchEvent(new CustomEvent('vela-kudo', { detail: to ?? '' }));
 
 /** Fenêtre d'envoi d'un kudo, montée une seule fois dans l'application. */
@@ -144,7 +144,7 @@ export function KudosRecap({ pid }: { pid: string }) {
   return (
     <section className="fd-sec kudo-recap" data-testid="kudos-recap">
       <h4><span className="ai-chip">IA</span> Kudos reçus en {year} <small className="faint">{l.length > 1 ? `${l.length} messages` : '1 message'}</small></h4>
-      <p className="faint" style={{ margin: '0 0 8px' }}>Vela te les propose comme exemples concrets pour ton commentaire. Ils ne comptent pas dans la note.</p>
+      <p className="faint" style={{ margin: '0 0 8px' }}>Orla te les propose comme exemples concrets pour ton commentaire. Ils ne comptent pas dans la note.</p>
       <ul className="kudo-l">{l.slice(0, 3).map(k => <li key={k.id}><Avatar name={nameOf(k.from)} hue={hueOf(k.from)} size="sm" /><div><div className="row" style={{ gap: 6 }}><b>{nameOf(k.from)}</b><span className="faint">{fmtDate(k.date, { short: true })}</span>{k.value && <span className="pill accent">◆ {k.value}</span>}</div><p>{k.text}</p></div></li>)}</ul>
     </section>
   );
@@ -194,7 +194,7 @@ export function NotifPrefs({ onClose }: { onClose: () => void }) {
         {row('nRhythm', 'Ma semaine d’apprentissage n’est pas encore comptée (rappel le jeudi)', c.rhythm.on && c.notif.rhythm && rhythmOn(s, me))}
         <p className="faint" style={{ margin: 0 }}>Les actions à faire (validations, formulaires, formations obligatoires) restent toujours notifiées.</p>
         <h4 style={{ margin: '6px 0 0' }}>Canaux</h4>
-        <label className="check"><input type="checkbox" checked disabled /><span>Dans Vela (cloche)</span></label>
+        <label className="check"><input type="checkbox" checked disabled /><span>Dans Orla (cloche)</span></label>
         <label className="check"><input type="checkbox" checked={p.mail !== false} onChange={e => act.setPrefs(me, { mail: e.target.checked })} /><span>Par mail</span></label>
         <label className="check"><input type="checkbox" checked={p.push !== false} onChange={e => act.setPrefs(me, { push: e.target.checked })} /><span>Sur mobile</span></label>
         {c.rhythm.on && <label className="check"><input type="checkbox" checked={rhythmOn(s, me)} onChange={e => act.setPrefs(me, { rhythm: e.target.checked })} /><span>Suivre mon rythme d’apprentissage hebdomadaire</span></label>}
@@ -228,7 +228,7 @@ export function GamifKudos() {
         <Field label="Visibilité">
           <div className="seg" role="group" aria-label="Visibilité"><button className={c.visibility === 'public' ? 'on' : ''} onClick={() => set({ visibility: 'public' })}>L’auteur choisit (fil ou privé)</button><button className={c.visibility === 'prive' ? 'on' : ''} onClick={() => set({ visibility: 'prive' })}>Toujours privé</button></div>
         </Field>
-        <label className="check"><input type="checkbox" checked={c.ai} onChange={e => set({ ai: e.target.checked })} /><span>Vela aide à rendre le message précis</span></label>
+        <label className="check"><input type="checkbox" checked={c.ai} onChange={e => set({ ai: e.target.checked })} /><span>Orla aide à rendre le message précis</span></label>
         <label className="check"><input type="checkbox" checked={c.inReview} onChange={e => set({ inReview: e.target.checked })} /><span>Proposer au manager les kudos reçus pendant l’évaluation annuelle (exemples pour le commentaire, sans effet sur la note)</span></label>
         <label className="check"><input type="checkbox" checked={c.nudge} onChange={e => set({ nudge: e.target.checked })} /><span>Signaler en privé au manager un membre de l’équipe sans retour positif depuis</span></label>
         {c.nudge && <span className="row" style={{ gap: 8, marginLeft: 26 }}><input className="input num" style={{ width: 90 }} type="number" min={30} max={365} value={c.nudgeDays} onChange={e => set({ nudgeDays: Math.max(30, Math.min(365, Number(e.target.value) || 90)) })} aria-label="Jours sans kudo" /><span>jours</span></span>}

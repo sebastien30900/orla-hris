@@ -1,4 +1,4 @@
-/* Simplification UX (décembre 2026) : icônes au trait, navigation courte, Vela comme porte d'entrée unique,
+/* Simplification UX (décembre 2026) : icônes au trait, navigation courte, Orla comme porte d'entrée unique,
    « À faire » traité sur place, accueil plus calme, en-têtes sans phrase d'aide, administration par la demande. */
 
 .ic { display: inline-block; vertical-align: middle; flex: none; }
@@ -20,7 +20,7 @@
 .rolepick.compact select { max-width: 92px; font-size: 12.5px; }
 .demo-tag { font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--signal); }
 
-/* En-tête : recherche qui sert aussi de porte d'entrée vers Vela, avatar en menu personnel */
+/* En-tête : recherche qui sert aussi de porte d'entrée vers Orla, avatar en menu personnel */
 .gs-spark { color: var(--accent); display: inline-grid; place-items: center; }
 .gs-mic { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--accent); color: var(--accent-ink); cursor: pointer; flex: none; }
 .gs-mic:hover { filter: brightness(1.08); }
@@ -45,7 +45,7 @@
 .help-q { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-left: 8px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink-3); cursor: pointer; vertical-align: middle; padding: 0; }
 .help-q:hover, .page-h.show-help .help-q { color: var(--accent); border-color: var(--accent); }
 
-/* Vela a repéré */
+/* Orla a repéré */
 .insight { border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); background: linear-gradient(180deg, var(--accent-soft), var(--surface) 70%); }
 .ins-h { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; color: var(--accent); }
 .ins-h b { color: var(--ink); font-size: 15px; }
@@ -94,7 +94,7 @@
 .take-l li .link { margin-left: 8px; font-size: 13px; }
 .take .dash-links { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
-/* Administration : on décrit le besoin, Vela configure */
+/* Administration : on décrit le besoin, Orla configure */
 .adm-hero { background: linear-gradient(135deg, var(--nav), #1d4a4f); color: #e8f2f1; border-radius: 14px; padding: 24px 26px; margin-bottom: 16px; }
 .adm-hero h2 { color: #fff; font-size: 22px; margin: 0 0 4px; }
 .adm-hero p { color: #a9c4c4; margin: 0; }
@@ -122,7 +122,7 @@
 .adm-ico { display: inline-grid; place-items: center; color: var(--ink-3); }
 @media (max-width: 760px) { .adm-fams { grid-template-columns: minmax(0, 1fr); } .adm-hero { padding: 18px; } }
 
-/* Mobile : Vela au centre de la barre d'onglets, plus rien ne flotte */
+/* Mobile : Orla au centre de la barre d'onglets, plus rien ne flotte */
 .bottom-nav .vela-tab.fab { position: static; display: flex; flex-direction: column; align-items: center; gap: 2px; background: none; color: var(--accent); box-shadow: none; padding: 0 4px 6px; border-radius: 10px; font-weight: 700; overflow: visible; }
 .bottom-nav .vela-tab.fab.active { background: none; }
 .vela-orb { width: 52px; height: 52px; margin-top: -24px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, #5fd3c6, #0d6e6e 60%, #0a3f40); box-shadow: 0 6px 18px rgba(13,110,110,.45), 0 0 0 4px var(--surface); color: #fff; }

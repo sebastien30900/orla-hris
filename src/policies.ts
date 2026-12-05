@@ -1,4 +1,4 @@
-// Politiques RH déposées par l'Admin SIRH : Vela les lit pour répondre aux collaborateurs
+// Politiques RH déposées par l'Admin SIRH : Orla les lit pour répondre aux collaborateurs
 // et pour vérifier que le paramétrage de l'outil les respecte. Documents et règles fictifs.
 import type { State } from './store';
 import type { Config } from './data';
@@ -10,7 +10,7 @@ export type PolicyRule = { fr: string; en: string; ref?: string; check?: PolicyC
 export type PolicyDoc = {
   id: string; title: string; titleEn: string; country: 'FR' | 'UK' | 'all'; updated: string; pages: number; owner: string;
   answers: boolean; config: boolean; audience: 'tous' | 'managers' | 'rh'; status: 'lu' | 'lecture';
-  /** Libellés des liens proposés par Vela dans ses réponses (sources). */
+  /** Libellés des liens proposés par Orla dans ses réponses (sources). */
   links: string[]; rules: PolicyRule[]; body: string; uses: number; file?: string; added?: boolean;
 };
 export type PolicyQ = { id: string; q: string; who: string; at: string; n: number; answer?: string; answeredAt?: string };
@@ -34,10 +34,10 @@ export const SEED_POLICIES: PolicyDoc[] = [
       { fr: 'Arrêt maladie : arrêt transmis sous 48 heures, sans jour de carence', en: 'Sick leave: doctor’s note within 48 hours, no waiting day', ref: 'art. 5', check: { kind: 'attach', id: 'mal', value: 'oblig' } },
     ] },
   { id: 'pol-tt', title: 'Charte télétravail', titleEn: 'Remote work charter', country: 'FR', updated: '2025-03-12', pages: 6, owner: 'Direction RH', answers: true, config: true, audience: 'tous', status: 'lu', links: ['Charte télétravail'], uses: 37,
-    body: "Télétravail : 2 jours par semaine au plus, jours habituels et ponctuels à déclarer dans Vela, sans validation, le manager est informé. Pas de télétravail le premier mois de la période d'essai. Allocation de 30 € nets par mois et 400 € d'équipement à l'arrivée. Télétravail depuis l'étranger : 20 jours par an maximum dans l'Union européenne, avec accord RH préalable.",
+    body: "Télétravail : 2 jours par semaine au plus, jours habituels et ponctuels à déclarer dans Orla, sans validation, le manager est informé. Pas de télétravail le premier mois de la période d'essai. Allocation de 30 € nets par mois et 400 € d'équipement à l'arrivée. Télétravail depuis l'étranger : 20 jours par an maximum dans l'Union européenne, avec accord RH préalable.",
     rules: [
       { fr: '2 jours de télétravail par semaine au plus', en: 'Up to 2 remote days a week', ref: 'art. 3', check: { kind: 'ttMax', country: 'FR', value: 2 } },
-      { fr: 'Déclaré dans Vela, sans validation, le manager est informé', en: 'Declared in Vela, no approval needed, the manager is informed', ref: 'art. 4' },
+      { fr: 'Déclaré dans Orla, sans validation, le manager est informé', en: 'Declared in Orla, no approval needed, the manager is informed', ref: 'art. 4' },
       { fr: 'Allocation de 30 € nets par mois et 400 € d’équipement à l’arrivée', en: '€30 net a month allowance and €400 of equipment when joining', ref: 'art. 6' },
       { fr: 'Depuis l’étranger : 20 jours par an dans l’Union européenne, avec accord RH', en: 'From abroad: 20 days a year within the EU, with HR approval', ref: 'art. 8' },
     ] },
@@ -88,14 +88,14 @@ const EN = () => LANG === 'en';
 export const polTitle = (d: PolicyDoc) => (EN() ? d.titleEn : d.title);
 export const ruleText = (r: PolicyRule) => (EN() ? r.en : r.fr);
 
-/** Document cité par un lien de réponse de Vela. */
+/** Document cité par un lien de réponse d’Orla. */
 export const docForLink = (s: State, label: string) => s.policies.find(d => d.links.includes(label));
 
 export type PolicyGap = { doc: PolicyDoc; rule: PolicyRule; ok: boolean; current: string; expected: string; patch?: (c: Config) => Partial<Config>; where?: string };
 const days = (n?: number) => (n === undefined ? (EN() ? 'not set' : 'non renseigné') : EN() ? `${n} day${n > 1 ? 's' : ''}` : `${n} jour${n > 1 ? 's' : ''}`);
 const ATT: Record<string, [string, string]> = { oblig: ['obligatoire', 'mandatory'], option: ['facultative', 'optional'], non: ['aucune', 'none'] };
 
-/** Compare les règles des politiques actives au paramétrage de Vela. */
+/** Compare les règles des politiques actives au paramétrage d’Orla. */
 export function policyGaps(s: State): PolicyGap[] {
   const out: PolicyGap[] = [];
   const c = s.config;
@@ -129,7 +129,7 @@ export function policyGaps(s: State): PolicyGap[] {
   return out;
 }
 
-/** Texte des politiques actives, transmis à l'IA de Vela avec la source de chaque passage. */
+/** Texte des politiques actives, transmis à l'IA d’Orla avec la source de chaque passage. */
 export function policyText(s: State): string {
   const docs = s.policies.filter(d => d.answers && d.status === 'lu');
   const faq = s.policyQs.filter(q => q.answer);
@@ -145,7 +145,7 @@ export function sameQ(a: string, b: string) {
   const common = B.filter(w => A.has(w)).length;
   return common >= Math.max(2, Math.ceil(Math.min(A.size, B.length) * 0.66));
 }
-/** Question sur un droit ou une règle RH, que Vela n'a pas su traiter autrement. */
+/** Question sur un droit ou une règle RH, qu’Orla n'a pas su traiter autrement. */
 export const isPolicyQuestion = (t: string) => /(ai.je droit|j.ai droit|a.t.on droit|on a droit|puis.je|est.ce que (je|j.|on) (peu|pourrai|doi|a )|est.il possible|sont.ils|est.ce (possible|autorise|rembourse|pris en charge)|rembours|pris en charge|prise en charge|politique|regle|autorise|\bcan i\b|am i allowed|allowed to|do i get|is it possible|is there a policy|policy on|covered by|reimburs)/.test(t);
 
 // ---------- Assistant RH : garde-fous, contexte de la personne, couverture des thèmes, offres de mobilité ----------
@@ -191,7 +191,7 @@ const OFFERS: Offer[] = [
   { id: 'of6', title: 'Chargée de formation', dept: 'RH', site: 'Lyon', contract: 'CDI', since: '2026-11-28' },
   { id: 'of7', title: 'Alternance marketing produit', dept: 'Marketing', site: 'Paris', contract: 'Alternance', since: '2026-12-02' },
 ];
-/** Offres ouvertes à la mobilité : catalogue mis à jour chaque nuit, plus les positions approuvées dans Vela. */
+/** Offres ouvertes à la mobilité : catalogue mis à jour chaque nuit, plus les positions approuvées dans Orla. */
 export const offersOf = (s: State): Offer[] => [...OFFERS, ...s.positions.filter(p => p.status === 'approuvee').map(p => ({ id: p.id, title: p.title, dept: p.dept, site: (p.location as Offer['site']) || 'Paris', contract: p.contract, since: s.today }))];
 const DEPTS: [RegExp, string][] = [[/\btech|developp|engineer|ingenieur/, 'Tech'], [/produit|product/, 'Produit'], [/sales|vente|commercial/, 'Sales'], [/marketing/, 'Marketing'], [/customer|client/, 'Customer success'], [/\brh\b|ressources humaines|\bhr\b/, 'RH']];
 /** Recherche à facettes : site, département, type de contrat. */

@@ -1,4 +1,4 @@
-// Profil public dicté à Vela : compétences, expériences, langues, centres d'intérêt, présentation.
+// Profil public dicté à Orla : compétences, expériences, langues, centres d'intérêt, présentation.
 import type { State } from './store';
 import { ROLE_PERSON } from './store';
 import { norm } from './util';

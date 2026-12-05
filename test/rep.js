@@ -28,7 +28,7 @@ const { chromium } = require('playwright');
     await p.click('.fam-row >> nth=2'); await p.waitForTimeout(400);
     await p.screenshot({ path: `test/rep/${name}-cell.png` });
     await p.click('.drawer [aria-label=Fermer]'); await p.waitForTimeout(200);
-    await p.click('.tab:has-text("Données de marché")'); await p.waitForTimeout(200); await p.click('text=Lancer la veille Vela'); await p.waitForTimeout(4000);
+    await p.click('.tab:has-text("Données de marché")'); await p.waitForTimeout(200); await p.click('text=Lancer la veille Orla'); await p.waitForTimeout(4000);
     await p.screenshot({ path: `test/rep/${name}-scan.png`, fullPage: true });
     await p.click('.seg button:has-text("Collecté")'); await p.waitForTimeout(300);
     await p.screenshot({ path: `test/rep/${name}-collecte.png`, fullPage: true });

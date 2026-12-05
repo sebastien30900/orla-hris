@@ -1,5 +1,5 @@
 // Benchmark de rémunération : points de marché collectés par les recruteurs en entretien
-// et salaires publiés dans les offres d'emploi, collectés par Vela (transparence salariale).
+// et salaires publiés dans les offres d'emploi, collectés par Orla (transparence salariale).
 import { A, DATA, JOB_FAMILIES, SITES, mLabel } from './engine';
 
 export const BENCH_MIN = 5; // pas de statistique de marché sous 5 points
@@ -26,7 +26,7 @@ export const TITLES: Record<string, string[]> = {
 const COMPANIES = ['Shippeo', 'Kardinal', 'Upply', 'Hivency', 'Ouihelp', 'Sezane', 'Payfit', 'Alan', 'Qonto', 'Swile', 'Ledger', 'Mirakl', 'Lydia', 'BlaBlaCar', 'Doctolib', 'Back Market', 'Malt', 'Spendesk', 'Agicap', 'Pennylane', 'Libeo', 'Botify', 'Contentsquare', 'ManoMano', 'Vinted', 'Ankorstore', 'Indy', 'Brevo', 'Aircall', 'Dataiku'];
 const EMPLOYER_TYPES = ['Éditeur SaaS de 200 à 500 salariés', 'Éditeur SaaS de plus de 500 salariés', 'Start-up de moins de 200 salariés', 'ESN ou cabinet de conseil', 'Grand groupe industriel', 'Transporteur ou logisticien'];
 export const SITES_WEB = ['Welcome to the Jungle', 'LinkedIn', 'Indeed', 'APEC', 'Hellowork'];
-export const RECRUITERS = ['Lucie Garnier', 'Camille Laurent', 'Vela (préqualification)'];
+export const RECRUITERS = ['Lucie Garnier', 'Camille Laurent', 'Orla (préqualification)'];
 
 export interface Point {
   id: string; src: 'entretien' | 'offre'; m: number; jf: number; gr: number; s: number; fixe: number;

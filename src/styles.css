@@ -666,7 +666,7 @@ ul.plain, ol.plain { margin: 0; padding-left: 18px; display: grid; gap: 6px; col
 .pbar span { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
 @media (max-width: 900px) { .pf-grid { grid-template-columns: minmax(0, 1fr); } .pf-pay { grid-template-columns: minmax(0, 1fr); } .pf-act { flex-direction: row; flex-wrap: wrap; } .avatar.xl { width: 64px; height: 64px; } .pf-nav { top: 52px; overflow-x: auto; flex-wrap: nowrap; } }
 
-/* ---------- Conversation guidée Vela ---------- */
+/* ---------- Conversation guidée Orla ---------- */
 .ai-orb.sm { width: 26px; height: 26px; }
 .ai-orb.xs { width: 22px; height: 22px; }
 .modal.gchat { width: min(680px, 100%); height: min(760px, 92vh); display: flex; flex-direction: column; }
@@ -1086,7 +1086,7 @@ button.choice:hover { border-color: var(--accent); }
 @media (max-width: 900px) { .topbar .gs { order: 10; flex: 1 1 100%; max-width: none; min-width: 0; padding: 8px 12px; box-shadow: none; } .gs-k { display: none; } .gs-in { font-size: 16px; } }
 .org-search { position: relative; flex: 1; min-width: 200px; max-width: 360px; }
 .kv dd { overflow-wrap: anywhere; min-width: 0; } .wz-log li { overflow-wrap: anywhere; }
-/* v14 : remplir avec Vela, échelles de notation, formulaire en page */
+/* v14 : remplir avec Orla, échelles de notation, formulaire en page */
 .fd-vela { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin-bottom: 12px; border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); border-radius: 14px; background: var(--accent-soft); }
 .fd-vela > div { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
 .fd-vela .ai-orb { width: 26px; height: 26px; flex: none; }
@@ -1118,7 +1118,7 @@ button.choice:hover { border-color: var(--accent); }
 .avatar.av-link { cursor: pointer; transition: box-shadow .15s; }
 .avatar.av-link:hover { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
 .faces .avatar.av-link:hover { box-shadow: 0 0 0 2px var(--accent); }
-/* Réponse à un mail dans Vela */
+/* Réponse à un mail dans Orla */
 .mail-reply { padding: 10px 12px; border-top: 1px solid var(--line); }
 .mail-b .link { word-break: break-all; }
 /* Profil public */

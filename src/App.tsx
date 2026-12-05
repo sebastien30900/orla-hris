@@ -73,9 +73,9 @@ function navBase(role: Role, counts: Record<string, number>): { sec?: string; it
 const AUTOTEST = (() => { try { return navigator.webdriver && !localStorage.getItem('vela-tour'); } catch { return false; } })();
 
 const TOUR = [
-  { ico: '👋', t: 'Bienvenue sur Vela, Leïla', d: 'C’est l’espace RH d’Orféo. Tout ce qui concerne ton arrivée, puis ta vie chez Orféo, se passe ici, sur ordinateur comme sur mobile.' },
+  { ico: '👋', t: 'Bienvenue sur Orla, Leïla', d: 'C’est l’espace RH d’Orféo. Tout ce qui concerne ton arrivée, puis ta vie chez Orféo, se passe ici, sur ordinateur comme sur mobile.' },
   { ico: '➜', t: 'Mon arrivée', d: 'Tes étapes avant et après le premier jour : signer ta promesse, compléter tes informations, suivre tes e-learnings, ton rapport d’étonnement et le questionnaire à 3 mois. Cet espace disparaît après 6 mois.' },
-  { ico: '◉', t: 'Vela, ton assistant', d: 'Pose une question ou demande une action, à l’écrit ou à la voix : « il me reste combien de congés ? », « j’ai déménagé ». Vela prépare tout et tu valides.' },
+  { ico: '◉', t: 'Orla, ton assistante', d: 'Pose une question ou demande une action, à l’écrit ou à la voix : « il me reste combien de congés ? », « j’ai déménagé ». Orla prépare tout et tu valides.' },
   { ico: '🔔', t: 'La cloche', d: 'Les messages d’Orféo et les actions à faire arrivent en haut à droite, même ceux qui partent aussi par mail.' },
   { ico: '⚙', t: 'Ton menu', d: 'Ta photo, en haut à droite, ouvre ton profil et tes réglages : langue, devise, notifications.' },
 ];
@@ -88,7 +88,7 @@ function FirstTour() {
   const close = () => set(s => ({ ...s, tourSeen: true, tourDone: never || s.tourDone }));
   const st = TOUR[i];
   return (
-    <div className="overlay" role="dialog" aria-label="Découvrir Vela">
+    <div className="overlay" role="dialog" aria-label="Découvrir Orla">
       <div className="modal tour">
         <div className="tour-ico" aria-hidden="true">{st.ico}</div>
         <h2>{st.t}</h2>
@@ -157,7 +157,7 @@ function OrgPage() {
 
 export function App() {
   const { s, act } = useStore();
-  // Vela reste fermée tant qu'on ne lui demande rien : la barre du haut, la voix ou un bouton l'ouvrent.
+  // Orla reste fermée tant qu'on ne lui demande rien : la barre du haut, la voix ou un bouton l'ouvrent.
   const [aiOpen, setAiOpenRaw] = useState(() => {
     if (typeof window === 'undefined') return false;
     try { const v = localStorage.getItem('vela-ai'); if (v) return v === '1' && window.innerWidth > 1280; } catch { /* stockage indisponible */ }
@@ -179,7 +179,7 @@ export function App() {
   const nav = navFor(s.role, counts);
   const flat = nav.flatMap(g => g.items).filter(i => !i.soon);
   const isOn = (it: NavItem) => s.page === it.id || (!!it.talent && TALENT_PAGES.includes(s.page));
-  // Mobile : cinq onglets fixes, Vela au centre, le reste dans Menu.
+  // Mobile : cinq onglets fixes, Orla au centre, le reste dans Menu.
   const second = flat[1];
   const fourth = flat.find(i => i !== second && i.id === 'absences') ?? flat[2];
   const short = (l: string) => (l.startsWith('Mon ') || l.startsWith('Mes ') ? l.split(' ')[1] : l.split(' ')[0]).replace(/^./, c => c.toUpperCase());
@@ -217,7 +217,7 @@ export function App() {
   return (
     <div className={'app' + (aiOpen ? ' with-ai' : '')}>
       <nav className="nav" aria-label="Navigation principale">
-        <div className="brand"><span className="brand-mark">V</span><div><b>Vela</b><small>Espace Orféo · 340 salariés</small></div></div>
+        <div className="brand"><span className="brand-mark">O</span><div><b>Orla</b><small>Espace Orféo · 340 salariés</small></div></div>
         <div style={{ height: 6 }} />
         {flat.filter(it => !it.bottom).map(it => (
           <button key={it.id} className={'nav-item' + (isOn(it) ? ' active' : '')} onClick={() => act.go(it.id)}>
@@ -235,7 +235,7 @@ export function App() {
 
       <div className="main">
         <header className="topbar">
-          <span className="m-brand"><span className="brand-mark" style={{ width: 26, height: 26 }}>V</span>Vela</span>
+          <span className="m-brand"><span className="brand-mark" style={{ width: 26, height: 26 }}>O</span>Orla</span>
           <GlobalSearch onAsk={ask} onOpen={() => setAiOpen(true)} />
           {narrow && <DemoPersona compact />}
           <span className="top-icons"><Bell /><SettingsMenu /></span>
@@ -248,7 +248,7 @@ export function App() {
       {aiOpen && <Assistant onClose={() => setAiOpen(false)} />}
       <nav className="bottom-nav" aria-label="Navigation">
         {[flat[0], second].filter(Boolean).map(it => <button key={it.id} className={isOn(it) ? 'active' : ''} onClick={() => act.go(it.id)}><span className="ico" aria-hidden="true"><Icon n={it.ico} s={20} /></span>{short(it.label)}{!!it.count && <span className="dotc">{it.count}</span>}</button>)}
-        <button className={'vela-tab fab' + (aiOpen ? ' active' : '')} onClick={() => setAiOpen(true)} aria-label="Parler à Vela"><span className="vela-orb" aria-hidden="true"><Icon n="mic" s={24} w={2} /></span>Vela</button>
+        <button className={'vela-tab fab' + (aiOpen ? ' active' : '')} onClick={() => setAiOpen(true)} aria-label="Parler à Orla"><span className="vela-orb" aria-hidden="true"><Icon n="mic" s={24} w={2} /></span>Orla</button>
         {fourth && <button className={isOn(fourth) ? 'active' : ''} onClick={() => act.go(fourth.id)}><span className="ico" aria-hidden="true"><Icon n={fourth.ico} s={20} /></span>{short(fourth.label)}{!!fourth.count && <span className="dotc">{fourth.count}</span>}</button>}
         <button className={more ? 'active' : ''} onClick={() => setMore(true)}><span className="ico" aria-hidden="true"><Icon n="menu" s={20} /></span>Menu</button>
       </nav>

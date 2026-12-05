@@ -243,7 +243,7 @@ function Summary({ id }: { id: string }) {
         <Avatar name={p.name} hue={p.hue} size="lg" />
         <div style={{ minWidth: 0, flex: 1 }}><div className="eyebrow">Fiche synthèse</div><h1>{p.name}</h1><div className="faint">{p.title} · {p.dept} · {p.location} · manager {mgr?.name}</div></div>
         <div className="row sum-a">
-          <button className="btn sm" onClick={() => act.toast('Vela prépare ton 1:1 à partir des objectifs et du dernier feedback')}><span className="ai-chip">IA</span>Préparer un 1:1</button>
+          <button className="btn sm" onClick={() => act.toast('Orla prépare ton 1:1 à partir des objectifs et du dernier feedback')}><span className="ai-chip">IA</span>Préparer un 1:1</button>
           <button className="btn sm" onClick={() => act.toast('Kudos publié dans le fil')}>Envoyer un kudos</button>
         </div>
       </div>

@@ -7,7 +7,7 @@ const Q = ['Il me reste combien de jours de RTT ?', 'J’ai déménagé, j’ai 
   await p.addInitScript(() => { try { if (!localStorage.getItem('vela-lang')) localStorage.setItem('vela-lang', 'fr'); } catch (e) {} }); await p.goto('file:///home/user/hris/dist/index.html'); await p.waitForTimeout(3600);
   for (const role of ['manager', 'collab']) {
     await p.selectOption('.rolepick select', role); await p.waitForTimeout(300);
-    if (!(await p.locator('.ai').count())) await p.click('.topbar .ask, button:has-text("Demande à Vela")').catch(() => {});
+    if (!(await p.locator('.ai').count())) await p.click('.topbar .ask, button:has-text("Demande à Orla")').catch(() => {});
     await p.waitForTimeout(300);
     for (const q of (role === 'collab' ? Q.slice(0, 3) : Q)) {
       await p.fill('#vela-input', q); await p.keyboard.press('Enter'); await p.waitForTimeout(400);

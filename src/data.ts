@@ -228,7 +228,7 @@ export const SEED_BD_CANDIDATES: Candidate[] = [
 export const SEEDED_JOBS = ['job-bd', 'job-data'];
 const dd = (id: string, name: string, current: string, company: string, years: number, source: Candidate['source'], stars: number, match: number, reasons: string[], gaps: string[], hue: number, appliedAt: string, stage: string, extra: Partial<Candidate> = {}): Candidate =>
   ({ id, name, current, company, location: 'Lyon', years, source, stars, match, reasons, gaps, stage, hue, appliedAt, jobId: 'job-data', ...extra });
-/** Offre Data analyst : vivier volontairement maigre, pour l'alerte de Vela au recruteur. */
+/** Offre Data analyst : vivier volontairement maigre, pour l'alerte d’Orla au recruteur. */
 export const SEED_DATA_CANDIDATES: Candidate[] = [
   dd('da-romane', 'Romane Vidal', 'Data analyst', 'Cdiscount', 3, 'LinkedIn', 4, 83, ['SQL, dbt et Looker', 'Analyses d’usage produit'], [], 25, '2026-11-18', 'entretien', { notes: [{ stage: 'entretien', by: 'Lucie Garnier', date: '2026-11-27', note: 4, text: 'Solide techniquement, curieuse du métier. À présenter à Léa.' }] }),
   dd('da-kevin', 'Kévin Morin', 'Contrôleur de gestion', 'Seb', 4, 'Indeed', 2, 48, ['Excel avancé'], ['Pas de SQL', 'Pas de produit'], 210, '2026-11-21', 'preselection'),
@@ -379,7 +379,7 @@ export const DEFAULT_CONFIG = {
     { id: 'augmentation', name: 'Augmentation hors campagne', on: true, steps: [{ who: 'Manager N+2', cond: '' }, { who: 'HRBP', cond: '' }, { who: 'Responsable C&B', cond: '' }, { who: 'DRH', cond: 'Plus de 8 %' }] },
     { id: 'mobilite', name: 'Mobilité interne', on: false, steps: [{ who: 'Manager actuel', cond: '' }, { who: 'Nouveau manager', cond: '' }, { who: 'HRBP', cond: '' }] },
   ] as { id: string; name: string; on: boolean; steps: { who: string; cond: string }[] }[],
-  /** Agenda connecté utilisé pour les invitations proposées par Vela. */
+  /** Agenda connecté utilisé pour les invitations proposées par Orla. */
   calendar: 'outlook' as 'outlook' | 'google',
   /** Actions proposées aux RH sur les événements de leur périmètre : remontée dans « À traiter », type d'action et modèles. */
   hrActions: [
@@ -466,7 +466,7 @@ Orféo SAS`,
     filters: { country: string; exits: boolean; delta: boolean; sort: string };
     dest: { kind: 'sftp' | 'api' | 'mail'; port: number; user: string; auth: 'cle' | 'mdp'; pgp: boolean; pgpKey: string; url: string; authApi: 'oauth' | 'apikey'; clientId: string; tokenUrl: string };
     schedule: { freq: 'unique' | 'quotidienne' | 'hebdomadaire' | 'mensuelle'; hour: string; notify: string };
-    /** Contrôle Vela avant chaque envoi (option choisie à la création de l'interface). */
+    /** Contrôle Orla avant chaque envoi (option choisie à la création de l'interface). */
     precheck: { on: boolean; block: boolean } },
   adTemplate: {
     intro: "Orféo édite la plateforme SaaS qui permet à 600 logisticiens européens de planifier, suivre et optimiser leurs livraisons. 340 personnes entre Lyon, Paris, Nantes et Londres.",

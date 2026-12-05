@@ -11,7 +11,7 @@ export type AbsType = { id: string; country: 'FR' | 'UK'; label: string; cat: Ab
 export const ABS_TYPES: AbsType[] = [
   { id: 'cp', country: 'FR', label: 'Congés payés', cat: 'compteur', perYear: 25, validation: 'manager', half: true, attach: 'non', note: 'Acquis de juin à mai, à poser avant le 31 mai' },
   { id: 'rtt', country: 'FR', label: 'RTT', cat: 'compteur', perYear: 10, validation: 'manager', half: true, attach: 'non', note: 'Cadres au forfait jours, à poser avant le 31 décembre' },
-  { id: 'tt', country: 'FR', label: 'Télétravail', cat: 'teletravail', validation: 'info', half: true, attach: 'non', maxPerWeek: 3, note: 'Jours habituels et ponctuels, déclarés dans Vela' },
+  { id: 'tt', country: 'FR', label: 'Télétravail', cat: 'teletravail', validation: 'info', half: true, attach: 'non', maxPerWeek: 3, note: 'Jours habituels et ponctuels, déclarés dans Orla' },
   { id: 'dem', country: 'FR', label: 'Congé déménagement', cat: 'evenement', perEvent: 1, validation: 'manager', half: false, attach: 'option', note: 'Une fois par an' },
   { id: 'mar', country: 'FR', label: 'Mariage ou PACS', cat: 'evenement', perEvent: 4, validation: 'manager', half: false, attach: 'option' },
   { id: 'nais', country: 'FR', label: 'Naissance ou adoption', cat: 'evenement', perEvent: 3, validation: 'manager', half: false, attach: 'option', note: 'Plus 25 jours de congé paternité' },
@@ -68,7 +68,7 @@ const QUIZ_TIME: Quiz[] = [
 
 export const COURSES: Course[] = [
   { id: 'phishing', title: 'Phishing et fraude au président, édition 2026', theme: 'Sécurité et conformité', format: 'elearning', duration: '10 min', hue: 205, mandatory: true, due: '2026-12-31',
-    desc: 'Le module obligatoire de l’année, généré par Vela à partir de la politique de sécurité 2026 : reconnaître un phishing, réagir face à une fraude au président, signaler en un clic.',
+    desc: 'Le module obligatoire de l’année, généré par Orla à partir de la politique de sécurité 2026 : reconnaître un phishing, réagir face à une fraude au président, signaler en un clic.',
     skills: [{ name: 'Sécurité de l’information', level: 'Pratique' }], prereq: [], validation: 'aucune', status: 'publie', source: 'vela', provider: 'Interne, IT', trainers: ['Kevin Lambert'],
     video: { title: 'Trois arnaques vues chez nos clients', length: '3 min 40' }, quiz: QUIZ_PHISHING, rating: 4.5, learners: 286, surveyHot: true, surveyCold: [] },
   { id: 'rgpd', title: 'RGPD : les bons réflexes au quotidien', theme: 'Sécurité et conformité', format: 'elearning', duration: '20 min', hue: 225, mandatory: true, due: '2027-03-31',
@@ -104,7 +104,7 @@ export const COURSES: Course[] = [
     skills: [{ name: 'Négociation', level: 'Pratique' }], prereq: [], validation: 'manager', status: 'publie', provider: 'Externe, Cap Négo', trainers: ['Bruno Lefort, formateur externe'],
     sessions: [{ id: 'ne1', date: '2027-02-04', time: '09:00 à 17:30', place: 'Paris, bureau du 11e', seats: 10, taken: 4 }], rating: 4.2, learners: 29, surveyHot: true, surveyCold: ['manager'] },
   { id: 'sql', title: 'SQL pour l’analyse', theme: 'Tech et data', format: 'linkedin', duration: '2 h 10', hue: 210,
-    desc: 'Cours LinkedIn Learning sélectionné par l’équipe Data : requêtes, jointures, agrégations. La progression remonte automatiquement dans Vela.',
+    desc: 'Cours LinkedIn Learning sélectionné par l’équipe Data : requêtes, jointures, agrégations. La progression remonte automatiquement dans Orla.',
     skills: [{ name: 'SQL', level: 'Pratique' }], prereq: [], validation: 'aucune', status: 'publie', source: 'linkedin', url: 'https://www.linkedin.com/learning/', provider: 'LinkedIn Learning', trainers: [],
     rating: 4.6, learners: 74, surveyHot: false, surveyCold: [] },
   { id: 'temps', title: 'Gérer son temps et ses priorités', theme: 'Efficacité professionnelle', format: 'elearning', duration: '25 min', hue: 50,

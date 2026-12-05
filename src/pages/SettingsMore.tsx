@@ -70,7 +70,7 @@ export function JobBoards() {
         </label>
       ))}
       <div className="card flat col" style={{ gap: 8 }}>
-        <label className="check"><input type="checkbox" checked={c.multiposting.on} onChange={e => act.setConfig({ multiposting: { ...c.multiposting, on: e.target.checked } })} /><span><b>Passer par un partenaire de multiposting</b><br /><span className="faint">Une seule diffusion vers plus de 300 sites, les candidatures reviennent dans Vela.</span></span></label>
+        <label className="check"><input type="checkbox" checked={c.multiposting.on} onChange={e => act.setConfig({ multiposting: { ...c.multiposting, on: e.target.checked } })} /><span><b>Passer par un partenaire de multiposting</b><br /><span className="faint">Une seule diffusion vers plus de 300 sites, les candidatures reviennent dans Orla.</span></span></label>
         {c.multiposting.on && <Field label="Partenaire"><select className="input" value={c.multiposting.partner} onChange={e => act.setConfig({ multiposting: { ...c.multiposting, partner: e.target.value } })}>{['Talentplug', 'Broadbean', 'Jobsoid'].map(x => <option key={x}>{x}</option>)}</select></Field>}
       </div>
     </div>
@@ -123,7 +123,7 @@ const SAMPLE = [
   { matricule: '00601', nom: 'Benali', prenom: 'Sami', entree: '2024-09-02', contrat: 'CDI', site: 'Lyon', salaire: 49000 },
   { matricule: '00655', nom: 'Karimi', prenom: 'Leïla', entree: '2027-02-01', contrat: 'CDI', site: 'Lyon', salaire: 50000 },
 ];
-/** Points relevés par le contrôle Vela avant l'envoi à la paie (données fictives cohérentes avec la démo). */
+/** Points relevés par le contrôle Orla avant l'envoi à la paie (données fictives cohérentes avec la démo). */
 export const PAY_CHECKS = [
   { id: 'rib', who: 'Leïla Karimi', what: 'Nouveau RIB saisi il y a 2 jours, pas encore confirmé par la salariée', why: 'Un changement de banque non confirmé est la première source de virement rejeté.', fix: 'Demander la confirmation', done: 'Confirmation demandée à Leïla, le RIB partira une fois validé' },
   { id: 'bande', who: 'Hugo Martin', what: 'Salaire annuel de 55 000 € au dessus du maximum de sa bande G6 (52 000 €)', why: 'Écart de 6 % sans justification enregistrée dans l’historique.', fix: 'Marquer comme justifié', done: 'Justification ajoutée : rétention validée par la DRH en novembre' },
@@ -177,7 +177,7 @@ export function Integrations() {
   return (
     <div className="stack">
       <div className="card">
-        <div className="card-h"><div><h3>Toutes les intégrations</h3><p className="faint">Flux entrants et sortants de Vela. Chaque exécution est journalisée.</p></div><button className="btn sm primary" onClick={() => setOpen(rows[0])}>+ Nouveau flux</button></div>
+        <div className="card-h"><div><h3>Toutes les intégrations</h3><p className="faint">Flux entrants et sortants d’Orla. Chaque exécution est journalisée.</p></div><button className="btn sm primary" onClick={() => setOpen(rows[0])}>+ Nouveau flux</button></div>
         <div className="scroll-x"><table className="t resp">
           <thead><tr><th>Intégration</th><th>Type</th><th>Fonctionnement</th><th>Dernière exécution</th><th>État</th><th></th></tr></thead>
           <tbody>{rows.map(r => (
@@ -221,7 +221,7 @@ function FlowWizard({ api, onClose }: { api: boolean; onClose: () => void }) {
   const setD = (patch: Partial<typeof ex.dest>) => set({ dest: { ...ex.dest, ...patch } });
   const testConn = () => { setConn('busy'); setTimeout(() => { setConn('ok'); act.toast(d.kind === 'api' ? 'Jeton OAuth obtenu, API joignable (200 OK)' : `Connexion SFTP établie sur ${ex.host}:${d.port}, dossier ${ex.path} accessible en écriture`); }, 800); };
   const execute = () => {
-    const lines = ['Connexion à la source Vela', ...(pc.on ? [open.length ? `Contrôle Vela : ${PAY_CHECKS.length} points relevés, ${PAY_CHECKS.length - open.length} corrigés, ${open.length} envoyés en l’état` : `Contrôle Vela : ${PAY_CHECKS.length} points relevés et corrigés, aucune anomalie restante`] : []), `Extraction : ${sample.length} salariés (${SOURCES[ex.source]})`, `Transformation : ${cols.length} colonnes, ${cols.filter(c => c.transform !== 'aucune').length} transformations`, d.kind === 'api' ? `Envoi à ${d.url} : ${sample.length} enregistrements acceptés` : (d.pgp ? `Chiffrement PGP puis dépôt du fichier ${fileName} sur ${ex.host}${ex.path}` : `Dépôt du fichier ${fileName} sur ${ex.host}${ex.path}`), 'Accusé de réception enregistré dans le journal'];
+    const lines = ['Connexion à la source Orla', ...(pc.on ? [open.length ? `Contrôle Orla : ${PAY_CHECKS.length} points relevés, ${PAY_CHECKS.length - open.length} corrigés, ${open.length} envoyés en l’état` : `Contrôle Orla : ${PAY_CHECKS.length} points relevés et corrigés, aucune anomalie restante`] : []), `Extraction : ${sample.length} salariés (${SOURCES[ex.source]})`, `Transformation : ${cols.length} colonnes, ${cols.filter(c => c.transform !== 'aucune').length} transformations`, d.kind === 'api' ? `Envoi à ${d.url} : ${sample.length} enregistrements acceptés` : (d.pgp ? `Chiffrement PGP puis dépôt du fichier ${fileName} sur ${ex.host}${ex.path}` : `Dépôt du fichier ${fileName} sur ${ex.host}${ex.path}`), 'Accusé de réception enregistré dans le journal'];
     setRun([]); lines.forEach((l, i) => setTimeout(() => setRun(x => [...(x ?? []), l]), 400 * (i + 1)));
   };
   return (
@@ -236,14 +236,14 @@ function FlowWizard({ api, onClose }: { api: boolean; onClose: () => void }) {
         <Field label="Encodage"><select className="input" value={ex.encoding} onChange={e => set({ encoding: e.target.value })}><option>UTF-8</option><option>ISO-8859-1</option></select></Field>
         <Field label="Séparateur"><select className="input" value={ex.sep} onChange={e => set({ sep: e.target.value })}><option value=";">Point-virgule</option><option value=",">Virgule</option><option value={'\t'}>Tabulation</option></select></Field>
         <Field label="Ligne d’en-tête"><label className="check"><input type="checkbox" checked={ex.header} onChange={e => set({ header: e.target.checked })} /><span>Inclure les noms de colonnes</span></label></Field>
-        <Field label="Contrôle Vela avant envoi" hint="Optionnel. Avant chaque envoi, Vela vérifie les données qui partent en paie (RIB non confirmés, salaires hors bande, prorata, entrées sans contrat signé) et propose la correction.">
+        <Field label="Contrôle Orla avant envoi" hint="Optionnel. Avant chaque envoi, Orla vérifie les données qui partent en paie (RIB non confirmés, salaires hors bande, prorata, entrées sans contrat signé) et propose la correction.">
           <label className="check"><input type="checkbox" checked={pc.on} onChange={e => set({ precheck: { ...pc, on: e.target.checked } })} /><span>Contrôler les données avant chaque envoi</span></label>
           {pc.on && <label className="check"><input type="checkbox" checked={pc.block} onChange={e => set({ precheck: { ...pc, block: e.target.checked } })} /><span>Bloquer l’envoi tant qu’un point n’est pas traité</span></label>}
         </Field>
       </div>}
 
       {step === 1 && <>
-        <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}><p className="faint" style={{ margin: 0 }}>Une ligne par colonne du fichier : choisis les champs Vela, concatène-les, puis applique une transformation (format, table de correspondance, calcul).</p><button className="btn sm" onClick={() => act.toast('Modèle du prestataire lu : 6 colonnes reconnues et reliées aux champs Vela')}>⤒ Importer le modèle de fichier du prestataire</button></div>
+        <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}><p className="faint" style={{ margin: 0 }}>Une ligne par colonne du fichier : choisis les champs Orla, concatène-les, puis applique une transformation (format, table de correspondance, calcul).</p><button className="btn sm" onClick={() => act.toast('Modèle du prestataire lu : 6 colonnes reconnues et reliées aux champs Orla')}>⤒ Importer le modèle de fichier du prestataire</button></div>
         <div className="col" style={{ gap: 8 }}>
           {cols.map((c, i) => (
             <div key={i} className="exp-col">
@@ -278,7 +278,7 @@ function FlowWizard({ api, onClose }: { api: boolean; onClose: () => void }) {
           <Field label="Port"><input className="input num" type="number" value={d.port} onChange={e => setD({ port: Number(e.target.value) })} /></Field>
           <Field label="Identifiant"><input className="input" value={d.user} onChange={e => setD({ user: e.target.value })} data-noi18n /></Field>
           <Field label="Authentification"><select className="input" value={d.auth} onChange={e => setD({ auth: e.target.value as 'cle' | 'mdp' })}><option value="cle">Clé SSH</option><option value="mdp">Mot de passe</option></select></Field>
-          <Field label={d.auth === 'cle' ? 'Clé privée SSH' : 'Mot de passe'} hint="Stocké chiffré dans le coffre de Vela, jamais affiché."><input className="input" type="password" value="••••••••••••" readOnly /></Field>
+          <Field label={d.auth === 'cle' ? 'Clé privée SSH' : 'Mot de passe'} hint="Stocké chiffré dans le coffre d’Orla, jamais affiché."><input className="input" type="password" value="••••••••••••" readOnly /></Field>
           <Field label="Dossier de dépôt"><input className="input" value={ex.path} onChange={e => set({ path: e.target.value })} data-noi18n /></Field>
           <Field label="Nom du fichier" hint="{AAAAMM} est remplacé par le mois traité."><input className="input" value={ex.file} onChange={e => set({ file: e.target.value })} data-noi18n /></Field>
           <Field label="Chiffrement PGP"><label className="check"><input type="checkbox" checked={d.pgp} onChange={e => setD({ pgp: e.target.checked })} /><span>Chiffrer avec la clé publique {d.pgpKey}</span></label></Field>
@@ -288,9 +288,9 @@ function FlowWizard({ api, onClose }: { api: boolean; onClose: () => void }) {
           <Field label="Authentification"><select className="input" value={d.authApi} onChange={e => setD({ authApi: e.target.value as 'oauth' | 'apikey' })}><option value="oauth">OAuth 2.0 (client credentials)</option><option value="apikey">Clé d’API dans l’en-tête</option></select></Field>
           {d.authApi === 'oauth' ? <>
             <Field label="Client ID"><input className="input" value={d.clientId} onChange={e => setD({ clientId: e.target.value })} data-noi18n /></Field>
-            <Field label="Client secret" hint="Stocké chiffré dans le coffre de Vela."><input className="input" type="password" value="••••••••••••" readOnly /></Field>
+            <Field label="Client secret" hint="Stocké chiffré dans le coffre d’Orla."><input className="input" type="password" value="••••••••••••" readOnly /></Field>
             <Field label="URL du jeton"><input className="input" value={d.tokenUrl} onChange={e => setD({ tokenUrl: e.target.value })} data-noi18n /></Field>
-          </> : <Field label="Clé d’API (en-tête X-API-Key)" hint="Stockée chiffrée dans le coffre de Vela."><input className="input" type="password" value="••••••••••••" readOnly /></Field>}
+          </> : <Field label="Clé d’API (en-tête X-API-Key)" hint="Stockée chiffrée dans le coffre d’Orla."><input className="input" type="password" value="••••••••••••" readOnly /></Field>}
         </div>}
         {d.kind === 'mail' && <Field label="Destinataire" hint="Fichier protégé par mot de passe, envoyé séparément par SMS."><input className="input" defaultValue="paie@partenaire.fr" data-noi18n /></Field>}
         <div className="row"><button className="btn" disabled={conn === 'busy'} onClick={testConn}>{conn === 'busy' ? 'Test en cours…' : 'Tester la connexion'}</button>{conn === 'ok' && <span className="pill good">Connexion réussie</span>}</div>
@@ -309,11 +309,11 @@ function FlowWizard({ api, onClose }: { api: boolean; onClose: () => void }) {
           <dt>Source</dt><dd>{SOURCES[ex.source]}, {ex.filters.country}{ex.filters.delta ? ', changements uniquement' : ''}</dd>
           <dt>Fichier</dt><dd>{api ? 'JSON' : `${ex.format.toUpperCase()}, ${ex.encoding}, ${cols.length} colonnes`}</dd>
           <dt>Destination</dt><dd>{d.kind === 'api' ? d.url : d.kind === 'sftp' ? `${ex.host}:${d.port}${ex.path}${fileName}${d.pgp ? ', chiffré PGP' : ''}` : 'E-mail sécurisé'}</dd>
-          <dt>Contrôle Vela</dt><dd>{pc.on ? (pc.block ? 'Avant chaque envoi, envoi bloqué si un point reste ouvert' : 'Avant chaque envoi, points signalés sans bloquer') : 'Désactivé'}</dd>
+          <dt>Contrôle Orla</dt><dd>{pc.on ? (pc.block ? 'Avant chaque envoi, envoi bloqué si un point reste ouvert' : 'Avant chaque envoi, points signalés sans bloquer') : 'Désactivé'}</dd>
           <dt>Planification</dt><dd>{ex.schedule.freq === 'mensuelle' ? `Le ${ex.day} de chaque mois` : ex.schedule.freq === 'quotidienne' ? 'Tous les jours' : ex.schedule.freq === 'hebdomadaire' ? 'Toutes les semaines' : 'Une seule fois'} à {ex.schedule.hour}, alerte à {ex.schedule.notify}</dd>
         </dl>
         {pc.on && <div className="card paycheck">
-          <div className="card-h"><div><h4 style={{ margin: 0 }}>Contrôle Vela avant envoi</h4><p className="faint" style={{ margin: 0 }}>{open.length ? `${open.length} point${open.length > 1 ? 's' : ''} à regarder sur ${PAY_CHECKS.length} relevés dans ce mois de paie.` : 'Tout est en ordre, le fichier peut partir.'}</p></div>{open.length > 1 && <button className="btn sm" onClick={() => { setFixed(PAY_CHECKS.map(c => c.id)); act.toast('Corrections appliquées, chacune est tracée dans l’historique'); }}>Tout corriger</button>}</div>
+          <div className="card-h"><div><h4 style={{ margin: 0 }}>Contrôle Orla avant envoi</h4><p className="faint" style={{ margin: 0 }}>{open.length ? `${open.length} point${open.length > 1 ? 's' : ''} à regarder sur ${PAY_CHECKS.length} relevés dans ce mois de paie.` : 'Tout est en ordre, le fichier peut partir.'}</p></div>{open.length > 1 && <button className="btn sm" onClick={() => { setFixed(PAY_CHECKS.map(c => c.id)); act.toast('Corrections appliquées, chacune est tracée dans l’historique'); }}>Tout corriger</button>}</div>
           <ul className="paycheck-l">{PAY_CHECKS.map(c => { const ok = fixed.includes(c.id); return (
             <li key={c.id} className={ok ? 'ok' : ''}>
               <div><b>{c.who}</b> · {ok ? c.done : c.what}{!ok && <div className="faint">{c.why}</div>}</div>
@@ -322,7 +322,7 @@ function FlowWizard({ api, onClose }: { api: boolean; onClose: () => void }) {
         </div>}
         {!api && <pre className="letter" data-noi18n>{csv}</pre>}
         {run && <ul className="wz-log">{run.map((l, i) => <li key={i}>✓ {l}</li>)}{run.length < (pc.on ? 6 : 5) && <li className="faint">…</li>}</ul>}
-        {pc.on && pc.block && open.length > 0 && <p className="faint">L’envoi reste bloqué tant que les points du contrôle Vela ne sont pas traités.</p>}
+        {pc.on && pc.block && open.length > 0 && <p className="faint">L’envoi reste bloqué tant que les points du contrôle Orla ne sont pas traités.</p>}
         <div className="row"><button className="btn" disabled={pc.on && pc.block && open.length > 0} onClick={execute}>Exécuter un test</button><button className="btn primary" onClick={() => { set({ on: true }); act.toast('Flux enregistré et activé'); onClose(); }}>Enregistrer et activer</button></div>
       </>}
 
@@ -340,7 +340,7 @@ const SYNC: Record<string, string[]> = {
   google: ['Lecture des disponibilités', 'Création des invitations', 'Envoi des mails au nom de l’utilisateur'],
   yousign: ['Lettres d’offre', 'Promesses d’embauche', 'Avenants', 'Comptes rendus d’entretien'],
   slack: ['Rappels des actions à faire', 'Validations en un clic', 'Messages de bienvenue'],
-  'li-rsc': ['Profils suggérés pour chaque annonce', 'Indicateur « déjà dans Vela » dans LinkedIn Recruiter', 'Fiche du profil LinkedIn dans Vela', 'Historique des InMails', 'Export d’un profil vers le pipeline en un clic'],
+  'li-rsc': ['Profils suggérés pour chaque annonce', 'Indicateur « déjà dans Orla » dans LinkedIn Recruiter', 'Fiche du profil LinkedIn dans Orla', 'Historique des InMails', 'Export d’un profil vers le pipeline en un clic'],
 };
 /** Configuration d'un connecteur : authentification, objets synchronisés, fréquence. */
 function ConnectorConfig({ r, onClose }: { r: Row; onClose: () => void }) {
@@ -350,7 +350,7 @@ function ConnectorConfig({ r, onClose }: { r: Row; onClose: () => void }) {
   return (
     <div className="card col">
       <div className="card-h"><div><button className="link sm" onClick={onClose}>← Intégrations</button><h3>{r.name}</h3><p className="faint">{r.cat} · {r.how}</p></div></div>
-      {r.id === 'li-rsc' && <div className="callout" data-testid="li-rsc"><span className="ico">in</span><div>Intégration officielle de LinkedIn, sans extraction de profils. Elle demande une licence LinkedIn Recruiter (Corporate, pas Recruiter Lite) : l’administrateur du contrat Recruiter active Vela comme partenaire. Les candidats déjà dans Vela, vivier compris, sont signalés dans Recruiter et s’ouvrent sur leur CV dans Vela, sans lien LinkedIn. Les autres profils gardent un lien vers leur fiche LinkedIn.</div></div>}
+      {r.id === 'li-rsc' && <div className="callout" data-testid="li-rsc"><span className="ico">in</span><div>Intégration officielle de LinkedIn, sans extraction de profils. Elle demande une licence LinkedIn Recruiter (Corporate, pas Recruiter Lite) : l’administrateur du contrat Recruiter active Orla comme partenaire. Les candidats déjà dans Orla, vivier compris, sont signalés dans Recruiter et s’ouvrent sur leur CV dans Orla, sans lien LinkedIn. Les autres profils gardent un lien vers leur fiche LinkedIn.</div></div>}
       <h4>1. Connexion</h4>
       <div className="grid2">
         {r.id === 'li-rsc'
@@ -358,7 +358,7 @@ function ConnectorConfig({ r, onClose }: { r: Row; onClose: () => void }) {
             <Field label="Contrat Recruiter"><input className="input" defaultValue={LANG === 'en' ? 'Orféo, 3 Recruiter Corporate licences' : 'Orféo, 3 licences Recruiter Corporate'} /></Field></>
           : <><Field label="Méthode"><select className="input" defaultValue="oauth"><option value="oauth">OAuth 2.0, compte administrateur</option><option value="apikey">Clé d’API</option></select></Field>
             <Field label="Compte connecté"><input className="input" defaultValue="admin-sirh@orfeo.io" data-noi18n /></Field></>}
-        <Field label="Secret" hint="Stocké chiffré dans le coffre de Vela."><input className="input" type="password" value="••••••••••••" readOnly /></Field>
+        <Field label="Secret" hint="Stocké chiffré dans le coffre d’Orla."><input className="input" type="password" value="••••••••••••" readOnly /></Field>
       </div>
       <h4>2. Ce qui est synchronisé</h4>
       <div className="col" style={{ gap: 6 }}>{items.map(i => <label key={i} className="check"><input type="checkbox" checked={on.has(i)} onChange={() => { const n = new Set(on); n.has(i) ? n.delete(i) : n.add(i); setOn(n); }} /><span>{i}</span></label>)}</div>

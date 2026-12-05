@@ -169,7 +169,7 @@ function launch(c: VCtx, course: Course): VReply {
   const e = enrollOf(s, me).find(x => x.course === course.id);
   if (course.validation !== 'aucune' && !(e && ['inscrit', 'en_cours', 'a_faire', 'termine'].includes(e.status))) return enrollMe(c, course, '');
   const T = Q(course.title);
-  if (course.format === 'linkedin') { act.go('formation', 'c:' + course.id); return { text: L(`Je t’ouvre ${T}. Le cours se suit sur LinkedIn Learning et ta progression remonte dans Vela chaque nuit.`, `Opening ${T}. The course runs on LinkedIn Learning and your progress syncs back to Vela every night.`) }; }
+  if (course.format === 'linkedin') { act.go('formation', 'c:' + course.id); return { text: L(`Je t’ouvre ${T}. Le cours se suit sur LinkedIn Learning et ta progression remonte dans Orla chaque nuit.`, `Opening ${T}. The course runs on LinkedIn Learning and your progress syncs back to Orla every night.`) }; }
   act.go('formation', 'play:' + course.id);
   const parts = course.modules ? P(course.modules.length, 'module', 'module') : [course.video && L(`une vidéo de ${course.video.length}`, `a ${tx(course.video.length)} video`), course.quiz?.length && L(`un quiz de ${course.quiz.length} questions`, `a ${course.quiz.length}-question quiz`)].filter(Boolean).join(L(' puis ', ' then '));
   const end = e?.status === 'en_cours' ? L(`Tu reprends là où tu t’étais arrêté${ag([byId(s, me)])}.`, 'You pick up where you left off.') : L('À la fin, elle passe dans ton historique.', 'Once done, it moves to your history.');
@@ -257,7 +257,7 @@ function assign(t: string, text: string, c: VCtx): VReply | null {
   if (!todo.length) return { text: L(`${andJ(who.map(first))} ${who.length > 1 ? 'sont' : 'est'} déjà inscrit${ag(who)} à ${T}.`, `${andJ(who.map(first))} ${who.length > 1 ? 'are' : 'is'} already registered for ${T}.`) };
   const ses = nextSession(course, s, text);
   const sesRow: [string, string] = ses ? [L('Session', 'Session'), `${D(ses.date, { day: true })}, ${tx(ses.place)}, ${L(`${P(Math.max(0, ses.seats - ses.taken), 'place', 'seat')} libre${ses.seats - ses.taken > 1 ? 's' : ''}`, `${P(Math.max(0, ses.seats - ses.taken), 'place', 'seat')} free`)}`] : [L('Format', 'Format'), `${tx(FORMAT_L[course.format])}, ${tx(course.duration)}`];
-  confirm(L(`Assigner ${T}`, `Assign ${T}`), [[L('Personnes', 'People'), andJ(todo.map(p => p.name))], sesRow, [L('Validation', 'Approval'), L('Aucune, assignée par toi', 'None, assigned by you')], [L('Prévenus', 'Notified'), L('Notification Vela et mail, avec le manager en copie', 'Vela notification and email, manager in copy')]], () => {
+  confirm(L(`Assigner ${T}`, `Assign ${T}`), [[L('Personnes', 'People'), andJ(todo.map(p => p.name))], sesRow, [L('Validation', 'Approval'), L('Aucune, assignée par toi', 'None, assigned by you')], [L('Prévenus', 'Notified'), L('Notification Orla et mail, avec le manager en copie', 'Orla notification and email, manager in copy')]], () => {
     const res = todo.map(p => ({ p, st: act.enroll(course.id, p.id, { session: ses?.id, by: me }) }));
     const wl = res.filter(r => r.st === 'liste').map(r => first(r.p));
     const wlT = wl.length ? L(` Session complète pour ${andJ(wl)}, en liste d’attente.`, ` Session full for ${andJ(wl)}, on the waiting list.`) : '';
@@ -453,7 +453,7 @@ function admin(t: string, text: string, c: VCtx): VReply | null {
     if (!none && !(n >= 1 && n <= 5)) return { text: L('Combien de jours de télétravail par semaine au maximum ? Par exemple « limite le télétravail à 2 jours par semaine ».', 'How many remote days a week at most? For example “limit remote work to 2 days a week”.') };
     const type = s.config.absTypes.find(x => x.cat === 'teletravail' && x.country === (uk ? 'UK' : 'FR'));
     if (!type) return null;
-    // La politique RH en vigueur oriente le réglage : Vela signale un écart avant de l'appliquer.
+    // La politique RH en vigueur oriente le réglage : Orla signale un écart avant de l'appliquer.
     const pr = s.policies.filter(d => d.config && d.status === 'lu').flatMap(d => d.rules.map(r => ({ d, r }))).find(x => x.r.check?.kind === 'ttMax' && x.r.check.country === (uk ? 'UK' : 'FR'));
     const pv = pr?.r.check?.kind === 'ttMax' ? pr.r.check.value : undefined;
     const polRow: [string, string][] = pr && pv && n ? [[L('Politique RH', 'HR policy'), pv === n ? L(`Conforme à « ${polTitle(pr.d)} » (${pr.r.ref})`, `In line with the “${polTitle(pr.d)}” (${pr.r.ref})`) : L(`« ${polTitle(pr.d)} » (${pr.r.ref}) prévoit ${P(pv, 'jour', 'day')} au plus : ce réglage s’en écarte`, `The “${polTitle(pr.d)}” (${pr.r.ref}) allows up to ${P(pv, 'jour', 'day')}: this setting departs from it`)]] : [];
@@ -463,12 +463,12 @@ function admin(t: string, text: string, c: VCtx): VReply | null {
     if ((type.maxPerWeek ?? 0) === n) return { text: L(`C’est déjà le réglage ${country} : ${capL(n).toLowerCase()}.`, `That’s already the setting ${country}: ${capL(n).toLowerCase()}.`) };
     const over = n ? present(s).filter(p => (p.location === 'Londres') === uk && ttWeekdays(p).length > n) : [];
     confirm(`${tx(type.label)}, ${ctry}`, [[L('Avant', 'Before'), capL(type.maxPerWeek)], [L('Après', 'After'), capL(n)],
-      [L('Effet', 'Effect'), n ? L('Une déclaration qui dépasse le plafond est bloquée, Vela propose un autre jour', 'A declaration above the cap is blocked, Vela suggests another day') : L('Plus de plafond hebdomadaire', 'No weekly cap any more')],
+      [L('Effet', 'Effect'), n ? L('Une déclaration qui dépasse le plafond est bloquée, Orla propose un autre jour', 'A declaration above the cap is blocked, Orla suggests another day') : L('Plus de plafond hebdomadaire', 'No weekly cap any more')],
       ...(over.length ? [[L('À revoir', 'To review'), L(`${P(over.length, 'personne', 'person', 'people')} ${over.length > 1 ? 'ont' : 'a'} plus de ${P(n, 'jour', 'day')} habituel${n > 1 ? 's' : ''}, leurs managers sont prévenus`, `${P(over.length, 'personne', 'person', 'people')} ${over.length > 1 ? 'have' : 'has'} more than ${P(n, 'jour', 'day')} usual, their managers are told`)] as [string, string]] : []),
       ...polRow,
-      [L('Prévenus', 'Notified'), L(`Les collaborateurs ${uk ? 'de Londres' : 'en France'}, par une note dans Vela`, `Employees ${uk ? 'in London' : 'in France'}, through a note in Vela`)]], () => {
+      [L('Prévenus', 'Notified'), L(`Les collaborateurs ${uk ? 'de Londres' : 'en France'}, par une note dans Orla`, `Employees ${uk ? 'in London' : 'in France'}, through a note in Orla`)]], () => {
       act.setConfig({ absTypes: s.config.absTypes.map(x => x.id === type.id ? { ...x, maxPerWeek: n || undefined } : x) });
-      return n ? L(`Le télétravail est limité à ${P(n, 'jour', 'day')} par semaine ${country}. Vela le vérifie à chaque déclaration.`, `Remote work is capped at ${P(n, 'jour', 'day')} a week ${country}. Vela checks it on every declaration.`) : L(`Le télétravail n’a plus de plafond hebdomadaire ${country}.`, `Remote work no longer has a weekly cap ${country}.`);
+      return n ? L(`Le télétravail est limité à ${P(n, 'jour', 'day')} par semaine ${country}. Orla le vérifie à chaque déclaration.`, `Remote work is capped at ${P(n, 'jour', 'day')} a week ${country}. Orla checks it on every declaration.`) : L(`Le télétravail n’a plus de plafond hebdomadaire ${country}.`, `Remote work no longer has a weekly cap ${country}.`);
     }, L('Appliquer', 'Apply'));
     return { text: L(`Je passe le télétravail ${country} de « ${capL(type.maxPerWeek).toLowerCase()} » à « ${capL(n).toLowerCase()} ».${over.length ? ` ${P(over.length, 'personne', 'person', 'people')} ${over.length > 1 ? 'ont' : 'a'} aujourd’hui plus de jours habituels, je préviens leurs managers.` : ''}${polTxt} ${confirmL()}`, `I’m moving remote work ${country} from “${capL(type.maxPerWeek).toLowerCase()}” to “${capL(n).toLowerCase()}”.${over.length ? ` ${P(over.length, 'personne', 'person', 'people')} currently ${over.length > 1 ? 'have' : 'has'} more usual days, I’ll tell their managers.` : ''}${polTxt} ${confirmL()}`) };
   }
@@ -498,7 +498,7 @@ function admin(t: string, text: string, c: VCtx): VReply | null {
     if (!type) return { text: L(`Ce type n’existe pas ${country}. Je peux le créer si tu veux.`, `This type doesn’t exist ${country}. I can create it if you like.`) };
     const Lb = tx(type.label);
     if (type.validation === v) return { text: L(`${type.label} est déjà en « ${VALID_L[v].toLowerCase()} ».`, `${Lb} is already set to “${low(VALID_L[v])}”.`) };
-    confirm(`${Lb}, ${uk ? L('Royaume-Uni', 'United Kingdom') : 'France'}`, [[L('Avant', 'Before'), tx(VALID_L[type.validation])], [L('Après', 'After'), tx(VALID_L[v])], [L('Effet', 'Effect'), L('Les nouvelles demandes suivent ce circuit, celles en cours ne changent pas', 'New requests follow this flow, current ones don’t change')], [L('Prévenus', 'Notified'), L('Les managers, par une note dans Vela', 'Managers, through a note in Vela')]], () => {
+    confirm(`${Lb}, ${uk ? L('Royaume-Uni', 'United Kingdom') : 'France'}`, [[L('Avant', 'Before'), tx(VALID_L[type.validation])], [L('Après', 'After'), tx(VALID_L[v])], [L('Effet', 'Effect'), L('Les nouvelles demandes suivent ce circuit, celles en cours ne changent pas', 'New requests follow this flow, current ones don’t change')], [L('Prévenus', 'Notified'), L('Les managers, par une note dans Orla', 'Managers, through a note in Orla')]], () => {
       act.setConfig({ absTypes: s.config.absTypes.map(x => x.id === type.id ? { ...x, validation: v } : x) });
       return L(`${type.label} est maintenant en « ${VALID_L[v].toLowerCase()} ».`, `${Lb} is now set to “${low(VALID_L[v])}”.`);
     }, L('Appliquer', 'Apply'));
@@ -653,7 +653,7 @@ function proposeCall(x: Cand, c: VCtx) {
     [L('Mail', 'Email'), L('Le candidat choisit son créneau', 'The applicant picks a slot')],
   ], () => { act.sendMailTo([{ email: candMail(x), name: x.name }], L('Échange téléphonique avec Orféo', 'Phone call with Orféo'), body, 'Recrutement'); act.markSeen(x.id); return L(`Proposition envoyée à ${fn}. Le rendez-vous s’ajoutera à ton agenda dès que le créneau sera choisi.`, `Invitation sent to ${fn}. The meeting will be added to your calendar once a slot is picked.`); }, L('Envoyer la proposition', 'Send the invitation'));
 }
-/** Ouvre la fenêtre du point au hiring manager, pré-remplie par Vela. */
+/** Ouvre la fenêtre du point au hiring manager, pré-remplie par Orla. */
 export function openUpdate(s: State, act: Act, t = ''): string | null {
   const mgrOf = (j: State['jobs'][number]) => s.positions.find(p => p.id === j.positionIds[0])?.managerId;
   const named = s.jobs.find(j => j.status === 'publiee' && t && (() => { const m = personById(mgrOf(j) ?? ''); return !!m && new RegExp(`\\b${norm(m.name.split(' ')[0])}\\b`).test(t); })());
@@ -687,7 +687,7 @@ function sourcingVoice(t: string, c: VCtx): VReply | null {
 function recruit(t: string, c: VCtx): VReply | null {
   const { s, act } = c;
   if (!RECRUITERS.includes(s.role)) return null;
-  // Point au hiring manager : la fenêtre s'ouvre avec la proposition de Vela.
+  // Point au hiring manager : la fenêtre s'ouvre avec la proposition d’Orla.
   if ((/(point|mail|resume|update|nouvelles).{0,30}hiring manager/.test(t) || ((s.role === 'recruteur' || s.page === 'recrutement') && /(point|resume|update).{0,30}(manager|marc|julien)/.test(t))) && !/(equipe|absence|onboarding)/.test(t)) {
     const who = openUpdate(s, act, t);
     if (!who) return { text: L('Aucune annonce en ligne pour le moment.', 'No job ad is live right now.') };

@@ -16,7 +16,7 @@ const { chromium } = require('playwright');
   await click('button:has-text("Créer une position")');
   await p.fill('#pf-title', 'Chef de produit');
   await p.fill('#pf-count', '2');
-  await click('button:has-text("Rédiger la fiche avec Vela")');
+  await click('button:has-text("Rédiger la fiche avec Orla")');
   await shot('02-create');
   await click('.modal .modal-f button.primary');
   await role('drh');

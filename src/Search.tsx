@@ -1,5 +1,5 @@
 import { Icon } from './icons';
-// Recherche globale : collaborateurs et actions disponibles pour le rôle courant, ou question directe à Vela.
+// Recherche globale : collaborateurs et actions disponibles pour le rôle courant, ou question directe à Orla.
 import React, { useEffect, useRef, useState } from 'react';
 import { useStore, ROLE_PERSON } from './store';
 import { Avatar, Modal } from './ui';
@@ -69,9 +69,9 @@ function Results({ q, onDone, onAsk }: { q: string; onDone: () => void; onAsk: (
       {people.length > 0 && <div className="gs-h">Personnes</div>}
       {people.map(p => <button key={p.id} role="option" className="gs-i" onClick={() => { act.go('profil', p.id); onDone(); }}><Avatar name={p.name} hue={p.hue} size="sm" /><span><b>{p.name}</b><small className="faint">{p.title} · {p.dept}</small></span></button>)}
       {acts.length > 0 && <div className="gs-h">Actions</div>}
-      {acts.map(a => <button key={a.label} role="option" className="gs-i" onClick={() => { if (a.go) act.go(a.go[0], a.go[1]); else if (a.ask) onAsk(a.ask); onDone(); }}><span className="gs-ico" aria-hidden="true">{a.ask ? '◉' : '→'}</span><span><b>{a.label}</b>{a.ask && <small className="faint">Avec Vela</small>}</span></button>)}
-      <div className="gs-h">Vela</div>
-      <button role="option" className="gs-i" onClick={() => { onAsk(q.trim()); onDone(); }}><span className="ai-orb xs" /><span><b>{`Demander à Vela : « ${q.trim()} »`}</b></span></button>
+      {acts.map(a => <button key={a.label} role="option" className="gs-i" onClick={() => { if (a.go) act.go(a.go[0], a.go[1]); else if (a.ask) onAsk(a.ask); onDone(); }}><span className="gs-ico" aria-hidden="true">{a.ask ? '◉' : '→'}</span><span><b>{a.label}</b>{a.ask && <small className="faint">Avec Orla</small>}</span></button>)}
+      <div className="gs-h">Orla</div>
+      <button role="option" className="gs-i" onClick={() => { onAsk(q.trim()); onDone(); }}><span className="ai-orb xs" /><span><b>{`Demander à Orla : « ${q.trim()} »`}</b></span></button>
     </div>
   );
 }
@@ -89,10 +89,10 @@ export function GlobalSearch({ onAsk, onOpen }: { onAsk: (t: string) => void; on
   return (
     <div className="gs" ref={ref} role="search">
       <span className="gs-mag gs-spark" aria-hidden="true"><Icon n="spark" s={17} /></span>
-      <input ref={inRef} className="gs-in" type="search" enterKeyHint="search" value={q} onChange={e => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} placeholder="Demander à Vela ou rechercher…" aria-label="Recherche"
+      <input ref={inRef} className="gs-in" type="search" enterKeyHint="search" value={q} onChange={e => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} placeholder="Demander à Orla ou rechercher…" aria-label="Recherche"
         onKeyDown={e => { if (e.key === 'Enter' && q.trim()) { onAsk(q.trim()); done(); } if (e.key === 'Escape') { setOpen(false); inRef.current?.blur(); } }} />
       <kbd className="gs-k" aria-hidden="true" data-noi18n>{mac ? '⌘K' : 'Ctrl K'}</kbd>
-      {onOpen && <button type="button" className="gs-mic open-ai" onClick={() => { done(); onOpen(); }} aria-label="Parler à Vela" title="Parler à Vela"><Icon n="mic" s={16} w={2} /></button>}
+      {onOpen && <button type="button" className="gs-mic open-ai" onClick={() => { done(); onOpen(); }} aria-label="Parler à Orla" title="Parler à Orla"><Icon n="mic" s={16} w={2} /></button>}
       {open && <div className="gs-pop"><Results q={q} onDone={done} onAsk={onAsk} /></div>}
     </div>
   );

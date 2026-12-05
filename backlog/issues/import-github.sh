@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Creates the labels, the milestones (one per release) and one issue per story in a GitHub repository.
 # Requirements: gh signed in (gh auth login), jq. Free on a private repository.
-# Usage: ./issues/import-github.sh sebastien30900/vela-hris            (dry run, writes nothing)
-#        ./issues/import-github.sh sebastien30900/vela-hris --apply    (actually creates them)
+# Usage: ./issues/import-github.sh sebastien30900/orla-hris            (dry run, writes nothing)
+#        ./issues/import-github.sh sebastien30900/orla-hris --apply    (actually creates them)
 # Idempotent: an issue whose title already exists is not created again.
 set -euo pipefail
 REPO=${1:?repository owner/name}

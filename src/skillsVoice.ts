@@ -37,6 +37,7 @@ export const isSkillIntent = (text: string) => /(competence|skill|recommande|end
 
 export function skillsVoice(text: string, c: VCtx): VReply | null {
   const t = norm(text);
+  if (/(question|enquete|sondage|survey|questionnaire|formulaire)/.test(t) && !/(competence|skill)/.test(t)) return null;
   if (!isSkillIntent(text) && !/\b(je suis|i am|i'm) (an |a )?(expert|experte|avance|avancee|debutant|debutante|advanced|beginner)\b/.test(t) && !/(cale|planifie|book|schedule).{0,30}(point|rendez|meeting|1:1).{0,30}(manager|marc|claire)/.test(t)) return null;
   const r = admin(t, c) ?? meeting(t, c) ?? apply(t, c) ?? offers(t, c) ?? aspiration(text, t, c) ?? strengths(text, t, c) ?? whoKnowsV(t, text, c) ?? endorse(text, t, c) ?? mySkills(text, t, c);
   if (r && LANG === 'en') r.text = enNames(r.text, [...c.s.jobs.map(j => j.title), ...orgPeople(c.s).map(p => p.title)]);

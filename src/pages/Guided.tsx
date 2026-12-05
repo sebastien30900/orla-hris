@@ -6,6 +6,7 @@ import { GRADES, CONTRACTS, COMPANY } from '../data';
 import { euros, fmtDate, norm } from '../util';
 import { orgPeople } from '../OrgChart';
 import { Mini } from '../team';
+import { reorgImpacts, ImpactList, Impact } from '../veille5';
 
 type Opt = { v: string; l: string; sub?: string };
 type Ans = Record<string, any>;
@@ -18,7 +19,7 @@ type StepDef = {
   skip?: (a: Ans, s: State) => boolean;
   placeholder?: string;
 };
-type Flow = { title: string; steps: StepDef[]; summary: (a: Ans, s: State) => { lines: [string, string][]; cta: string; note?: string }; run: (a: Ans, s: State, act: any) => string };
+type Flow = { title: string; steps: StepDef[]; summary: (a: Ans, s: State) => { lines: [string, string][]; cta: string; note?: string; impacts?: Impact[] }; run: (a: Ans, s: State, act: any) => string };
 
 const people = (s: State) => orgPeople(s).filter(p => !(p.exitDate && p.exitDate < s.today));
 const nameOf = (s: State, id?: string) => people(s).find(p => p.id === id)?.name ?? '';
@@ -128,7 +129,7 @@ const REORG: Flow = {
     const forms = s.forms.filter(f => ids.includes(f.person) && (f.selfStatus !== 'termine' || f.mgrStatus !== 'termine')).length;
     if (ids.length) lines.push(['Repris automatiquement', `${forms} formulaire${forms > 1 ? 's' : ''} en cours, les demandes en attente et les objectifs suivent le nouveau manager. Rien à clôturer à la main.`]);
     lines.push(['Date d’effet', fmtDate(a.date)], ['Communication', a.comms === 'oui' ? 'Messages préparés par Orla' : 'Non']);
-    return { lines, cta: s.role === 'hrbp' ? 'Appliquer et informer la DRH' : 'Appliquer la réorganisation', note: 'L’organigramme, les circuits de validation, les formulaires en cours et les droits d’accès des managers sont mis à jour automatiquement.' };
+    return { lines, impacts: reorgImpacts(a, s, moved), cta: s.role === 'hrbp' ? 'Appliquer et informer la DRH' : 'Appliquer la réorganisation', note: 'L’organigramme, les circuits de validation, les formulaires en cours et les droits d’accès des managers sont mis à jour automatiquement.' };
   },
   run: (a, s, act) => {
     if (a.how === 'divs') {
@@ -232,9 +233,10 @@ export function GuidedChat({ flow, onClose }: { flow: 'position' | 'reorg'; onCl
               <div className="gbub gsum">
                 <b>Voici le récapitulatif avant de valider :</b>
                 <dl>{sum.lines.map(([k, v]) => <React.Fragment key={k}><dt>{k}</dt><dd>{v}</dd></React.Fragment>)}</dl>
+                {sum.impacts && <ImpactList items={sum.impacts} />}
                 {sum.note && <small className="faint">{sum.note}</small>}
                 <div className="row" style={{ gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
-                  <button className="btn primary sm" onClick={() => { const r = F.run(a, s, act); setDone(r); act.toast(F.title + ' : terminé'); }}>{sum.cta}</button>
+                  <button className="btn primary sm" disabled={!!(s.config.impactCheck?.block && sum.impacts?.some(x => x.level === 'alerte'))} onClick={() => { const r = F.run(a, s, act); setDone(r); act.toast(F.title + ' : terminé'); }}>{sum.cta}</button>
                   <button className="btn sm" onClick={() => { setA({}); setI(0); setLog([]); setDone(null); }}>Recommencer</button>
                 </div>
               </div>

@@ -26,6 +26,7 @@ import { Player } from './Learning';
 import { askVela } from '../askVela';
 import { t } from '../i18n';
 import { groupOfRole } from '../homeConfig';
+import { openOneOnOne, oneActionsFor } from '../veille5';
 
 // ---------- Personnes et profil ----------
 function meOf(role: Role, onbStart?: string, st?: State): Mini {
@@ -207,7 +208,8 @@ function Todo({ me }: { me: Mini }) {
   for (const c of compTodos(s)) items.push({ id: c.id, label: c.label, n: c.n, tag: c.tag, go: () => act.go('remu', c.arg) });
   for (const j of journeyTodos(s)) items.push({ id: j.id, label: j.label, n: 1, tag: j.tag, go: () => act.go('parcours', j.arg) });
   if (s.role !== 'journeh' && !ACT.started.has('p-secu')) items.push({ id: 'secu', label: 'E-learning obligatoire : phishing 2026', n: 1, tag: 'Formation', go: () => { ACT.started.add('p-secu'); act.toast('Module ouvert, 10 minutes'); } });
-  if (s.role !== 'journeh') items.push({ id: 'check', label: 'Ton point mensuel avec ton manager', tag: 'Performance', go: () => act.toast('Point préparé par Orla à partir de tes objectifs') });
+  if (s.role !== 'journeh') items.push({ id: 'check', label: s.role === 'manager' && s.config.oneOnOne?.on ? 'Ton 1:1 avec Léa Fontaine, préparé par Orla' : 'Ton point mensuel avec ton manager', tag: 'Performance', go: () => s.config.oneOnOne?.on ? openOneOnOne(s.role === 'manager' ? 'lea' : ROLE_PERSON[s.role]) : act.toast('Point préparé par Orla à partir de tes objectifs') });
+  for (const a of oneActionsFor(s, ROLE_PERSON[s.role])) items.push({ id: 'oo-' + a.pid + a.id, label: a.text, n: 1, tag: `Action du 1:1 · avant le ${fmtDate(a.due, { short: true })}`, go: () => s.role === 'manager' ? act.go('equipe', a.pid) : openOneOnOne(a.pid) });
   const notifs = s.notifs.filter(n => n.role === s.role).slice(-3).reverse();
   actRef = act;
   const appr = s.role === 'manager' ? approvalsOf(s) : [];

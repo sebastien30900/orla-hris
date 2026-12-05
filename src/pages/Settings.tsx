@@ -4,6 +4,7 @@ import { RepPeers } from './SettingsPeers';
 import { CompWorkflow, CompColumns, CompBudgets, CompBonus } from '../comp/CompAdmin';
 import { HomeSettings } from './SettingsHome';
 import { ApiOpen } from './SettingsApi';
+import { McpSettings, OneOnOneSettings, ImpactSettings } from '../veille5';
 import { EnvList, EnvCopy, AuditLog } from './SettingsEnv';
 import { IdeasSettings } from './SettingsIdeas';
 import { GamifKudos, GamifBadges, GamifRhythm, GamifNotifs } from './Recognition';
@@ -39,7 +40,7 @@ export const MODULES: Mod[] = [
   { id: 'actions', label: 'Actions RH', ico: '✓', desc: 'Ce qui remonte dans « À traiter », mails et invitations proposés par Orla', secs: [
     { id: 'hra', label: 'Actions et modèles', keys: 'à traiter tâche hrbp mail réunion invitation modèle entretien de sortie période d’essai cdd' }] },
   { id: 'core', label: 'Core HR et organisation', ico: '▦', desc: 'Champs par pays, départements, motifs d’événements', secs: [
-    { id: 'pays', label: 'Champs par pays', keys: 'champ personnalisé pays france royaume-uni sécurité sociale national insurance' }, { id: 'orga', label: 'Structure', keys: 'département organisation' }, { id: 'motifs', label: 'Motifs d’événements', keys: 'sous-motif hire mobilité départ' }] },
+    { id: 'pays', label: 'Champs par pays', keys: 'champ personnalisé pays france royaume-uni sécurité sociale national insurance' }, { id: 'orga', label: 'Structure', keys: 'département organisation' }, { id: 'motifs', label: 'Motifs d’événements', keys: 'sous-motif hire mobilité départ' }, { id: 'impact', label: 'Impacts et plan d’effectifs', keys: 'impact contrôle réorganisation taille équipe span plan effectifs workforce planning scénario budget masse salariale 2027' }] },
   { id: 'absences', label: 'Absences', ico: '◷', desc: 'Types d’absence par pays, compteurs, circuits de validation', secs: [
     { id: 'types', label: 'Types d’absence', keys: 'congés rtt télétravail mariage déménagement maladie validation information justificatif demi-journée pays' }, { id: 'politiques', label: 'Politiques et compteurs', keys: 'congés rtt annual leave compteur politique' }] },
   { id: 'formation', label: 'Formation', ico: '✎', desc: 'Enquêtes de satisfaction, sources de contenus, rôle Admin learning', secs: [
@@ -55,7 +56,7 @@ export const MODULES: Mod[] = [
     { id: 'plan', label: 'Plans d’actions', keys: 'onboarding offboarding action tâche événement formation formulaire document date pivot arrivée départ responsable informé' },
     { id: 'delais', label: 'Étapes automatiques', keys: 'délai bienvenue promesse informations it questionnaire' }, { id: 'checklists', label: 'Checklists par acteur', keys: 'checklist manager rh it hrbp buddy collaborateur matériel accès rapport d’étonnement' }, { id: 'survey', label: 'Questionnaire à 3 mois', keys: 'enquête nouveaux embauchés' }] },
   { id: 'formulaires', label: 'Formulaires et performance', ico: '▭', desc: 'Modèles de formulaires, périodes d’objectifs', secs: [
-    { id: 'modeles', label: 'Modèles de formulaires', keys: 'revue annuelle entretien de parcours professionnel essai feedback' }, { id: 'periodes', label: 'Périodes d’objectifs', keys: 'objectif période semestre smart' }, { id: 'liens', label: 'Objectifs d’entreprise', keys: 'objectif priorité entreprise relier okr alignement pays groupe' }, { id: 'cascade', label: 'Objectifs d’équipe et visibilité', keys: 'objectif équipe cascade public privé profil organigramme' }] },
+    { id: 'modeles', label: 'Modèles de formulaires', keys: 'revue annuelle entretien de parcours professionnel essai feedback' }, { id: 'periodes', label: 'Périodes d’objectifs', keys: 'objectif période semestre smart' }, { id: 'liens', label: 'Objectifs d’entreprise', keys: 'objectif priorité entreprise relier okr alignement pays groupe' }, { id: 'cascade', label: 'Objectifs d’équipe et visibilité', keys: 'objectif équipe cascade public privé profil organigramme' }, { id: 'unaun', label: '1:1 et brouillon de revue', keys: '1:1 one to one point individuel réunion manager résumé notes actions brouillon revue preuves faits sources commentaire' }] },
   { id: 'talentreview', label: 'Talent review', ico: '▣', desc: 'Grille 9 ou 12 cases, axes, visibilité des successeurs par rôle, risque de départ', secs: [
     { id: 'grille', label: 'Grille et axes', keys: 'talent review 9 box nine box 12 cases grille performance potentiel axe matrice succession horizon' }, { id: 'visibilite', label: 'Visibilité et risque de départ', keys: 'successeur succession visibilité rôle profil privé risque de départ rétention manager' }] },
   { id: 'compensation', label: 'Compensation', ico: '€', desc: 'Revue de salaire et bonus (workflow, colonnes, budgets, guidelines par pays, bonus), grades et bandes, benchmark', secs: [
@@ -70,7 +71,7 @@ export const MODULES: Mod[] = [
     { id: 'peers', label: 'Benchmark entreprises', keys: 'benchmark entreprises secteur taille effectif comparaison tenant partage' },
     { id: 'confid', label: 'Confidentialité', keys: 'seuil anonymat confidentialité' }, { id: 'exports', label: 'Exports planifiés', keys: 'export excel planifié' }] },
   { id: 'integrations', label: 'Intégrations', ico: '⇄', desc: 'API ouverte, export complet, paie, SSO, agendas, signature, job boards, export SFTP', secs: [
-    { id: 'liste', label: 'API et intégrations', keys: 'paie sftp export csv sso entra yousign slack api clé key webhook ouverte données export complet power bi snowflake' }] },
+    { id: 'liste', label: 'API et intégrations', keys: 'paie sftp export csv sso entra yousign slack api clé key webhook ouverte données export complet power bi snowflake' }, { id: 'mcp', label: 'Orla dans les assistants IA', keys: 'mcp model context protocol claude chatgpt copilot assistant ia connecteur' }] },
   { id: 'environnements', label: 'Environnements', ico: '◫', desc: 'Production, préproduction et test, rafraîchissement, copie du paramétrage en production avec Orla', secs: [
     { id: 'liste', label: 'Environnements', keys: 'environnement production préproduction preprod test sandbox bac à sable rafraîchir rafraîchissement copie données fictives' },
     { id: 'copie', label: 'Copier en production', keys: 'copier copie paramétrage préprod prod production migration conflit interface restauration' }] },
@@ -235,6 +236,9 @@ function Section({ mod, sec }: { mod: string; sec: string }) {
     case 'environnements/copie': return <EnvCopy />;
     case 'audit/journal': return <AuditLog />;
     case 'integrations/liste': return <><ApiOpen /><Integrations /></>;
+    case 'integrations/mcp': return <McpSettings />;
+    case 'formulaires/unaun': return <OneOnOneSettings />;
+    case 'core/impact': return <ImpactSettings />;
     default: return null;
   }
 }

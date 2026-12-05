@@ -302,6 +302,16 @@ export const DEFAULT_CONFIG = {
   api: JSON.parse(JSON.stringify(DEFAULT_API)) as ApiCfg,
   /** Support produit et boîte à idées (Administration > Général > Idées et support). */
   ideas: JSON.parse(JSON.stringify(DEFAULT_IDEAS)) as IdeasCfg,
+  /** 1:1 préparés et résumés par Orla (veille du 5 déc. 2026). */
+  oneOnOne: { on: true, freq: 'mensuel' as 'hebdo' | 'bimensuel' | 'mensuel', share: true, actionsHome: true },
+  /** Brouillon de revue appuyé sur des faits : sources utilisées. */
+  evidenceDraft: { on: true, objectives: true, kudos: true, feedback: true, oneOnOne: true },
+  /** Contrôle d'impact avant d'appliquer une réorganisation. */
+  impactCheck: { on: true, span: 8, block: false },
+  /** Plan d'effectifs en scénarios : coefficient de charges et mois moyen d'arrivée. */
+  workforcePlan: { on: true, loaded: 1.45, hireMonth: 6 },
+  /** Serveur MCP : Orla dans les assistants IA de l'entreprise. */
+  mcp: { on: true, clients: { claude: true, chatgpt: true, copilot: false } as Record<string, boolean>, write: true },
   /** Relance des validations en attente depuis plus de N jours (option de l'administration). */
   staleApprovals: { on: true, days: 5 },
   /** Objectifs individuels reliés aux priorités de l'entreprise (option de l'administration). */

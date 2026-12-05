@@ -2,7 +2,8 @@
 // remplace les textes affichés grâce au dictionnaire en.json (chaînes exactes et modèles avec {0}).
 import EN0 from './en.json';
 import UX from './en-ux.json';
-const EN = { ...EN0, ...UX } as Record<string, string>;
+import TR from './en-talent.json';
+const EN = { ...EN0, ...UX, ...TR } as Record<string, string>;
 
 export type Lang = 'en' | 'fr';
 const KEY = 'vela-lang';

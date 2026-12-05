@@ -11,6 +11,7 @@ import { seedForms, FormInst } from './forms';
 import { COURSES, SEED_ENROLL, Course, Enroll, AbsFile } from './catalog';
 import { addDays, fmtDate, nextBusinessDay, uid, firstName, prevBusinessDay } from './util';
 import { SEED_KUDOS, SEED_GRANTS, Kudo, BadgeGrant, Prefs } from './gamifConfig';
+import { seedTalentReview, TRState, TRCfg, TReview, Draft, Risk } from './talentReview';
 import { SEED_IDEAS, SEED_IDEA_VOTES, SEED_TICKETS, SEED_ROADMAP, RELEASES, Idea, IdeaVote, Ticket, RoadItem, Release, monthOf, usedVotes } from './ideas';
 
 export interface Mail {
@@ -71,6 +72,8 @@ export interface State {
   learning: { courses: Course[]; enroll: Enroll[] };
   /** Reconnaissance : kudos, badges attribués à la main, préférences personnelles (rythme, notifications). */
   kudos: Kudo[]; badgeGrants: BadgeGrant[]; prefs: Record<string, Prefs>;
+  /** Talent review : grille performance / potentiel, séances, positions datées, successeurs, risque de départ. */
+  talentReview: TRState;
   /** Support produit : idées de tous les clients, votes des utilisateurs d'Orféo, bugs signalés, roadmap publiée. */
   ideas: Idea[]; ideaVotes: IdeaVote[]; tickets: Ticket[]; roadmap: RoadItem[]; releases: Release[];
 }
@@ -97,6 +100,7 @@ const initial = (): State => ({
   decided: {},
   learning: { courses: COURSES.map(c => ({ ...c, sessions: c.sessions?.map(x => ({ ...x })) })), enroll: SEED_ENROLL.map(e => ({ ...e })) },
   kudos: SEED_KUDOS.map(k => ({ ...k })), badgeGrants: SEED_GRANTS.map(g => ({ ...g })), prefs: {},
+  talentReview: seedTalentReview(),
   ideas: SEED_IDEAS.map(i => ({ ...i })), ideaVotes: SEED_IDEA_VOTES.map(v => ({ ...v })), tickets: SEED_TICKETS.map(t => ({ ...t, followers: [...t.followers] })), roadmap: SEED_ROADMAP.map(r => ({ ...r })), releases: RELEASES.map(r => ({ ...r, items: [...r.items] })),
 });
 
@@ -421,6 +425,23 @@ function makeActions(set: (u: Updater) => void, get: () => State) {
     setRepVis: (id: string, roles: RepRole[] | null) => set(s => { const vis = { ...s.report.vis }; if (roles === null) delete vis[id]; else vis[id] = roles; return { ...s, report: { ...s.report, vis } }; }),
     resetRepVis: () => set(s => ({ ...s, report: { ...s.report, vis: {} } })),
     setPeer: (p: Partial<PeerCfg>) => set(s => ({ ...s, peer: { ...s.peer, ...p } })),
+    trCfg: (patch: Partial<TRCfg>) => set(s => ({ ...s, talentReview: { ...s.talentReview, cfg: { ...s.talentReview.cfg, ...patch } } })),
+    trCreate: (r: TReview) => set(s => ({ ...s, talentReview: { ...s.talentReview, reviews: [...s.talentReview.reviews.filter(x => x.id !== r.id), r] } })),
+    trStart: (id: string, drafts: Record<string, Draft>) => set(s => ({ ...s, talentReview: { ...s.talentReview, session: s.talentReview.session?.id === id ? s.talentReview.session : { id, idx: 0, drafts } } })),
+    trDraft: (pid: string, patch: Partial<Draft>) => set(s => { const se = s.talentReview.session; if (!se) return s; return { ...s, talentReview: { ...s.talentReview, session: { ...se, drafts: { ...se.drafts, [pid]: { ...se.drafts[pid], ...patch, touched: true } } } } }; }),
+    trGo: (idx: number, done = false) => set(s => { const se = s.talentReview.session; if (!se) return s; return { ...s, talentReview: { ...s.talentReview, session: { ...se, idx, done } } }; }),
+    trQuit: () => set(s => ({ ...s, talentReview: { ...s.talentReview, session: undefined } })),
+    trSetRisk: (pid: string, level: Risk, src: string) => set(s => ({ ...s, talentReview: { ...s.talentReview, risk: { ...s.talentReview.risk, [pid]: [...(s.talentReview.risk[pid] ?? []), { level, date: s.today, by: ROLE_PERSON[s.role], src }] } } })),
+    /** Clôt la séance : chaque décision est enregistrée avec la date du jour, le compte rendu part aux participants. */
+    trClose: (id: string, minutes: string, sendTo: string[]) => set(s => {
+      const tr = s.talentReview; const se = tr.session; const r = tr.reviews.find(x => x.id === id); if (!se || !r) return s;
+      const by = ROLE_PERSON[s.role];
+      const history = [...tr.history.filter(h => !(h.review === id)), ...r.people.filter(pid => se.drafts[pid]).map(pid => { const d = se.drafts[pid]; return { pid, perf: d.perf, pot: d.pot, date: s.today, review: id, by, note: d.note || undefined, successors: d.successors, risk: d.risk }; })];
+      const risk = { ...tr.risk };
+      for (const pid of r.people) { const d = se.drafts[pid]; const cur = (risk[pid] ?? []).slice().sort((a, b) => b.date.localeCompare(a.date))[0]; if (d?.risk && d.risk !== cur?.level) risk[pid] = [...(risk[pid] ?? []), { level: d.risk, date: s.today, by, src: r.label }]; }
+      const mails = [...s.mails, ...sendTo.map(pid => { const p = teamById(pid); return { id: uid('m'), date: s.today, to: pid + '@orfeo.io', toLabel: p?.name ?? pid, audience: 'autre' as const, kind: 'Talent review', subject: `Compte rendu : ${r.label}`, body: minutes }; })];
+      return { ...s, mails, talentReview: { ...tr, history, risk, session: undefined, reviews: tr.reviews.map(x => x.id === id ? { ...x, status: 'cloturee' as const, closedAt: s.today, minutes, sentTo: sendTo } : x) } };
+    }),
     setGuard: (id: string, on: boolean) => set(s => ({ ...s, guards: { ...s.guards, [id]: on } })),
     answerPolicyQ: (id: string, answer: string) => set(s => ({ ...s, policyQs: s.policyQs.map(x => x.id === id ? { ...x, answer, answeredAt: s.today } : x) })),
     markSeen: (id: string, seen = true) => set(s => (s.seenCands.includes(id) === seen ? s : { ...s, seenCands: seen ? [...s.seenCands, id] : s.seenCands.filter(x => x !== id) })),

@@ -33,6 +33,7 @@ import { ROLE_PERSON } from './store';
 import { GlobalSearch } from './Search';
 import { AbsencesPage } from './pages/Absences';
 import { LearningPage } from './pages/Learning';
+import { TalentReviewPage } from './pages/TalentReview';
 import { IdeasPage } from './pages/Ideas';
 import { ProductOwnerPage } from './pages/ProductOwner';
 import { BrandHost } from './Hosts';
@@ -43,7 +44,7 @@ import './simplify.css';
 type NavItem = { id: string; label: string; ico: IconName; soon?: boolean; count?: number; bottom?: boolean; talent?: boolean };
 
 /** Pages regroupées sous « Talent » pour l'HRBP et la DRH, présentées en onglets en tête de page. */
-export const TALENT_PAGES = ['recrutement', 'onboarding', 'formation'];
+export const TALENT_PAGES = ['recrutement', 'onboarding', 'formation', 'talentreview'];
 
 function navFor(role: Role, counts: Record<string, number>): { sec?: string; items: NavItem[] }[] {
   return navBase(role, counts);
@@ -214,6 +215,7 @@ export function App() {
     case 'formulaire': page = <FormPage key={s.pageArg ?? ''} />; break;
     case 'absences': page = <AbsencesPage />; break;
     case 'formation': page = <LearningPage />; break;
+    case 'talentreview': page = <TalentReviewPage key={s.pageArg ?? ''} />; break;
     case 'idees': page = <IdeasPage key={s.role} />; break;
     case 'produit': page = <ProductOwnerPage />; break;
     default: page = <Soon id={s.page} />;

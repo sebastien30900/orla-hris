@@ -16,10 +16,12 @@ import { ROLE_PERSON } from '../store';
 import { CareerList } from '../Career';
 import { RecognitionPortlet } from './Recognition';
 import { VisPill, ParentChip, CompanyGoals, seeObj } from '../teamGoals';
+import { TalentPortlet } from './TalentReview';
+import { canSeeTalent, canEditRisk } from '../talentReview';
 
 const EV2STEP: Partial<Record<EvKind, Step['kind']>> = { promo: 'promo', mobilite: 'mobilite', essai: 'contrat', maternite: 'poste', paternite: 'poste', retour: 'poste', contrat: 'contrat', depart: 'poste', demission: 'poste' };
 
-const PORTLETS = [['pub', 'Profil public'], ['job', 'Job'], ['personal', 'Personal'], ['comp', 'Compensation'], ['forms', 'Forms'], ['obj', 'Objectives'], ['career', 'Parcours'], ['reco', 'Reconnaissance']] as const;
+const PORTLETS = [['pub', 'Profil public'], ['job', 'Job'], ['personal', 'Personal'], ['comp', 'Compensation'], ['forms', 'Forms'], ['obj', 'Objectives'], ['career', 'Parcours'], ['talent', 'Talent review'], ['reco', 'Reconnaissance']] as const;
 
 export function ProfilePage() {
   const { s, act } = useStore();
@@ -80,7 +82,7 @@ export function ProfilePage() {
         </div>
       </div>
 
-      <nav className="pf-nav" aria-label="Portlets">{PORTLETS.map(([id, l]) => <button key={id} className="chip" onClick={() => jump(id)}>{l}</button>)}</nav>
+      <nav className="pf-nav" aria-label="Portlets">{PORTLETS.filter(([id]) => id !== 'talent' || canSeeTalent(s, p.id, me) || canEditRisk(s, p.id, me)).map(([id, l]) => <button key={id} className="chip" onClick={() => jump(id)}>{l}</button>)}</nav>
 
       <div className="pf-grid">
         <Portlet id="pub" title="Profil public" ico="◉">
@@ -160,6 +162,8 @@ export function ProfilePage() {
             ))}
           </ul>
         </Portlet>
+
+        <TalentPortlet pid={p.id} />
 
         <Portlet id="obj" title="Objectives" ico="◎">
           <ul className="pf-obj">

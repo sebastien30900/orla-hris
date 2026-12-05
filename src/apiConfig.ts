@@ -2,7 +2,7 @@
 export type ApiKey = { id: string; name: string; scope: 'lecture' | 'ecriture'; created: string; last4: string };
 export type ApiCfg = { keys: ApiKey[]; webhooks: boolean };
 export const DEFAULT_API: ApiCfg = {
-  keys: [{ id: 'k1', name: 'Entrepôt de données (Snowflake)', scope: 'lecture', created: '2026-09-14', last4: '7Q2F' }],
+  keys: [{ id: 'k1', name: 'Snowflake', scope: 'lecture', created: '2026-09-14', last4: '7Q2F' }],
   webhooks: true,
 };
 /** Domaines exposés par l'API : chaque donnée stockée dans Orla est lisible, et l'API applique les droits de la clé. */

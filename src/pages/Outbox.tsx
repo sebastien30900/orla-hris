@@ -28,6 +28,7 @@ export function Outbox() {
   const [idx, setIdx] = useState(0);
   const title = s.role === 'journeh' || s.role === 'manager' ? 'Mes messages' : "Boîte d'envoi";
   const cta = (m: Mail) => {
+    if (m.batch?.startsWith('consent-') && s.candidates.find(c => c.id === m.batch!.slice(8))?.consent?.status === 'attente') return () => act.consentAnswer(m.batch!.slice(8), true);
     if (s.role === 'journeh' && m.audience === 'journeh') return () => act.go('portail');
     if (s.role === 'manager' && m.audience === 'manager' && m.cta) return () => act.go('equipe');
     return undefined;

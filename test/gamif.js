@@ -59,14 +59,15 @@ process.on('exit', () => {});
     let r = await say(T('Quels sont les badges de Léa ?', 'What badges does Léa have?'));
     ok(/PSPO|Scrum|Buddy|badge/i.test(r), `${tag} voix badges de Léa : ${r.slice(0, 90)}`);
     await p.waitForTimeout(300);
-    ok(await p.locator('#pl-reco .badge').count() >= 2, `${tag} badges sur le profil de Léa`);
+    const nb = async () => (await p.locator('#pl-skills .badge').count()) + (await p.locator('#pl-skills .sk-pr', { hasText: 'Badge' }).count());
+    ok(await nb() >= 2, `${tag} badges dans les compétences de Léa (preuves et certifications)`);
     ok(await p.locator('#pl-reco .kudo-l li').count() >= 1, `${tag} kudos sur le profil de Léa`);
     await p.locator('#pl-reco').scrollIntoViewIfNeeded(); await shot('2-profil');
     if (w > 600) {
-      await p.locator('#pl-reco button', { hasText: T('Attribuer un badge', 'Award a badge') }).click(); await p.waitForTimeout(200);
+      await p.locator('#pl-skills button', { hasText: T('Attribuer un badge', 'Award a badge') }).click(); await p.waitForTimeout(200);
       await p.locator('.overlay .modal input.input').last().fill('Mentor du programme data');
       await p.locator('.overlay .modal .btn.primary').click(); await p.waitForTimeout(250);
-      ok(await p.locator('#pl-reco .badge').count() >= 3, `${tag} badge attribué à la main`);
+      ok(await nb() >= 3, `${tag} badge attribué à la main`);
     }
     await p.locator('#pl-forms button.link', { hasText: /Revue annuelle 2026|annual review|Annual review/i }).first().click(); await p.waitForTimeout(300);
     ok(await p.locator('[data-testid=kudos-recap]').count() === 1, `${tag} kudos proposés dans l’évaluation`);

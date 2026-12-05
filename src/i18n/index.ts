@@ -6,7 +6,8 @@ import SK from './en-skills.json';
 import COMP from './en-comp.json';
 import TR from './en-talent.json';
 import ENV from './en-env.json';
-const EN = { ...EN0, ...UX, ...SK, ...TR, ...COMP, ...ENV } as Record<string, string>;
+import CAND from './en-cand.json';
+const EN = { ...EN0, ...UX, ...SK, ...TR, ...COMP, ...ENV, ...CAND } as Record<string, string>;
 
 export type Lang = 'en' | 'fr';
 const KEY = 'vela-lang';

@@ -9,7 +9,8 @@ import { norm, fmtDate } from '../util';
 import { parseDates } from '../selfservice';
 import { byId } from '../team';
 import { CTRY, Ctry, CTRIES, CAMP_DEFAULTS, campName, fmt, pct, COLS, ColId, cmOf, perfLabel } from './model';
-import { getComp, rowsIn, lineOf, budgetOf, sheetOf, routeOf, setEntry, launch, submitSheet, approveSheet, closeCycle, campOf, patchCfg, patchCountry, patchBonus, logComp, Line } from './store';
+import { getComp, rowsIn, lineOf, budgetOf, sheetOf, routeOf, setEntry, launch, submitSheet, approveSheet, closeCycle, campOf, patchCfg, patchCountry, patchBonus, logComp, Line, editApplied } from './store';
+import { population } from './model';
 import { execAlerts } from './CompReview';
 
 const L = (fr: string, en: string) => (LANG === 'en' ? en : fr);
@@ -49,6 +50,27 @@ export function compVoice(text: string, c: VCtx): VReply | null {
   if ((!TOPIC.test(t) && !mgrTopic && s.page !== 'remu') || /leila/.test(t)) return null;
   if (/(revue annuelle|annual review|evaluation|entretien|formation|training|e.learning|absence|conges)/.test(t) && !/(revue de (salaire|remuneration)|salary review)/.test(t)) return null;
   const admin = s.role === 'rh' || s.role === 'drh';
+
+  // ---------- Après la clôture : correction par les RH d'une entrée créée dans le dossier ----------
+  if ((admin || s.role === 'hrbp') && Object.keys(cs.applied).length) {
+    const who = population(s).filter(r => r.pid && cs.applied[r.id]).find(r => new RegExp(`\\b${norm(first(r.name))}\\b`).test(t));
+    const nn = who ? numIn(t.replace(new RegExp(`\\b${norm(first(who.name))}\\b`), ' ')) : null;
+    if (who && nn && /(augmentation|raise|salaire|salary|bonus|corrige|correct|passe|mets|change|set)/.test(t)) {
+      const a = cs.applied[who.id];
+      const isBonus = /bonus/.test(t) && a.bonus !== null;
+      const to = isBonus ? a.to : nn.unit === '%' || nn.n < 30 ? Math.round(a.from * (1 + nn.n / 100)) : nn.n > a.from / 2 ? Math.round(nn.n) : Math.round(a.from + nn.n);
+      const bonus = isBonus ? Math.round(nn.n < 300 && nn.unit === '%' ? (a.bonus ?? 0) * nn.n / 100 : nn.n) : a.bonus;
+      const rows: [string, string][] = isBonus
+        ? [[L(`Bonus ${a.bonusYear}`, `${a.bonusYear} bonus`), `${fmt(a.bonus ?? 0, a.cur)} → ${fmt(bonus ?? 0, a.cur)}`]]
+        : [[L('Salaire', 'Salary'), `${fmt(a.from, a.cur)} → ${fmt(to, a.cur)} (${pct((to / a.from - 1) * 100)})`], [L('Avant correction', 'Before the change'), fmt(a.to, a.cur)], [L('Date d’effet', 'Effective date'), fmtDate(a.date)]];
+      confirm(L(`Corriger la revue de salaire de ${first(who.name)}`, `Edit ${first(who.name)}’s salary review`), rows, () => {
+        editApplied(who.id, isBonus ? { bonus } : { to }, nameOf(me), s.today, isBonus ? L(`bonus ${fmt(a.bonus ?? 0, a.cur)} vers ${fmt(bonus ?? 0, a.cur)}`, `bonus ${fmt(a.bonus ?? 0, a.cur)} to ${fmt(bonus ?? 0, a.cur)}`) : L(`salaire ${fmt(a.to, a.cur)} vers ${fmt(to, a.cur)}`, `salary ${fmt(a.to, a.cur)} to ${fmt(to, a.cur)}`));
+        act.go('profil', who.id);
+        return L(`Dossier de ${first(who.name)} mis à jour, la correction est tracée avec ton nom.`, `${first(who.name)}’s record is updated, the change is logged under your name.`);
+      }, L('Corriger', 'Update'));
+      return { text: L(`Je corrige l’entrée créée par la revue ${a.cycle} dans le dossier de ${first(who.name)}. Tu confirmes ?`, `I will update the entry the ${a.cycle} review created in ${first(who.name)}’s record. Confirm?`) };
+    }
+  }
 
   // ---------- Compensation manager ----------
   if (mine.length) {
@@ -124,7 +146,7 @@ export function compVoice(text: string, c: VCtx): VReply | null {
     if (/(cloture|clos|ferme|close|finalise)/.test(t) && /(revue|campagne|review|cycle)/.test(t) && s.role === 'drh') {
       if (!cs.campaigns.length) return { text: L('Aucune campagne n’est lancée.', 'No campaign has been launched.') };
       const ls = rowsIn(s, cs, { launchedOnly: true }).map(r => lineOf(cs, r, s.today)); const b = budgetOf(cs, ls, true);
-      confirm(L('Clôturer la revue 2027', 'Close the 2027 review'), [[L('Augmentations', 'Raises'), `${fmt(b.used)}, ${pct(b.avg)}`], [L('Bonus', 'Bonus'), fmt(b.bonus)], [L('Ensuite', 'Then'), L('Historique daté, lettres individuelles, export paie par entité', 'Effective-dated history, individual letters, payroll export per entity')]], () => { closeCycle('2027'); logComp(nameOf(me), 'Revue 2027 clôturée', s.today); return L('Revue clôturée.', 'Review closed.'); }, L('Clôturer', 'Close'));
+      confirm(L('Clôturer la revue 2027', 'Close the 2027 review'), [[L('Augmentations', 'Raises'), `${fmt(b.used)}, ${pct(b.avg)}`], [L('Bonus', 'Bonus'), fmt(b.bonus)], [L('Ensuite', 'Then'), L('Historique daté, lettres individuelles, export paie par entité', 'Effective-dated history, individual letters, payroll export per entity')]], () => { const n = closeCycle('2027', s); logComp(nameOf(me), 'Revue 2027 clôturée', s.today); return L(`Revue clôturée. ${n} dossiers ont leur nouveau salaire et leur bonus datés dans l’historique, modifiables ensuite par les RH.`, `Review closed. ${n} employee records now hold their new salary and bonus, effective-dated, and HR can still edit them.`); }, L('Clôturer', 'Close'));
       return { text: L('Je clôture dès que tu valides.', 'I will close it once you confirm.') };
     }
     const about = s.page === 'remu' || /(revue|review|campagne|campaign|propositions?|guideline|augmentations proposees)/.test(t);

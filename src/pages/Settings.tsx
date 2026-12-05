@@ -8,6 +8,7 @@ import { EnvList, EnvCopy, AuditLog } from './SettingsEnv';
 import { IdeasSettings } from './SettingsIdeas';
 import { GamifKudos, GamifBadges, GamifRhythm, GamifNotifs } from './Recognition';
 import { SkillsSettings } from './Skills';
+import { CandSettings } from './CandAdd';
 import { JourneyPlans, ActorChecklists } from './SettingsJourney';
 import { PolicyDocs, PolicyGaps, PolicyQuestions, PolicyNote, PolicyAssistant } from './SettingsPolicies';
 import { RepIndicators, RepRoles } from './SettingsReporting';
@@ -47,7 +48,8 @@ export const MODULES: Mod[] = [
     { id: 'kudos', label: 'Kudos', keys: 'kudos merci remerciement valeur valeurs reconnaissance shoutout' }, { id: 'badges', label: 'Badges de compétence', keys: 'badge certification compétence buddy gamification' }, { id: 'rythme', label: 'Rythme d’apprentissage', keys: 'rythme série streak hebdomadaire semaine apprentissage gamification' }, { id: 'notif', label: 'Notifications', keys: 'notification plage horaire déconnexion week-end rappel mail mobile' }] },
   { id: 'competences', label: 'Compétences et mobilité', ico: '✦', desc: 'Compétences sur les profils, recommandations, points forts en revue, offres de mobilité interne', secs: [
     { id: 'profil', label: 'Compétences et recommandations', keys: 'compétence skill niveau débutant avancé expert recommandation endorsement test formation' }, { id: 'revue', label: 'Points forts en revue', keys: 'points forts revue annuelle évaluation compétence manager' }, { id: 'mobilite', label: 'Mobilité interne', keys: 'mobilité interne offre poste candidature ancienneté mois manager politique marketplace' }] },
-  { id: 'recrutement', label: 'Recrutement', ico: '◇', desc: 'Étapes, fiche d’entretien, modèles d’annonce et de lettre d’offre, job boards', secs: [
+  { id: 'recrutement', label: 'Recrutement', ico: '◇', desc: 'Candidats et RGPD, cooptation, étapes, fiche d’entretien, modèles d’annonce et de lettre d’offre, job boards', secs: [
+    { id: 'rgpd', label: 'Candidats et RGPD', keys: 'rgpd accord consentement candidat base vivier conservation suppression relance ajout linkedin cv' }, { id: 'cooptation', label: 'Cooptation', keys: 'cooptation recommandation prime parrainage referral collaborateur' },
     { id: 'etapes', label: 'Étapes du pipeline', keys: 'étape présélection entretien offre embauche pipeline' }, { id: 'fiche', label: 'Fiche d’entretien', keys: 'compte rendu champ entretien' }, { id: 'annonce', label: 'Modèle d’annonce', keys: 'annonce template job ad avantages processus' }, { id: 'offre', label: 'Lettre d’offre', keys: 'lettre offre template mail' }, { id: 'boards', label: 'Job boards et multiposting', keys: 'linkedin indeed apec multiposting talentplug' }] },
   { id: 'onboarding', label: 'Onboarding et offboarding', ico: '➜', desc: 'Plans d’actions par rapport à la date d’arrivée ou de départ, checklists par acteur, questionnaire', secs: [
     { id: 'plan', label: 'Plans d’actions', keys: 'onboarding offboarding action tâche événement formation formulaire document date pivot arrivée départ responsable informé' },
@@ -200,6 +202,8 @@ function Section({ mod, sec }: { mod: string; sec: string }) {
     case 'core/orga': return <ListCard title="Départements" items={DEPARTMENTS} note="Structure modifiable : les réorganisations faites dans l’organigramme mettent cette liste à jour." />;
     case 'core/motifs': return <ListCard title="Sous-motifs d’événement" items={SUBREASONS} note="Référentiel propre à Orféo, utilisé sur les événements Hire, mobilité et départ." />;
     case 'absences/politiques': return <Absences />;
+    case 'recrutement/rgpd': return <CandSettings sec="rgpd" />;
+    case 'recrutement/cooptation': return <CandSettings sec="cooptation" />;
     case 'recrutement/etapes': return <RecruitStages />;
     case 'recrutement/fiche': return <InterviewForm />;
     case 'recrutement/annonce': return <AdTemplate />;

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { balances } from '../selfservice';
 import { leilaOf, journeyTodos } from '../journey';
 import { MobilityCard, openOffer } from './Skills';
+import { ReferralHomeCard } from './CandAdd';
 import { offersFor, toAdd } from '../skills';
 import { compTodos } from '../comp/CompReview';
 import { useComp } from '../comp/store';
@@ -20,7 +21,8 @@ import { openKudo } from './Recognition';
 import { kudosNudge } from '../gamification';
 import { Icon, IconName } from '../icons';
 import { REQUESTS } from '../team';
-import { courseOf } from '../learning';
+import { courseOf, enrollOf, meId } from '../learning';
+import { Player } from './Learning';
 import { askVela } from '../askVela';
 import { t } from '../i18n';
 import { groupOfRole } from '../homeConfig';
@@ -125,6 +127,7 @@ export function Home() {
           {s.role === 'manager' && <Insights />}
           <Todo me={me} />
           <MobilityCard />
+          <ReferralHomeCard />
           <nav className="home-quick" aria-label="Accès rapides">
             <button className="chip" onClick={() => setLeave(true)}>🌴 Poser des congés</button>
             {([['h-leave', 'Mes compteurs'], ['h-cele', '🎂 Anniversaires'], ['h-team', 'Qui est où'], ['h-links', 'Liens utiles']] as const).filter(([id]) => id !== 'h-cele' || s.config.home.perso[groupOfRole(s.role)] || s.config.home.pro[groupOfRole(s.role)]).map(([id, l]) => <button key={id} className="chip" onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{l}</button>)}
@@ -352,6 +355,32 @@ function Composer({ me, team, onPost }: { me: Mini; team: Mini[]; onPost: (k: 'p
   );
 }
 
+/** Formation poussée dans le fil : sans validation et à suivre seul, elle se lance ici même. Sinon, inscription ou demande en un clic. */
+function FeedCourseBtn({ p, onRefresh }: { p: Post; onRefresh: () => void }) {
+  const { s, act } = useStore();
+  const [play, setPlay] = useState<string | null>(null);
+  const c = s.learning.courses.find(x => x.title === p.course?.title);
+  if (!p.course) return null;
+  if (!c) return <button className={'btn sm' + (ACT.started.has(p.id) ? '' : ' primary')} onClick={() => { ACT.started.add(p.id); onRefresh(); act.toast('Module ajouté à tes formations'); }}>{ACT.started.has(p.id) ? 'En cours' : 'Commencer'}</button>;
+  const me = meId(s);
+  const e = enrollOf(s, me).find(x => x.course === c.id && !['annule', 'refuse'].includes(x.status));
+  const selfPaced = ['elearning', 'parcours'].includes(c.format) && !c.sessions?.length;
+  const markSeen = () => { ACT.started.add(p.id); ACT.seen.formation = (ACT.seen.formation ?? 0) + 1; onRefresh(); };
+  if (selfPaced && (c.validation === 'aucune' || (e && ['a_faire', 'en_cours', 'termine'].includes(e.status)))) {
+    const label = !e || e.status === 'a_faire' ? 'Commencer' : e.status === 'termine' ? 'Revoir' : 'Continuer';
+    return <>
+      <button className={'btn sm' + (e?.status === 'termine' ? '' : ' primary')} data-testid="feed-start" onClick={() => { markSeen(); setPlay(c.id); }}>{label}</button>
+      {play && <Player id={play} onClose={() => { setPlay(null); onRefresh(); }} />}
+    </>;
+  }
+  if (e) return <button className="btn sm" disabled>{e.status === 'en_attente' ? 'En attente' : e.status === 'liste' ? 'Liste d’attente' : e.status === 'termine' ? 'Terminé' : 'Inscrit'}</button>;
+  const ses = c.sessions?.find(x => x.date >= s.today && x.taken < x.seats) ?? c.sessions?.find(x => x.date >= s.today);
+  return <button className="btn sm primary" data-testid="feed-enroll" onClick={() => {
+    const st = act.enroll(c.id, me, { session: ses?.id }); markSeen();
+    act.toast(st === 'en_attente' ? 'Demande envoyée à ton manager' : st === 'liste' ? 'Session complète : tu es en liste d’attente' : ses ? `Inscription confirmée, session du ${fmtDate(ses.date, { day: true })}` : 'Inscription confirmée');
+  }}>{c.validation !== 'aucune' ? 'Demander l’inscription' : 'S’inscrire'}</button>;
+}
+
 function PostCard({ p, why, me, onLike, onComment, onRefresh }: { p: Post; why?: string; me: Mini; onLike: () => void; onComment: (t: string) => void; onRefresh: () => void }) {
   const { act } = useStore();
   const a = byId(p.author) ?? (p.author === 'journeh' ? meOf('journeh') : undefined);
@@ -375,7 +404,7 @@ function PostCard({ p, why, me, onLike, onComment, onRefresh }: { p: Post; why?:
         <div className="course">
           <div className="course-ico" aria-hidden="true">✎</div>
           <div style={{ minWidth: 0 }}><b>{p.course.title}</b><div className="faint">{p.course.kind} · {p.course.mins >= 60 ? `${p.course.mins / 60} h` : `${p.course.mins} min`}{p.course.mandatory ? ` · ${p.course.mandatory}` : ''}</div></div>
-          <button className={'btn sm' + (ACT.started.has(p.id) ? '' : ' primary')} onClick={() => { ACT.started.add(p.id); ACT.seen.formation = (ACT.seen.formation ?? 0) + 1; onRefresh(); act.toast(p.course!.kind === 'Classe virtuelle' ? 'Inscription envoyée, session du 14 janvier' : 'Module ajouté à tes formations'); }}>{ACT.started.has(p.id) ? (p.course.kind === 'Classe virtuelle' ? 'Inscrit' : 'En cours') : p.course.kind === 'Classe virtuelle' ? 'S’inscrire' : 'Commencer'}</button>
+          <FeedCourseBtn p={p} onRefresh={onRefresh} />
         </div>
       )}
       {p.event && (

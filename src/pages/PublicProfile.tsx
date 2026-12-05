@@ -100,7 +100,7 @@ export function PublicProfile({ p, back, backL }: { p: Mini; back: () => void; b
         <section className="card portlet"><div className="portlet-h"><h3><span className="portlet-i" aria-hidden="true">◉</span>À propos</h3></div><div className="portlet-b"><PubCard p={p} editable={false} /></div></section>
         <section className="card portlet"><div className="portlet-h"><h3><span className="portlet-i" aria-hidden="true">✦</span>Compétences</h3></div><div className="portlet-b"><SkillsCard who={p.id} mine={false} /></div></section>
         <section className="card portlet"><div className="portlet-h"><h3><span className="portlet-i" aria-hidden="true">▦</span>Dans l’organigramme</h3></div><div className="portlet-b"><OrgPlace p={p} /></div></section>
-        {s.config.gamif.badges.on && <section className="card portlet"><div className="portlet-h"><h3><span className="portlet-i" aria-hidden="true">✦</span>Badges de compétence</h3></div><div className="portlet-b"><BadgeShelf who={p.id} /><button className="btn sm" style={{ marginTop: 10 }} onClick={() => openKudo(p.id)}>Envoyer un kudo</button></div></section>}
+        {s.config.gamif.kudos.on && <section className="card portlet"><div className="portlet-h"><h3><span className="portlet-i" aria-hidden="true">♥</span>Reconnaissance</h3></div><div className="portlet-b"><button className="btn sm" onClick={() => openKudo(p.id)}>Envoyer un kudo</button></div></section>}
         <PublicGoals p={p} />
       </div>
       <p className="faint" style={{ marginTop: 12 }}>Tu vois le profil public, car {p.name.split(' ')[0]} n’est pas dans ton périmètre. Les informations RH restent visibles par son manager et les RH.</p>

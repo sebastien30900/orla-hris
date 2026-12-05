@@ -267,5 +267,9 @@
  "Recommandation publiée sur le profil de {0}, en {1}": "Endorsement added to {0}'s profile, for {1}",
  "Recommandation publiée sur le profil de {0}, en {1}.": "Endorsement added to {0}'s profile, for {1}.",
  "Me rapprocher de la data et de l’analyse produit": "Move closer to data and product analytics",
- "Modifier Compétences": "Edit Skills"
+ "Modifier Compétences": "Edit Skills",
+ "Un badge prouve une compétence. Si la formation développe une compétence du profil, il s’affiche comme preuve sur cette compétence ; sinon, dans Certifications et formations validées. Pas de badge de participation.": "A badge proves a skill. If the course builds a skill on the profile, it shows as proof on that skill; otherwise under Certifications and validated courses. No participation badges.",
+ "Certifications et formations validées": "Certifications and validated courses",
+ "Aucune pour l’instant.": "None yet.",
+ "{0} Badge {1}": "{0} Badge {1}"
 }

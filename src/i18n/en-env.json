@@ -1,0 +1,17 @@
+{
+  "Environnements": "Environments",
+  "Production, préproduction et test, rafraîchissement, copie du paramétrage en production avec Orla": "Production, pre-production and test, refresh, copy of settings to production with Orla",
+  "Copier en production": "Copy to production",
+  "Journal d’audit": "Audit log",
+  "Qui a fait quoi, quand, avant et après : écritures, suppressions, paramétrage, exports, actions d’Orla": "Who did what, when, before and after: writes, deletions, settings, exports, Orla actions",
+  "Tout est tracé : journal d’audit": "Everything is logged: audit log",
+  "Historique": "History",
+  "Historique des modifications": "Change history",
+  "4 jours au bureau": "4 days in the office",
+  "3 jours au bureau, 2 en télétravail": "3 days in the office, 2 remote",
+  "Paris (15e)": "Paris (15th)",
+  "Préproduction rafraîchie": "Pre-production refreshed",
+  "Environnement de test rafraîchi": "Test environment refreshed",
+  "La préproduction est prête : données et paramétrage de production du jour.": "Pre-production is ready: today’s production data and settings.",
+  "L’environnement de test est prêt : paramétrage de production, données fictives.": "The test environment is ready: production settings, fictitious data."
+}

@@ -2,8 +2,8 @@
 
 Release: R1 Core HR and assistant. Goal: everything waiting on someone shows up in the same place, and no approval stays stuck.
 
-### VELA-1001 Approval flow engine
-Priority: P0 · Release: R1 · Estimate: 8 d · Depends on: VELA-0403
+### ORLA-1001 Approval flow engine
+Priority: P0 · Release: R1 · Estimate: 8 d · Depends on: ORLA-0403
 
 As an HRIS Admin, I want to define approval flows (manager, N+2, HRBP, CHRO, CEO depending on conditions), used by all modules.
 
@@ -25,8 +25,8 @@ Dev tips
 - Do not adopt a BPMN engine: declarative flows in code, versioned, cover 95% of needs and remain manageable by the assistant.
 - An approver is resolved at the date of the step: if the manager changes in the meantime, the action item follows.
 
-### VELA-1002 Unified action items inbox
-Priority: P0 · Release: R1 · Estimate: 5 d · Depends on: VELA-1001
+### ORLA-1002 Unified action items inbox
+Priority: P0 · Release: R1 · Estimate: 5 d · Depends on: ORLA-1001
 
 As a manager, I want to see in one place time off approvals, forms to fill in, positions to approve and onboarding tasks.
 
@@ -38,16 +38,16 @@ Acceptance criteria
 Starter code
 ```sql
 select kind, module, title->>:lang as title, due_date, subject_type, subject_id
-from vela.action_item where assignee_person_id = :me and status = 'open' order by due_date nulls last;
+from orla.action_item where assignee_person_id = :me and status = 'open' order by due_date nulls last;
 ```
 
 Dev tips
 - Each module supplies the quick approval action (endpoint) that the card and the assistant call.
 
-### VELA-1003 Reminders and escalation of stuck approvals
-Priority: P1 · Release: R1 · Estimate: 3 d · Depends on: VELA-1002
+### ORLA-1003 Reminders and escalation of stuck approvals
+Priority: P1 · Release: R1 · Estimate: 3 d · Depends on: ORLA-1002
 
-As an HRIS Admin, I want Vela to send a reminder after N days and escalate to N+1 if an approval stays stuck.
+As an HRIS Admin, I want Orla to send a reminder after N days and escalate to N+1 if an approval stays stuck.
 
 Acceptance criteria
 - Reminder and escalation delay per flow, optional setting (taken from the December 4 market watch).
@@ -60,17 +60,17 @@ await boss.schedule('actions.remind', '0 8 * * 1-5');
 Dev tips
 - Grouped reminders (a single message per person per day).
 
-### VELA-1004 Delegation during time off
-Priority: P2 · Release: R2 · Estimate: 3 d · Depends on: VELA-1001, VELA-1703
+### ORLA-1004 Delegation during time off
+Priority: P2 · Release: R2 · Estimate: 3 d · Depends on: ORLA-1001, ORLA-1703
 
 As a manager on leave, I want to delegate my approvals to a colleague for the duration of my time off.
 
 Acceptance criteria
-- Effective-dated delegation, proposed automatically by Vela when a long time off is approved.
+- Effective-dated delegation, proposed automatically by Orla when a long time off is approved.
 
 Starter code
 ```sql
-create table vela.delegation (tenant_id uuid not null default vela.current_tenant(), from_person uuid, to_person uuid,
+create table orla.delegation (tenant_id uuid not null default orla.current_tenant(), from_person uuid, to_person uuid,
   modules text[], valid_from date, valid_to date);
 ```
 

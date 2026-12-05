@@ -101,5 +101,17 @@
  "Comparaison avec les autres entreprises": "Comparison with other companies",
  "Secteur et taille": "Sector and size",
  "Même secteur": "Same sector",
- "Même taille": "Same size"
+ "Même taille": "Same size",
+ "Entreprise, langues, apparence par entité, page d’accueil, agenda connecté, notifications": "Company, languages, appearance per entity, home page, connected calendar, notifications",
+ "Page d’accueil": "Home page",
+ "API et intégrations": "API and integrations",
+ "API ouverte, export complet, paie, SSO, agendas, signature, job boards, export SFTP": "Open API, full export, payroll, SSO, calendars, e-signature, job boards, SFTP export",
+ "Entreprise, langues, apparence par entité, page d’accueil, agenda connecté, notifications, boîte à idées": "Company, languages, appearance per entity, home page, connected calendar, notifications, idea box",
+ "Idées et support": "Ideas and support",
+ "Vue éditeur : backlog produit": "Vendor view: product backlog",
+ "Boîte à idées et nouveautés": "Idea box and what’s new",
+ "Bonne nouvelle : l’idée « Exporter l’organigramme en PowerPoint ou PDF », pour laquelle tu avais voté, est livrée.": "Good news: the idea “Export the org chart to PowerPoint or PDF”, which you voted for, has shipped.",
+ "Bonne nouvelle : l’idée « {0} », pour laquelle tu avais voté, est livrée.": "Good news: the idea “{0}”, which you voted for, has shipped.",
+ "Le bug que tu as signalé est corrigé : {0}.": "The bug you reported is fixed: {0}.",
+ "Suggestion à porter dans la boîte à idées : {0}": "Suggestion to carry to the idea box: {0}"
 }

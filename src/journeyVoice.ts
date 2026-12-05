@@ -8,6 +8,7 @@ import { leilaOf, SAL2, ix, bonus2027 } from './journey';
 import { personById } from './data';
 import { euros, fmtDate, norm } from './util';
 import { LANG } from './i18n';
+const LL = (fr: string, en: string) => (LANG === 'en' ? en : fr);
 
 export type JCtx = {
   s: State;
@@ -44,6 +45,7 @@ export function journeyVoice(text: string, c: JCtx, pending?: string): JReply | 
   if (role === 'journeh') {
     if (/(avant|d.ici).{0,20}(mon |l.)?(arrivee|premier jour|commence)|(preparer|prepare).{0,20}(arrivee|premier jour)|(premier jour).{0,30}(faire|prevoir|attend)|before (i start|my (start|first day|arrival))|prepare for my (start|first day)/.test(t)) return beforeStart(c);
     if (/(formation|module|e-?learning).*(securite|phishing)|(securite|phishing).*(formation|module)/.test(t)) { if (d.secu) return { text: 'Ta formation sécurité est déjà validée, bravo.' }; act.go('parcours', ix('secu') + ':collab'); return { text: 'Je t’ouvre le module « Reconnaître un phishing ». Il dure 12 minutes et se termine par 3 questions.' }; }
+    if (/(formation|module|e-?learning|cours|test).*(entretien de decouverte|decouverte client|discovery)|(entretien de decouverte|discovery interview).*(formation|module|e-?learning|test)/.test(t)) { if (d.testDone) return { text: LL('Tu as déjà réussi le test de « Mener un entretien de découverte client ».', 'You have already passed the test for "Running a customer discovery interview".') }; act.go('parcours', ix('skills') + ':collab'); return { text: LL('Je t’ouvre l’e-learning « Mener un entretien de découverte client » : 15 minutes et un test de 3 questions. S’il est réussi, il valide tes compétences sur ton profil.', 'Opening the e-learning "Running a customer discovery interview": 15 minutes and a 3-question test. If you pass, it validates the skills on your profile.') }; }
     if (/auto.?eval/.test(t)) { const n = anyNum(t); if (!n || n > 5) return { text: 'Quelle note te donnes-tu sur 5 ? Tu peux ajouter une phrase sur ce que tu as livré.', pending: 'self-note' }; return selfReview(c, n, text); }
     if (/feedback/.test(t) && /(marc|manager|claire)/.test(t) && !/comment|formation|module/.test(t)) { const m = text.match(/[:«"](.+)$/); if (!m) return { text: 'Que veux-tu dire à ton manager ? Je peux t’aider à le formuler : situation, comportement, impact, demande.', pending: 'upward' }; return upward(c, m[1].trim()); }
     if (/(formation|module).*feedback/.test(t)) { if (d.fbTraining) return { text: 'Tu as déjà suivi « Donner du feedback à son manager ».' }; act.go('parcours', ix('revue') + ':collab'); return { text: 'Je t’ouvre « Donner du feedback à son manager », 20 minutes avec deux mises en situation.' }; }

@@ -12,7 +12,7 @@ const after = (text: string) => { const i = text.search(/[:«"]/); return i >= 0
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 const andJ = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} et ${l[l.length - 1]}` : l[0] ?? '');
 
-export const isPubIntent = (text: string) => { const t = norm(text); return /(profil public|competence|experience|avant orfeo|mes langues|centre.? d.interet|loisir|a propos|ma presentation|ma bio|je peux aider|public profile|my skills|my languages|my interests|about me|i can help)/.test(t) && /(ajoute|rajoute|mets|met a jour|mettre a jour|modifie|change|ecris|enleve|retire|supprime|complete|enrichi|update|add|remove|set|edit)/.test(t) && !/(formation|offre|annonce|position|candidat)/.test(t); };
+export const isPubIntent = (text: string) => { const t = norm(text); if (/competence|skill/.test(t)) return false; return /(profil public|experience|avant orfeo|mes langues|centre.? d.interet|loisir|a propos|ma presentation|ma bio|je peux aider|public profile|my skills|my languages|my interests|about me|i can help)/.test(t) && /(ajoute|rajoute|mets|met a jour|mettre a jour|modifie|change|ecris|enleve|retire|supprime|complete|enrichi|update|add|remove|set|edit)/.test(t) && !/(formation|offre|annonce|position|candidat)/.test(t); };
 
 /** Mise à jour du profil public de la personne connectée. Rend null si la demande ne la concerne pas. */
 export function pubVoice(text: string, c: PCtx): { text: string } | null {

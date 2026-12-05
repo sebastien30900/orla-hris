@@ -1,4 +1,16 @@
+import { EnvBanner } from './pages/SettingsEnv';
 import { KudoHost } from './pages/Recognition';
+import { OfferHost } from './pages/Skills';
+import { playTo, ix } from './journey';
+import { useStore as useStoreT } from './store';
+/** Accès pour les tests de bout en bout : navigation, état et lecture d'une étape du parcours. */
+function TestHooks() {
+  const { act, get, set } = useStoreT();
+  const w = window as unknown as Record<string, unknown>;
+  w.__velaGo = act.go; w.__velaState = get;
+  w.__velaPlay = (id: string, lens: string) => { const i = ix(id); set(st => playTo(st, i)); setTimeout(() => act.go('parcours', `${i}:${lens}`), 0); };
+  return null;
+}
 import { Bell, Settings as SettingsMenu, ProxyBanner } from './TopMenus';
 import React, { useEffect, useState } from 'react';
 import { useStore, ROLE_LABEL, schedule } from './store';
@@ -33,15 +45,23 @@ import { ROLE_PERSON } from './store';
 import { GlobalSearch } from './Search';
 import { AbsencesPage } from './pages/Absences';
 import { LearningPage } from './pages/Learning';
+import { TalentReviewPage } from './pages/TalentReview';
+import { IdeasPage } from './pages/Ideas';
+import { ProductOwnerPage } from './pages/ProductOwner';
 import { BrandHost } from './Hosts';
 import { Icon, IconName } from './icons';
 import { TalentTabs, HelpHeaders, useNarrow, DemoPersona } from './simplify';
 import './simplify.css';
+import './envAudit.css';
+import { CompReview, compTodos } from './comp/CompReview';
+import { useComp } from './comp/store';
 
-type NavItem = { id: string; label: string; ico: IconName; soon?: boolean; count?: number; bottom?: boolean; talent?: boolean };
+type NavItem = { id: string; label: string; ico: IconName; soon?: boolean; count?: number; bottom?: boolean; talent?: boolean; comp?: boolean };
 
 /** Pages regroupées sous « Talent » pour l'HRBP et la DRH, présentées en onglets en tête de page. */
-export const TALENT_PAGES = ['recrutement', 'onboarding', 'formation'];
+export const TALENT_PAGES = ['recrutement', 'onboarding', 'formation', 'talentreview'];
+/** Revue de salaire et benchmark réunis sous « Compensation » pour l'HRBP et la DRH. */
+export const COMP_PAGES = ['remu', 'benchmark'];
 
 function navFor(role: Role, counts: Record<string, number>): { sec?: string; items: NavItem[] }[] {
   return navBase(role, counts);
@@ -57,16 +77,16 @@ function navBase(role: Role, counts: Record<string, number>): { sec?: string; it
   // « Mon arrivée » n'existe que pour un nouvel arrivant, jusqu'à 6 mois après son arrivée.
   if (role === 'journeh') return [{ items: [H, ...(counts.newbie ? [{ id: 'portail', label: 'Mon arrivée', ico: 'arrive' as IconName, count: counts.journeh }] : []), { id: 'profil', label: 'Mon profil', ico: 'user' }, ABS, FOR, { id: 'orga', label: 'Organigramme', ico: 'org' }] }];
   if (role === 'collab') return [{ items: [{ ...H, count: counts.collab }, { id: 'profil', label: 'Mon profil', ico: 'user' }, ABS, FOR, { id: 'orga', label: 'Organigramme', ico: 'org' }] }];
-  if (role === 'manager') return [{ items: [H, { id: 'equipe', label: 'Mon équipe', ico: 'users', count: counts.manager }, ABS, FOR, { id: 'recrutement', label: 'Recrutements', ico: 'brief' }, REP] }];
+  if (role === 'manager') return [{ items: [H, { id: 'equipe', label: 'Mon équipe', ico: 'users', count: counts.manager }, ...(counts.compMine ? [{ id: 'remu', label: 'Revue de salaire', ico: 'euro' as IconName, count: counts.compMine }] : []), ABS, FOR, { id: 'recrutement', label: 'Recrutements', ico: 'brief' }, REP] }];
   if (role === 'hrbp' || role === 'drh') return [{ items: [
     H, { id: 'scope', label: 'Mon périmètre', ico: 'target' }, { id: 'positions', label: 'Organigramme', ico: 'org', count: role === 'drh' ? counts.drh : undefined },
-    { id: 'recrutement', label: 'Talent', ico: 'star', talent: true }, { id: 'benchmark', label: 'Compensation', ico: 'euro' }, ABS, REP,
+    { id: 'recrutement', label: 'Talent', ico: 'star', talent: true }, { id: counts.compOpen ? 'remu' : 'benchmark', label: 'Compensation', ico: 'euro', comp: true, count: counts.compVal || undefined }, ABS, REP,
     ...(role === 'drh' ? [ADM] : []),
   ] }];
   if (role === 'recruteur') return [{ items: [H, { id: 'recrutement', label: 'Recrutement', ico: 'brief' }, { id: 'onboarding', label: 'Onboarding', ico: 'arrive' }, { id: 'orga', label: 'Organigramme', ico: 'org' }, { id: 'benchmark', label: 'Compensation', ico: 'euro' }, ABS, FOR] }];
-  if (role === 'ceo') return [{ items: [H, REP, { id: 'positions', label: 'Organigramme', ico: 'org', count: counts.ceo }, ABS, FOR] }];
+  if (role === 'ceo') return [{ items: [H, REP, ...(counts.compOpen ? [{ id: 'remu', label: 'Revue de salaire', ico: 'euro' as IconName, count: counts.compVal || undefined }] : []), { id: 'positions', label: 'Organigramme', ico: 'org', count: counts.ceo }, ABS, FOR] }];
   // Admin SIRH : d'abord ses propres rubriques, l'administration en bas.
-  return [{ items: [H, ABS, FOR, { id: 'positions', label: 'Organigramme', ico: 'org' }, REP, ADM] }];
+  return [{ items: [H, ABS, FOR, { id: 'positions', label: 'Organigramme', ico: 'org' }, { id: 'remu', label: 'Rémunération', ico: 'euro' }, REP, ADM] }];
 }
 
 // Les tests automatisés ne voient pas la visite, sauf demande explicite.
@@ -130,6 +150,7 @@ function DemoMenu({ moments }: { moments: { d: string; label: string }[] }) {
       <DemoPersona />
       {open && <div className="demo-sub">
         <button className="nav-item" onClick={() => act.go('parcours')}><span className="ico">↝</span>Parcours de Leïla</button>
+        <button className="nav-item" onClick={() => act.go('produit')} data-testid="demo-po"><span className="ico">⚑</span>Vue éditeur : backlog produit</button>
         <button className="nav-item" onClick={() => { act.reset(); act.toast('Démo réinitialisée'); }}><span className="ico">↺</span>Réinitialiser la démo</button>
         <DemoTime moments={moments} />
       </div>}
@@ -168,17 +189,20 @@ export function App() {
   const [more, setMore] = useState(false);
   const ask = (t: string) => { setAiOpen(true); setTimeout(() => window.dispatchEvent(new CustomEvent('vela-ask', { detail: t })), 200); };
   useEffect(() => { const h = (e: Event) => ask(String((e as CustomEvent).detail ?? '')); window.addEventListener('vela-open', h); return () => window.removeEventListener('vela-open', h); }, []);
+  const cs = useComp();
+  const ctodo = compTodos(s);
   const pend = (st: string) => s.positions.filter(p => p.status === st).length;
   const counts = {
     drh: pend('validation_drh'), ceo: pend('validation_ceo'),
     manager: s.onboarding?.checklist.filter(c => !c.done).length || 0,
     newbie: s.onboarding && diffDays(s.today, s.onboarding.startDate) < 183 ? 1 : 0,
     collab: s.forms.filter(f => f.person === 'louis' && f.selfStatus !== 'termine').length,
+    compOpen: cs.campaigns.length ? 1 : 0, compMine: ctodo.find(c => c.id === 'comp-r')?.n ?? 0, compVal: ctodo.find(c => c.id === 'comp-v')?.n ?? 0,
     journeh: s.onboarding ? [s.onboarding.sent.welcome && !s.onboarding.esigned, s.onboarding.sent.info && !s.onboarding.info].filter(Boolean).length : 0,
   };
   const nav = navFor(s.role, counts);
   const flat = nav.flatMap(g => g.items).filter(i => !i.soon);
-  const isOn = (it: NavItem) => s.page === it.id || (!!it.talent && TALENT_PAGES.includes(s.page));
+  const isOn = (it: NavItem) => s.page === it.id || (!!it.talent && TALENT_PAGES.includes(s.page)) || (!!it.comp && COMP_PAGES.includes(s.page));
   // Mobile : cinq onglets fixes, Orla au centre, le reste dans Menu.
   const second = flat[1];
   const fourth = flat.find(i => i !== second && i.id === 'absences') ?? flat[2];
@@ -205,12 +229,16 @@ export function App() {
     case 'acces': page = <Access />; break;
     case 'reporting': page = <Reporting />; break;
     case 'benchmark': page = <Benchmark />; break;
+    case 'remu': page = <CompReview />; break;
     case 'scope': page = <Scope />; break;
     case 'orga': page = <OrgPage />; break;
     case 'profil': page = <ProfilePage />; break;
     case 'formulaire': page = <FormPage key={s.pageArg ?? ''} />; break;
     case 'absences': page = <AbsencesPage />; break;
     case 'formation': page = <LearningPage />; break;
+    case 'talentreview': page = <TalentReviewPage key={s.pageArg ?? ''} />; break;
+    case 'idees': page = <IdeasPage key={s.role} />; break;
+    case 'produit': page = <ProductOwnerPage />; break;
     default: page = <Soon id={s.page} />;
   }
 
@@ -240,8 +268,8 @@ export function App() {
           {narrow && <DemoPersona compact />}
           <span className="top-icons"><Bell /><SettingsMenu /></span>
         </header>
-        <ProxyBanner /><KudoHost />
-        <main className="content">{(s.role === 'hrbp' || s.role === 'drh') && TALENT_PAGES.includes(s.page) && <TalentTabs />}{page}</main><HelpHeaders />
+        <ProxyBanner /><EnvBanner /><KudoHost /><OfferHost /><TestHooks />
+        <main className="content">{(s.role === 'hrbp' || s.role === 'drh') && TALENT_PAGES.includes(s.page) && <TalentTabs />}{(s.role === 'hrbp' || s.role === 'drh') && COMP_PAGES.includes(s.page) && <div className="talent-tabs" role="tablist" aria-label="Compensation">{([['remu', 'Revue de salaire et bonus'], ['benchmark', 'Benchmark marché']] as const).map(([id, l]) => <button key={id} role="tab" aria-selected={s.page === id} className={s.page === id ? 'on' : ''} onClick={() => act.go(id)}>{l}</button>)}</div>}{page}</main><HelpHeaders />
       </div>
 
       <ProfileLinks /><CvHost /><LiHost /><BrandHost />
@@ -258,6 +286,7 @@ export function App() {
             {flat.map(it => <button key={it.id} className={'nav-item' + (isOn(it) ? ' active' : '')} onClick={() => { act.go(it.id); setMore(false); }}><span className="ico"><Icon n={it.ico} /></span>{it.label}{!!it.count && <span className="count">{it.count}</span>}</button>)}
             <div className="nav-sec">Démo</div>
             <button className="nav-item" onClick={() => { act.go('parcours'); setMore(false); }}><span className="ico">↝</span>Parcours de Leïla</button>
+            <button className="nav-item" onClick={() => { act.go('produit'); setMore(false); }}><span className="ico">⚑</span>Vue éditeur : backlog produit</button>
             <button className="nav-item" onClick={() => { act.reset(); setMore(false); act.toast('Démo réinitialisée'); }}><span className="ico">↺</span>Réinitialiser la démo</button>
             <DemoTime moments={uniq} />
           </div></div>

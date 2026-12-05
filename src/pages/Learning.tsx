@@ -1,5 +1,6 @@
 // Formation : catalogue et parcours de chacun, validations du manager, pilotage du périmètre RH, gestion du catalogue (rôle Admin learning).
 import { RhythmCard } from './Recognition';
+import { skillsOf, sameSkill, courseLevel, levelL, Level } from '../skills';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useStore } from '../store';
 import { Avatar, Modal, Field } from '../ui';
@@ -177,6 +178,26 @@ function CourseSheet({ id, onClose, onPlay }: { id: string; onClose: () => void;
   );
 }
 
+/** Après un test réussi : la compétence déjà sur le profil est validée, une nouvelle est proposée. */
+function SkillOutcome({ course }: { course: string }) {
+  const { s, act } = useStore();
+  const me = meId(s);
+  const c = courseOf(s, course)!;
+  if (!s.talent.cfg.fromTraining) return null;
+  const mine = skillsOf(s, me);
+  return (
+    <div className="sk-out" data-testid="skill-outcome">
+      {c.skills.map(k => {
+        const has = mine.find(x => sameSkill(x.name, k.name));
+        const lvl = courseLevel(k.level);
+        return <div key={k.name} className="sk-tip">{has ? <><span className="sk-pr test">✓ Test</span><span><b>{has.name}</b> est maintenant validée par un test sur ton profil{has.level < lvl ? `, et passe au niveau ${levelL(lvl).toLowerCase()}` : ''}.</span>{has.level < lvl && <UpLevel name={has.name} l={lvl} />}</>
+          : <><span className="ai-chip">Orla</span><span><b>{k.name}</b> n’est pas sur ton profil. Tu l’ajoutes, niveau {levelL(lvl).toLowerCase()}, validée par ce test ?</span><button className="btn primary sm" onClick={() => { act.setSkill(me, k.name, lvl, 'formation'); act.toast(`${k.name} ajoutée à ton profil`); }}>Ajouter à mon profil</button></>}</div>;
+      })}
+    </div>
+  );
+}
+function UpLevel({ name, l }: { name: string; l: Level }) { const { s, act } = useStore(); useEffect(() => { act.setSkill(meId(s), name, l, 'formation'); }, []); return null; }
+
 // ---------- Lecteur e-learning : présentation, vidéo, quiz, avis ----------
 function Player({ id, onClose }: { id: string; onClose: () => void }) {
   const { s, act } = useStore();
@@ -241,6 +262,7 @@ function Player({ id, onClose }: { id: string; onClose: () => void }) {
         <div className="lp-done" aria-hidden="true">✓</div>
         <h3>Formation terminée</h3>
         <p className="muted">{c.quiz ? `Score au quiz : ${score} %. ` : ''}Ton attestation est dans le coffre-fort numérique{c.mandatory ? ' et ton manager voit que le module obligatoire est fait' : ''}.</p>
+        {c.quiz && pass && <SkillOutcome course={c.id} />}
         {c.surveyHot && <><b>{s.config.surveyHot[0]}</b><div className="lp-stars" role="radiogroup" aria-label="Ton avis">{[1, 2, 3, 4, 5].map(n => <button key={n} className={n <= stars ? 'on' : ''} onClick={() => setStars(n)} aria-label={`${n} sur 5`}>★</button>)}</div></>}
       </div>}
     </Modal>

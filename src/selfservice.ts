@@ -96,7 +96,7 @@ const TOPICS: [RegExp, (m: Me, s: State) => Ans][] = [
   [/\brib\b|iban|compte bancaire/, () => ({ text: 'Tu peux changer ton RIB ici. Donne-moi le nouvel IBAN, je te demanderai une confirmation par code reçu par SMS, et il sera pris en compte pour la paie suivante si c’est fait avant le 20.' })],
   [/attestation|certificat de travail|justificatif/, () => ({ text: 'Je peux générer tout de suite une attestation employeur (pour un bail, une banque ou une crèche). Dis-moi juste pour quoi c’est.' })],
   [/(droit|budget|jours?).*formation|\bcpf\b|me former/, () => ({ text: 'Tu as 3 jours de formation par an pris en charge par Orféo, en plus de ton CPF que tu peux mobiliser dans Orla. Choisis dans le catalogue et ton manager valide, ou demande-moi une recommandation.', links: ['Catalogue formation'] })],
-  [/mobilite interne|changer de poste|autre equipe|postes ouverts/, () => ({ text: 'Les postes ouverts sont tous visibles dans Orla. Tu peux en parler en toute confidentialité avec Inès, ta HRBP, avant d’en informer ton manager.', links: ['Offres ouvertes'] })],
+  [/mobilite interne|changer de poste|autre equipe|postes ouverts/, () => ({ text: 'Les postes ouverts sont tous visibles dans Orla. La politique de mobilité d’Orféo demande d’en parler d’abord avec ton manager : je peux te caler un point avec lui.', links: ['Offres ouvertes'] })],
   [/sabbatique|sans solde|temps partiel|4\/5|80 ?%/, () => ({ text: 'Le congé sabbatique dure de 6 à 11 mois, à partir de 6 ans d’expérience dont 3 chez Orféo, à demander 3 mois avant. Le temps partiel (80 % par exemple) se discute avec ton manager et Inès, avec une réponse sous un mois.' })],
   [/note de frais|frais|rembourse/, () => ({ text: 'Tes notes de frais se déclarent dans Orla avec une photo du justificatif. Elles sont validées par ton manager et remboursées sur la paie suivante.' })],
   [/ferie|\bponts?\b|jour de solidarite/, () => ({ text: 'En 2027, les ponts à retenir sont le vendredi 7 mai (après l’Ascension) et le lundi 17 mai, journée de solidarité travaillée chez Orféo. Le 1er mai et le 8 mai tombent un samedi.' })],
@@ -338,7 +338,7 @@ function mobility(t: string, c: SelfCtx): SelfReply {
   const r = searchOffers(c.s, t);
   const EN = LANG === 'en';
   const crit = [r.dept && (EN ? `in ${tx(r.dept)}` : `en ${r.dept}`), r.site && (EN ? `in ${tx(r.site)}` : `à ${r.site}`), r.contract && (EN ? `on ${tx(r.contract)}` : `en ${r.contract}`)].filter(Boolean).join(' ');
-  const conf = EN ? 'You can talk it over in confidence with Inès, your HRBP, before telling your manager.' : 'Tu peux en parler en toute confidentialité avec Inès, ta HRBP, avant d’en informer ton manager.';
+  const conf = EN ? 'Orféo’s mobility policy asks you to talk to your manager first: just say "book a meeting with my manager".' : 'La politique de mobilité d’Orféo demande d’en parler d’abord avec ton manager : dis « cale un point avec mon manager ».';
   if (!r.list.length) return { text: EN ? `No role is open ${crit} right now, out of ${r.total} open to internal mobility. I’ll let you know as soon as one matches.` : `Aucune offre ouverte ${crit} pour l’instant, sur ${r.total} offres ouvertes à la mobilité. Je te préviens dès qu’une offre correspond.`, links: ['Offres ouvertes'] };
   const top = r.list.slice(0, 4).map(o => EN ? `${o.title} (${tx(o.site)}, ${tx(o.contract)})` : `${o.title} (${o.site}, ${o.contract})`);
   const j = top.length > 1 ? `${top.slice(0, -1).join(', ')} ${EN ? 'and' : 'et'} ${top[top.length - 1]}` : top[0];

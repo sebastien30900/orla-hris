@@ -9,7 +9,7 @@ export class Problem extends Error {
   ) { super(title); }
 
   toJSON() {
-    return { type: `https://docs.vela.example/errors/${this.type}`, title: this.title,
+    return { type: `https://docs.orla.example/errors/${this.type}`, title: this.title,
              status: this.status, detail: this.detail, ...this.extra };
   }
 }

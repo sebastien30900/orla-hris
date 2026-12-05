@@ -4,8 +4,8 @@ Release: spread over R1 and R2. Request of Dec 4, 2026: a possible free plan und
 
 To be clear about what is possible: nobody can prevent a competitor from copying an idea or a screen they see. What we can protect is the code (never exposed), the configuration and prompts of the AI (never revealed), the data (never scrapable), and the free plan (never abused to run a real company for free). The lasting protection is what cannot be copied: the data model depth, the benchmark network that grows with each customer, and the speed of delivery.
 
-### VELA-3101 Plans and entitlements
-Priority: P1 · Release: R2 · Estimate: 4 d · Depends on: VELA-0201, VELA-3001
+### ORLA-3101 Plans and entitlements
+Priority: P1 · Release: R2 · Estimate: 4 d · Depends on: ORLA-0201, ORLA-3001
 
 As the company, I want plans (Free under 5 active employees, paid per active employee per month) enforced by the product, not by trust.
 
@@ -16,14 +16,14 @@ Acceptance criteria
 
 Starter code
 ```sql
-create table vela.plan (code text primary key, max_active_employees int, ai_tokens_month bigint,
+create table orla.plan (code text primary key, max_active_employees int, ai_tokens_month bigint,
   voice_minutes_month int, api_calls_day int, features text[] not null default '{}');
-create table vela.tenant_plan (tenant_id uuid primary key references vela.tenant, plan_code text not null references vela.plan,
+create table orla.tenant_plan (tenant_id uuid primary key references orla.tenant, plan_code text not null references orla.plan,
   grace_until date, valid_from date not null default current_date);
 ```
 
-### VELA-3102 One free account per real company
-Priority: P1 · Release: R2 · Estimate: 5 d · Depends on: VELA-3101
+### ORLA-3102 One free account per real company
+Priority: P1 · Release: R2 · Estimate: 5 d · Depends on: ORLA-3101
 
 As the company, I want to stop a 40-person company from splitting itself into 8 free tenants.
 
@@ -35,8 +35,8 @@ Acceptance criteria
 Dev tips
 - Keep the friction low for honest users: verification happens in the background while they start using the product.
 
-### VELA-3103 API quotas, anti-scraping and bot protection
-Priority: P0 · Release: R1 · Estimate: 4 d · Depends on: VELA-0306, VELA-0205
+### ORLA-3103 API quotas, anti-scraping and bot protection
+Priority: P0 · Release: R1 · Estimate: 4 d · Depends on: ORLA-0306, ORLA-0205
 
 As the company, I want nobody to be able to extract data or the product's behaviour at scale through the API or the screens.
 
@@ -53,8 +53,8 @@ await app.register(import('@fastify/rate-limit'), {
 });
 ```
 
-### VELA-3104 Code and AI configuration never exposed
-Priority: P0 · Release: R1 · Estimate: 3 d · Depends on: VELA-0002, VELA-1101
+### ORLA-3104 Code and AI configuration never exposed
+Priority: P0 · Release: R1 · Estimate: 3 d · Depends on: ORLA-0002, ORLA-1101
 
 As the company, I want our code, prompts and rules to stay ours.
 
@@ -76,7 +76,7 @@ for (const attack of EXTRACTION_ATTACKS) {
 Dev tips
 - Canary strings in the system prompt make leaks easy to detect in logs.
 
-### VELA-3105 Brand and legal protection
+### ORLA-3105 Brand and legal protection
 Priority: P2 · Release: R2 · Estimate: 2 d · Depends on: none
 
 As the founder, I want the name and the product protected before the first public launch.

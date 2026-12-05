@@ -1,6 +1,10 @@
 import React, { useState } from 'react';
 import { balances } from '../selfservice';
 import { leilaOf, journeyTodos } from '../journey';
+import { MobilityCard, openOffer } from './Skills';
+import { offersFor, toAdd } from '../skills';
+import { compTodos } from '../comp/CompReview';
+import { useComp } from '../comp/store';
 import { useStore, ROLE_PERSON, needsCeo, State } from '../store';
 import { personById, COMPANY, Role } from '../data';
 import { Avatar, PosStatus, ApprovalSteps, Modal, Field } from '../ui';
@@ -19,6 +23,7 @@ import { REQUESTS } from '../team';
 import { courseOf } from '../learning';
 import { askVela } from '../askVela';
 import { t } from '../i18n';
+import { groupOfRole } from '../homeConfig';
 
 // ---------- Personnes et profil ----------
 function meOf(role: Role, onbStart?: string, st?: State): Mini {
@@ -119,9 +124,10 @@ export function Home() {
         <div className="home-main">
           {s.role === 'manager' && <Insights />}
           <Todo me={me} />
+          <MobilityCard />
           <nav className="home-quick" aria-label="Accès rapides">
             <button className="chip" onClick={() => setLeave(true)}>🌴 Poser des congés</button>
-            {([['h-leave', 'Mes compteurs'], ['h-cele', '🎂 Anniversaires'], ['h-team', 'Qui est où'], ['h-links', 'Liens utiles']] as const).map(([id, l]) => <button key={id} className="chip" onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{l}</button>)}
+            {([['h-leave', 'Mes compteurs'], ['h-cele', '🎂 Anniversaires'], ['h-team', 'Qui est où'], ['h-links', 'Liens utiles']] as const).filter(([id]) => id !== 'h-cele' || s.config.home.perso[groupOfRole(s.role)] || s.config.home.pro[groupOfRole(s.role)]).map(([id, l]) => <button key={id} className="chip" onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{l}</button>)}
           </nav>
           <Composer me={me} team={team.people} onPost={publish} />
           <div className="chips feed-f" role="tablist">
@@ -131,7 +137,7 @@ export function Home() {
         </div>
         <aside className="home-side">
           <div id="h-leave"><LeaveCard me={me} onAsk={() => setLeave(true)} /></div>
-          <div id="h-cele"><Celebrations me={me} onWish={(name, what) => publish('kudos', `${what === 'perso' ? 'Joyeux anniversaire' : 'Joyeux anniversaire d’entreprise'} ${name.split(' ')[0]} ! 🎉`, ALL.find(x => x.name === name)?.id)} /></div>
+          {(s.config.home.perso[groupOfRole(s.role)] || s.config.home.pro[groupOfRole(s.role)]) && <div id="h-cele"><Celebrations me={me} onWish={(name, what) => publish('kudos', `${what === 'perso' ? 'Joyeux anniversaire' : 'Joyeux anniversaire d’entreprise'} ${name.split(' ')[0]} ! 🎉`, ALL.find(x => x.name === name)?.id)} /></div>}
           <div id="h-team"><TeamStatus team={team} /></div>
           <div id="h-links"><Links /></div>
           {s.role === 'rh' && (
@@ -150,6 +156,7 @@ export function Home() {
 // ---------- À faire ----------
 function Todo({ me }: { me: Mini }) {
   const { s, act } = useStore();
+  useComp();
   const [open, setOpen] = useState<string | null>('approve');
   const [f, setF] = useState<'all' | 'v' | 'r' | 'm'>('all');
   const approvalStatus = s.role === 'drh' ? 'validation_drh' : s.role === 'ceo' ? 'validation_ceo' : null;
@@ -188,13 +195,20 @@ function Todo({ me }: { me: Mini }) {
   if (s.role === 'manager') { const n = s.forms.filter(f => f.mgrStatus !== 'termine' && (f.tpl === 'upward' ? f.person === 'marc' : ['lea', 'hugo', 'sami', 'elise'].includes(f.person))).length; if (n) items.push({ id: 'forms', label: 'Compléter des formulaires de ton équipe', n, tag: 'Formulaires', go: () => act.go('equipe', 'forms') }); }
   const [selfF, setSelfF] = useState<string | null>(null);
   if (s.role === 'collab') for (const f of s.forms.filter(f => f.person === 'louis' && f.selfStatus !== 'termine')) items.push({ id: 'sf-' + f.id, label: f.tpl === 'pro' ? 'Préparer ton entretien de parcours professionnel' : f.tpl === 'bienetre' ? 'Répondre au questionnaire Bien-être 2026' : `Remplir ton auto-évaluation (${TPL_L[f.tpl]})`, n: 1, tag: `Formulaire · avant le ${fmtDate(f.due, { short: true })}`, go: () => setSelfF(f.id) });
+  if (s.role === 'collab' || s.role === 'journeh') {
+    const mid = s.role === 'collab' ? 'louis' : 'journeh';
+    const off = s.talent.asp[mid]?.open === false ? undefined : offersFor(s, mid).find(m => !m.applied);
+    if (off) items.push({ id: 'mob-' + off.job.id, label: `Offre interne pour toi : ${off.job.title}`, n: 1, tag: `Mobilité · ${off.score} % de correspondance`, go: () => openOffer(off.job.id) });
+    for (const x of toAdd(s, mid)) items.push({ id: 'skadd-' + x.skill, label: `Ajouter ${x.skill} à ton profil`, n: 1, tag: `Compétences · validée par ton test « ${x.title} »`, go: () => act.go('profil') });
+  }
+  for (const c of compTodos(s)) items.push({ id: c.id, label: c.label, n: c.n, tag: c.tag, go: () => act.go('remu', c.arg) });
   for (const j of journeyTodos(s)) items.push({ id: j.id, label: j.label, n: 1, tag: j.tag, go: () => act.go('parcours', j.arg) });
   if (s.role !== 'journeh' && !ACT.started.has('p-secu')) items.push({ id: 'secu', label: 'E-learning obligatoire : phishing 2026', n: 1, tag: 'Formation', go: () => { ACT.started.add('p-secu'); act.toast('Module ouvert, 10 minutes'); } });
   if (s.role !== 'journeh') items.push({ id: 'check', label: 'Ton point mensuel avec ton manager', tag: 'Performance', go: () => act.toast('Point préparé par Orla à partir de tes objectifs') });
   const notifs = s.notifs.filter(n => n.role === s.role).slice(-3).reverse();
   actRef = act;
   const appr = s.role === 'manager' ? approvalsOf(s) : [];
-  const grp = (id: string) => (['approve', 'stale'].includes(id) ? 'v' : ['forms', 'fiche', 'hr', 'sign', 'info', 'survey', 'chk'].includes(id) || id.startsWith('sf-') ? 'r' : 'm');
+  const grp = (id: string) => (['approve', 'stale', 'comp-v'].includes(id) ? 'v' : id === 'comp-r' ? 'r' : ['forms', 'fiche', 'hr', 'sign', 'info', 'survey', 'chk'].includes(id) || id.startsWith('sf-') ? 'r' : 'm');
   const total = items.length + appr.length;
   const nV = appr.length + items.filter(t => grp(t.id) === 'v').length;
   const groups: [string, string, T[]][] = [['v', 'À valider', items.filter(t => grp(t.id) === 'v')], ['r', 'À remplir', items.filter(t => grp(t.id) === 'r')], ['m', 'Pour toi', items.filter(t => grp(t.id) === 'm')]];
@@ -431,12 +445,12 @@ function Links() {
     ['Organigramme', () => act.go(s.role === 'journeh' || s.role === 'collab' ? 'orga' : 'positions')],
   ];
   if (s.role !== 'journeh' && s.role !== 'collab' && s.role !== 'recruteur') mine.splice(1, 0, ['Reporting', () => act.go('reporting')]);
-  const apps = [['Slack', '#4a154b'], ['Teams', '#4b53bc'], ['Notion', '#222'], ['Drive', '#1a73e8'], ['Jira', '#0052cc'], ['Intranet', '#0d6e6e']];
+  const apps = s.config.home.links;
   return (
     <div className="card">
       <h3 style={{ marginBottom: 10 }}>Liens utiles</h3>
       <div className="chips">{mine.map(([l, f]) => <button key={l} className="chip link-chip" onClick={f}>{l}</button>)}</div>
-      <div className="apps">{apps.map(([n, c]) => <button key={n} className="app-ic" onClick={() => act.toast(`Ouverture de ${n}`)} title={n}><span style={{ background: c }}>{n[0]}</span><small>{n}</small></button>)}</div>
+      {apps.length > 0 && <div className="apps" data-testid="home-apps">{apps.map(a => <button key={a.id} className="app-ic" onClick={() => act.toast(`Ouverture de ${a.label}`)} title={a.url}><span style={{ background: a.color }}>{a.label[0]?.toUpperCase()}</span><small>{a.label}</small></button>)}</div>}
     </div>
   );
 }
@@ -470,12 +484,13 @@ function Celebrations({ me, onWish }: { me: Mini; onWish: (name: string, what: '
   const { s } = useStore();
   const [sent, setSent] = useState<Set<string>>(new Set());
   const items: { p: Mini; kind: 'perso' | 'pro'; what: string; date: string }[] = [];
+  const g = groupOfRole(s.role); const showPerso = s.config.home.perso[g]; const showPro = s.config.home.pro[g];
   for (const p of ALL) {
     if (p.id === me.id) continue;
     for (let k = 0; k <= 14; k++) {
       const d = addDays(s.today, k);
-      if (p.birth && d.slice(5) === p.birth) items.push({ p, kind: 'perso', what: 'Anniversaire', date: d });
-      if (p.hireDate && d.slice(5) === p.hireDate.slice(5) && d.slice(0, 4) !== p.hireDate.slice(0, 4)) { const n = Number(d.slice(0, 4)) - Number(p.hireDate.slice(0, 4)); items.push({ p, kind: 'pro', what: `${n} an${n > 1 ? 's' : ''} chez ${COMPANY.name}`, date: d }); }
+      if (showPerso && p.birth && d.slice(5) === p.birth) items.push({ p, kind: 'perso', what: 'Anniversaire', date: d });
+      if (showPro && p.hireDate && d.slice(5) === p.hireDate.slice(5) && d.slice(0, 4) !== p.hireDate.slice(0, 4)) { const n = Number(d.slice(0, 4)) - Number(p.hireDate.slice(0, 4)); items.push({ p, kind: 'pro', what: `${n} an${n > 1 ? 's' : ''} chez ${COMPANY.name}`, date: d }); }
     }
   }
   items.sort((a, b) => a.date.localeCompare(b.date));

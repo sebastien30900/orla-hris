@@ -2,8 +2,8 @@
 
 Release: R1 Core HR and assistant. Goal: a complete, effective-dated file, readable in blocks, fed through self-service and checked by the AI.
 
-### VELA-0801 Hire: person, contract and assignment
-Priority: P0 · Release: R1 · Estimate: 5 d · Depends on: VELA-0701, VELA-0901
+### ORLA-0801 Hire: person, contract and assignment
+Priority: P0 · Release: R1 · Estimate: 5 d · Depends on: ORLA-0701, ORLA-0901
 
 As HR, I want to record a hire (person, contract, position, start date, compensation) in a single operation, from a screen or by voice.
 
@@ -20,10 +20,10 @@ const HireBody = z.object({ person: z.object({ givenName: z.string(), familyName
 ```
 
 Dev tips
-- If the person already exists (rehire), offer to reuse them: see VELA-0903.
+- If the person already exists (rehire), offer to reuse them: see ORLA-0903.
 
-### VELA-0802 Profile in blocks
-Priority: P0 · Release: R1 · Estimate: 8 d · Depends on: VELA-0405, VELA-0102
+### ORLA-0802 Profile in blocks
+Priority: P0 · Release: R1 · Estimate: 8 d · Depends on: ORLA-0405, ORLA-0102
 
 As an employee, manager or HR, I want a profile in blocks (Job, Personal, Compensation, Forms, Objectives), each of which appears only if I have the permission.
 
@@ -42,8 +42,8 @@ const visible = Object.entries(blocks).filter(([, perm]) => can(perm, personId))
 Dev tips
 - Reuse the layout of the mockup's src/pages/Profile.tsx.
 
-### VELA-0803 Career timeline
-Priority: P1 · Release: R1 · Estimate: 4 d · Depends on: VELA-0802, VELA-0901
+### ORLA-0803 Career timeline
+Priority: P1 · Release: R1 · Estimate: 4 d · Depends on: ORLA-0802, ORLA-0901
 
 As a manager, I want to see a person's career path (hire, internal moves, promotions, training, reviews) on a timeline, each item opening its details.
 
@@ -52,7 +52,7 @@ Acceptance criteria
 
 Starter code
 ```sql
-select effective_date, type, reason from vela.hr_event where person_id = :id and status = 'approved'
+select effective_date, type, reason from orla.hr_event where person_id = :id and status = 'approved'
 union all select completed_on, 'TRAINING', title->>:lang from learning.enrollment where person_id = :id
 order by 1 desc;
 ```
@@ -60,10 +60,10 @@ order by 1 desc;
 Dev tips
 - Each module supplies a timeline provider (common interface) rather than one giant query.
 
-### VELA-0804 Self-service: address and bank details
-Priority: P0 · Release: R1 · Estimate: 5 d · Depends on: VELA-0502, VELA-1001
+### ORLA-0804 Self-service: address and bank details
+Priority: P0 · Release: R1 · Estimate: 5 d · Depends on: ORLA-0502, ORLA-1001
 
-As an employee, I am moving and changing banks: I tell Vela, it updates my address at the right date and sends the bank details change to HR for approval.
+As an employee, I am moving and changing banks: I tell Orla, it updates my address at the right date and sends the bank details change to HR for approval.
 
 Acceptance criteria
 - New person_personal_version at the moving date.
@@ -79,8 +79,8 @@ const ibanOk = (iban: string) => { const s = iban.replace(/\s/g, '').toUpperCase
 Dev tips
 - Notify the employee by email at both their personal and work addresses on every bank details change (bank details change fraud).
 
-### VELA-0805 Employee documents
-Priority: P1 · Release: R2 · Estimate: 5 d · Depends on: VELA-0802
+### ORLA-0805 Employee documents
+Priority: P1 · Release: R2 · Estimate: 5 d · Depends on: ORLA-0802
 
 As HR, I want to store contracts, amendments, certificates and supporting documents in the file, with permissions per category.
 
@@ -96,8 +96,8 @@ const url = await s3.getSignedUrl('getObject', { Bucket: tenantBucket, Key: doc.
 Dev tips
 - One storage key per tenant and document, never the original file name in the key.
 
-### VELA-0806 Public profile
-Priority: P2 · Release: R4 · Estimate: 4 d · Depends on: VELA-0802
+### ORLA-0806 Public profile
+Priority: P2 · Release: R4 · Estimate: 4 d · Depends on: ORLA-0802
 
 As an employee, I want to enrich a public profile (skills, projects, languages) visible to everyone, with my reporting line and my seniority.
 
@@ -106,15 +106,15 @@ Acceptance criteria
 
 Starter code
 ```sql
-create table vela.public_profile (person_id uuid primary key, tenant_id uuid not null default vela.current_tenant(),
+create table orla.public_profile (person_id uuid primary key, tenant_id uuid not null default orla.current_tenant(),
   headline text, skills text[], languages text[], about text);
 ```
 
 Dev tips
-- Indexed in global search (VELA-1401).
+- Indexed in global search (ORLA-1401).
 
-### VELA-0807 High potential and key people flags
-Priority: P1 · Release: R1 · Estimate: 2 d · Depends on: VELA-0802
+### ORLA-0807 High potential and key people flags
+Priority: P1 · Release: R1 · Estimate: 2 d · Depends on: ORLA-0802
 
 As HR, I want to mark a person as High potential or key people, visible to HR only, reusable in compensation review, talent review and training.
 
@@ -123,8 +123,33 @@ Acceptance criteria
 
 Starter code
 ```sql
-insert into vela.talent_flag(person_id, flag, valid_from, note) values (:leila, 'high_potential', '2027-11-01', 'Talent review 2027');
+insert into orla.talent_flag(person_id, flag, valid_from, note) values (:leila, 'high_potential', '2027-11-01', 'Talent review 2027');
 ```
 
 Dev tips
 - Never visible to the employee or the manager without an explicit permission.
+
+### ORLA-0808 Changed field markers and field history on the profile
+Priority: P1 · Release: R1 · Estimate: 3 d · Depends on: ORLA-0802, ORLA-0501
+
+As an HR person or a manager, I want to see at a glance which field of a profile changed recently and what it was before, as in SuccessFactors, without making the page heavier.
+
+Acceptance criteria
+- A small dot next to a field changed in the last N days (90 by default, 30 days, 1 year or off, set by the HRIS Admin). Hover on desktop or tap on mobile shows the previous value, the date and the author (with Orla or not), with a link to the field history.
+- A History button on the profile opens the dated history of all fields the reader is allowed to see; a salary or a personal field never shows to someone who cannot see the current value.
+- Orla answers "what changed on Sami's profile?" with the last changes and opens the profile.
+- Mockup: dots on Job and Personal, History button, test/envaudit.js.
+
+Starter code
+```sql
+select f.key as field, a.before->>f.key as before, a.after->>f.key as after, a.at, a.actor
+from orla.audit_log a cross join lateral jsonb_object_keys(a.after) as f(key)
+where a.entity in ('person_version', 'assignment', 'compensation') and a.after->>'person_id' = :id
+  and a.before->>f.key is distinct from a.after->>f.key and orla.can_read_field(f.key)
+order by a.at desc;
+```
+
+Dev tips
+- Compute the markers server side in the profile response (one changedFields array), not with one call per field.
+- Effective-dated fields: show the change by effective date, and the entry date in the details, so that a backdated change is not hidden.
+

@@ -1,11 +1,11 @@
 # E21 Objectives, E22 Forms and performance review campaigns
 
-Release: R4 Performance. The manager sets and tracks objectives, fills in performance reviews with Vela, and HR runs the campaigns and calibration.
+Release: R4 Performance. The manager sets and tracks objectives, fills in performance reviews with Orla, and HR runs the campaigns and calibration.
 
 ## E21 Objectives
 
-### VELA-2101 Individual objectives, progress gauge and comments
-Priority: P0 · Release: R4 · Estimate: 6 d · Depends on: VELA-0802
+### ORLA-2101 Individual objectives, progress gauge and comments
+Priority: P0 · Release: R4 · Estimate: 6 d · Depends on: ORLA-0802
 
 As a manager, I set objectives for each employee, with a metric, a target and a due date; we track progress and comment.
 
@@ -15,7 +15,7 @@ Acceptance criteria
 
 Starter code
 ```sql
-create table perf.objective (id uuid primary key default gen_random_uuid(), tenant_id uuid not null default vela.current_tenant(),
+create table perf.objective (id uuid primary key default gen_random_uuid(), tenant_id uuid not null default orla.current_tenant(),
   owner_person_id uuid not null, parent_objective_id uuid, title text not null, metric text, target numeric, current numeric,
   weight numeric, due_date date, visibility text not null default 'private' check (visibility in ('private','team','public')),
   cycle text not null);
@@ -24,8 +24,8 @@ create table perf.objective (id uuid primary key default gen_random_uuid(), tena
 Dev tips
 - Reuse src/objectives.ts and src/pages/Objectives.tsx from the mockup.
 
-### VELA-2102 Cascading team objectives
-Priority: P1 · Release: R4 · Estimate: 5 d · Depends on: VELA-2101
+### ORLA-2102 Cascading team objectives
+Priority: P1 · Release: R4 · Estimate: 5 d · Depends on: ORLA-2101
 
 As a manager, I link my team's objectives to mine and to the company's, public or private.
 
@@ -42,10 +42,10 @@ select * from cascade;
 Dev tips
 - Visibility controlled by the visibility field in addition to the scope.
 
-### VELA-2103 SMART check by Vela
-Priority: P1 · Release: R4 · Estimate: 2 d · Depends on: VELA-2101, VELA-1101
+### ORLA-2103 SMART check by Orla
+Priority: P1 · Release: R4 · Estimate: 2 d · Depends on: ORLA-2101, ORLA-1101
 
-As a manager, Vela flags an objective that is not measurable or has no due date and suggests a rewording.
+As a manager, Orla flags an objective that is not measurable or has no due date and suggests a rewording.
 
 Acceptance criteria
 - Fast tier analysis on save, suggestion can be accepted in one click.
@@ -60,10 +60,10 @@ Dev tips
 
 ## E22 Forms and campaigns
 
-### VELA-2201 Form builder
-Priority: P0 · Release: R4 · Estimate: 8 d · Depends on: VELA-0102
+### ORLA-2201 Form builder
+Priority: P0 · Release: R4 · Estimate: 8 d · Depends on: ORLA-0102
 
-As an HRIS Admin, I create forms (performance review, wellbeing, end of probation) with sections, questions (text, choice, rating, objectives, competencies) and rating level definitions, by describing them to Vela.
+As an HRIS Admin, I create forms (performance review, wellbeing, end of probation) with sections, questions (text, choice, rating, objectives, competencies) and rating level definitions, by describing them to Orla.
 
 Acceptance criteria
 - Versioned form schema, preview, translation; "Create a performance review with objectives, 4 competencies and a summary" generates a draft.
@@ -82,8 +82,8 @@ const Question = z.discriminatedUnion('type', [
 Dev tips
 - Reuse src/forms.ts and src/pages/FormDoc.tsx from the mockup.
 
-### VELA-2202 Campaigns and workflows
-Priority: P0 · Release: R4 · Estimate: 8 d · Depends on: VELA-2201, VELA-1001
+### ORLA-2202 Campaigns and workflows
+Priority: P0 · Release: R4 · Estimate: 8 d · Depends on: ORLA-2201, ORLA-1001
 
 As an HRBP, I launch a performance review campaign on my scope, by voice or on screen: population, form, steps (self-assessment, manager, meeting, signature), deadlines.
 
@@ -101,24 +101,24 @@ app.post('/v1/campaigns', { schema: { operationId: 'launchCampaign', querystring
 Dev tips
 - Launching a campaign is the highlight of the showcase demo: polish the confirmation card.
 
-### VELA-2203 Fill in with Vela
-Priority: P1 · Release: R4 · Estimate: 5 d · Depends on: VELA-2202, VELA-1202
+### ORLA-2203 Fill in with Orla
+Priority: P1 · Release: R4 · Estimate: 5 d · Depends on: ORLA-2202, ORLA-1202
 
-As an employee or manager, I click Fill in with Vela: guided conversation, explanation of the rating scale, rewording, translation, help with feedback, then review and submit.
+As an employee or manager, I click Fill in with Orla: guided conversation, explanation of the rating scale, rewording, translation, help with feedback, then review and submit.
 
 Acceptance criteria
 - Prefill, never automatic submission; submitting moves the workflow to the next step.
 
 Starter code
 ```ts
-// same pipeline as VELA-1202, available by keyboard as well as by voice
+// same pipeline as ORLA-1202, available by keyboard as well as by voice
 ```
 
 Dev tips
 - Keep a record of which AI suggestions were accepted or modified (AI Act).
 
-### VELA-2204 HRBP and CHRO campaign view
-Priority: P1 · Release: R4 · Estimate: 5 d · Depends on: VELA-2202
+### ORLA-2204 HRBP and CHRO campaign view
+Priority: P1 · Release: R4 · Estimate: 5 d · Depends on: ORLA-2202
 
 As an HRBP, I see the completion rate per manager, the rating distribution and the gaps between self-assessment and manager assessment.
 
@@ -133,10 +133,10 @@ select manager_id, avg(abs(self_rating - manager_rating)) as gap from perf.revie
 Dev tips
 - Large gaps feed the proactive alerts (E28).
 
-### VELA-2205 Calibration
-Priority: P2 · Release: R4 · Estimate: 6 d · Depends on: VELA-2204
+### ORLA-2205 Calibration
+Priority: P2 · Release: R4 · Estimate: 6 d · Depends on: ORLA-2204
 
-As a CHRO, Vela prepares the calibration session: distribution, outliers, adjustment proposals that the committee approves.
+As a CHRO, Orla prepares the calibration session: distribution, outliers, adjustment proposals that the committee approves.
 
 Acceptance criteria
 - Calibration grid, ratings moved with a reason, history.
@@ -149,33 +149,33 @@ select rating, count(*) from perf.review where campaign_id = :c group by rating 
 Dev tips
 - Reuse src/pages/Calibration.tsx from the mockup.
 
-### VELA-2206 Professional pathway interview (France)
-Priority: P1 · Release: R4 · Estimate: 3 d · Depends on: VELA-2202
+### ORLA-2206 Professional pathway interview (France)
+Priority: P1 · Release: R4 · Estimate: 3 d · Depends on: ORLA-2202
 
-As HR in France, Vela schedules professional pathway interviews (French legal requirement) according to current law (first year then every 4 years, a review every 8 years, mid-career and pre-60 cases) with the 5 legal topics.
+As HR in France, Orla schedules professional pathway interviews (French legal requirement) according to current law (first year then every 4 years, a review every 8 years, mid-career and pre-60 cases) with the 5 legal topics.
 
 Acceptance criteria
 - Due dates computed per person, compliant template form, alert before the due date.
 
 Starter code
 ```sql
-select person_id from vela.employment e where country = 'FR' and next_career_review_due(e.id) between current_date and current_date + 60;
+select person_id from orla.employment e where country = 'FR' and next_career_review_due(e.id) between current_date and current_date + 60;
 ```
 
 Dev tips
 - Check the law in force at development time (reform of 24 Oct 2025, article L6315-1).
 
-### VELA-2207 Continuous feedback
-Priority: P2 · Release: R4 · Estimate: 4 d · Depends on: VELA-2101
+### ORLA-2207 Continuous feedback
+Priority: P2 · Release: R4 · Estimate: 4 d · Depends on: ORLA-2101
 
-As an employee, I request or give feedback at any time, with Vela helping me word it.
+As an employee, I request or give feedback at any time, with Orla helping me word it.
 
 Acceptance criteria
 - Feedback private or shared with the manager, can be linked to an objective, visible in the next performance review.
 
 Starter code
 ```sql
-create table perf.feedback (id uuid primary key default gen_random_uuid(), tenant_id uuid not null default vela.current_tenant(),
+create table perf.feedback (id uuid primary key default gen_random_uuid(), tenant_id uuid not null default orla.current_tenant(),
   from_person uuid, to_person uuid, objective_id uuid, body text, shared_with_manager boolean default false, created_at timestamptz default now());
 ```
 

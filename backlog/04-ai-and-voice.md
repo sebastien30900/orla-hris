@@ -13,7 +13,7 @@ AI is not a module added at the end: it is an API client like any other, with co
 
 Each feature declares a tier, and configuration chooses the model. Changing model or provider requires no code change.
 
-| Tier | Uses in Vela | Default model |
+| Tier | Uses in Orla | Default model |
 |---|---|---|
 | fast | Intent of a voice command, routing to the right module, classifying an HR ticket, extracting a field, translating a sentence, detecting a non-SMART goal | claude-haiku-5-5 |
 | standard | Rephrasing feedback, writing a job posting, helping fill in a form, summarizing a review, answering about an HR policy | claude-sonnet-5-5 |

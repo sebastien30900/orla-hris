@@ -57,7 +57,7 @@ const fs = require('fs');
   await p.waitForTimeout(300);
   if (!(await p.locator('[data-testid="policy-doc"]').count())) { await say(FR ? 'Ajoute un document de politique RH' : 'Add an HR policy document'); }
   const n0 = await p.locator('[data-testid="policy-doc"]').count();
-  check(n0 === 8, 'huit documents de politique', n0);
+  check(n0 === 9, 'neuf documents de politique (dont la mobilité interne)', n0);
   await p.setInputFiles('[data-testid="policy-file"]', pdf);
   await p.waitForTimeout(300);
   check(await p.locator('.pill', { hasText: FR ? 'Lecture en cours' : 'Reading' }).count() === 1, 'lecture en cours');

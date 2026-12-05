@@ -2,7 +2,7 @@
 
 Release: R0 Foundations. Goal: a pipeline that lets us ship to production several times a day without risk, in France, with reproducible environments.
 
-### VELA-0001 Monorepo, conventions and local environment
+### ORLA-0001 Monorepo, conventions and local environment
 Priority: P0 · Release: R0 · Estimate: 3 d · Depends on: none
 
 As a developer, I want to clone the repository and have an API running with fictitious data in under 10 minutes, so that I can contribute from day one.
@@ -26,8 +26,8 @@ Dev tips
 - Enforce Node 22 LTS or later via engines and .nvmrc; Biome for lint and format (a single, fast tool).
 - Getting-started README tested by every newcomer, who fixes it.
 
-### VELA-0002 Continuous integration pipeline
-Priority: P0 · Release: R0 · Estimate: 3 d · Depends on: VELA-0001
+### ORLA-0002 Continuous integration pipeline
+Priority: P0 · Release: R0 · Estimate: 3 d · Depends on: ORLA-0001
 
 As a team, I want every pull request to be checked automatically, so that we never break main.
 
@@ -48,8 +48,8 @@ Dev tips
 - Renovate for dependencies, with weekly grouping.
 - Keep Playwright end-to-end tests in a separate job, run on PRs that touch apps/web.
 
-### VELA-0003 Infrastructure as code, in France
-Priority: P0 · Release: R0 · Estimate: 8 d · Depends on: VELA-0002
+### ORLA-0003 Infrastructure as code, in France
+Priority: P0 · Release: R0 · Estimate: 8 d · Depends on: ORLA-0002
 
 As a technical lead, I want three environments (shared dev, staging, production) created and changed only through code, so that we can recreate them elsewhere, including at a SecNumCloud (French sovereign cloud qualification) qualified host.
 
@@ -63,7 +63,7 @@ Starter code
 # infra/prod/main.tf (Scaleway provider, transposable to OVHcloud)
 module "db" {
   source         = "../modules/postgres"
-  name           = "vela-prod"
+  name           = "orla-prod"
   region         = "fr-par"
   engine         = "PostgreSQL-16"
   node_type      = var.db_node_type
@@ -76,10 +76,10 @@ module "db" {
 Dev tips
 - One module per building block (network, postgres, containers, storage, secrets) so we can switch hosts module by module.
 - OpenTofu state in an encrypted bucket with locking; never click manually in the console on staging or prod.
-- Application database user is a member of vela_app, without BYPASSRLS; separate migration user.
+- Application database user is a member of orla_app, without BYPASSRLS; separate migration user.
 
-### VELA-0004 Continuous deployment and zero-downtime migrations
-Priority: P0 · Release: R0 · Estimate: 5 d · Depends on: VELA-0003
+### ORLA-0004 Continuous deployment and zero-downtime migrations
+Priority: P0 · Release: R0 · Estimate: 5 d · Depends on: ORLA-0003
 
 As a team, I want main to deploy automatically to staging and a tag to deploy to production, without service interruption.
 
@@ -101,8 +101,8 @@ Dev tips
 - Simple, transactional migration tool (graphile-migrate or node-pg-migrate in plain SQL); no ORM that generates migrations.
 - Check in CI that every migration runs on an anonymized copy of production before release to production (from release R2).
 
-### VELA-0005 Observability
-Priority: P0 · Release: R0 · Estimate: 4 d · Depends on: VELA-0003
+### ORLA-0005 Observability
+Priority: P0 · Release: R0 · Estimate: 4 d · Depends on: ORLA-0003
 
 As an operations team, I want to see errors, latency and end-to-end traces, with no personal data in the logs.
 
@@ -125,10 +125,10 @@ Dev tips
 - Log identifiers, never names. The business audit lives in audit_log, not in technical logs.
 - A single dashboard per environment, reviewed in retrospectives.
 
-### VELA-0006 Backups, tested restore and disaster recovery plan
-Priority: P0 · Release: R0 · Estimate: 4 d · Depends on: VELA-0003
+### ORLA-0006 Backups, tested restore and disaster recovery plan
+Priority: P0 · Release: R0 · Estimate: 4 d · Depends on: ORLA-0003
 
-As a customer CIO, I want proof that the data is backed up and restorable, so that I can approve Vela in the security committee.
+As a customer CIO, I want proof that the data is backed up and restorable, so that I can approve Orla in the security committee.
 
 Acceptance criteria
 - Continuous backup with point-in-time restore (PITR) over 30 days, daily copy to a second French region.
@@ -138,15 +138,15 @@ Acceptance criteria
 Starter code
 ```bash
 # monthly job: restore yesterday's backup into a throwaway database and run the SQL tests
-restore_db --from latest --target vela-restore-check
-PGDATABASE=vela-restore-check psql -f db/tests/smoke.sql && notify "restore OK in ${SECONDS}s"
+restore_db --from latest --target orla-restore-check
+PGDATABASE=orla-restore-check psql -f db/tests/smoke.sql && notify "restore OK in ${SECONDS}s"
 ```
 
 Dev tips
 - Restoring a single tenant is done through an export filtered on tenant_id: to be provided in a tested script.
 
-### VELA-0007 Background jobs and worker
-Priority: P0 · Release: R0 · Estimate: 3 d · Depends on: VELA-0001
+### ORLA-0007 Background jobs and worker
+Priority: P0 · Release: R0 · Estimate: 3 d · Depends on: ORLA-0001
 
 As a developer, I want a reliable job queue (event publishing, exports, reminders, batch AI calls) without extra infrastructure.
 
@@ -166,4 +166,4 @@ await boss.schedule('outbox.dispatch', '* * * * *');
 ```
 
 Dev tips
-- The outbox worker needs to go through all tenants: dedicated database role vela_worker with BYPASSRLS limited to the outbox_event and webhook_delivery tables, never to HR data.
+- The outbox worker needs to go through all tenants: dedicated database role orla_worker with BYPASSRLS limited to the outbox_event and webhook_delivery tables, never to HR data.

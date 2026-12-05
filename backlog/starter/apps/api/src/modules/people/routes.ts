@@ -36,11 +36,11 @@ export const peopleRoutes: FastifyPluginAsyncZod = async (app) => {
     const asOf = req.query.asOf ?? new Date().toISOString().slice(0, 10);
     const { rows } = await withTx(req.ctx, (db) => db.query(
       `select p.id, p.given_name || ' ' || p.family_name as name, p.work_email as "workEmail",
-              a.position_id as "positionId", vela.manager_of(e.id, $2) as "managerId"
-       from vela.visible_people($1, 'people.read', $2) v
-       join vela.person p on p.id = v.person_id
-       left join vela.employment e on e.person_id = p.id and e.hire_date <= $2 and (e.end_date is null or e.end_date >= $2)
-       left join vela.assignment_version a on a.employment_id = e.id and a.valid_from <= $2 and $2 < a.valid_to
+              a.position_id as "positionId", orla.manager_of(e.id, $2) as "managerId"
+       from orla.visible_people($1, 'people.read', $2) v
+       join orla.person p on p.id = v.person_id
+       left join orla.employment e on e.person_id = p.id and e.hire_date <= $2 and (e.end_date is null or e.end_date >= $2)
+       left join orla.assignment_version a on a.employment_id = e.id and a.valid_from <= $2 and $2 < a.valid_to
        where ($3::text is null or (p.given_name || ' ' || p.family_name) ilike '%' || $3 || '%')
          and ($4::uuid is null or p.id > $4)
        order by p.id limit $5`,
@@ -69,20 +69,20 @@ export const peopleRoutes: FastifyPluginAsyncZod = async (app) => {
     const b = req.body;
     return withTx(req.ctx, async (db) => {
       const { rows: [emp] } = await db.query(
-        `select e.person_id from vela.employment e
-         join vela.visible_people($2, 'people.job.write', $3) v on v.person_id = e.person_id
+        `select e.person_id from orla.employment e
+         join orla.visible_people($2, 'people.job.write', $3) v on v.person_id = e.person_id
          where e.id = $1`, [req.params.id, req.ctx.personId, b.effectiveDate]);
       if (!emp) throw new Problem(404, 'not-found', 'Employment not found in your scope');
 
       const { rows: [occupied] } = await db.query(
-        `select 1 from vela.assignment_version where position_id = $1 and valid_from <= $2 and $2 < valid_to`,
+        `select 1 from orla.assignment_version where position_id = $1 and valid_from <= $2 and $2 < valid_to`,
         [b.positionId, b.effectiveDate]);
       if (occupied) throw new Problem(409, 'position-occupied', 'This position already has an incumbent on that date',
         'A position is one seat. Free it up or create a new position.');
       if (req.query.dryRun) return { dryRun: true, personId: emp.person_id, ...b };
 
       const { rows: [ev] } = await db.query(
-        `insert into vela.hr_event(person_id, employment_id, type, reason, effective_date, source, payload)
+        `insert into orla.hr_event(person_id, employment_id, type, reason, effective_date, source, payload)
          values ($1,$2,$3,$4,$5,$6,$7) returning id`,
         [emp.person_id, req.params.id, b.type, b.reason, b.effectiveDate,
          req.ctx.actorType === 'assistant' ? 'assistant' : 'ui', JSON.stringify(b)]);

@@ -38,7 +38,7 @@ const KIND_L: Record<CalibProp['kind'], string> = { severe: 'Manager sévère', 
 
 /** Carte d'entrée dans la page Formulaires des RH, puis séance de calibration en fenêtre. */
 export function CalibrationCard({ forms }: { forms: FormInst[] }) {
-  const { s } = useStore();
+  const { s, act } = useStore();
   const [open, setOpen] = useState(false);
   const P = (id: string) => orgPeople(s).find(p => p.id === id);
   const c = useMemo(() => calibrate(forms, P, s.hipo), [forms, s.hipo, s.org]);
@@ -46,8 +46,8 @@ export function CalibrationCard({ forms }: { forms: FormInst[] }) {
   return (
     <section className="card calib-card" data-testid="calibration">
       <div className="card-h"><div><h3>Calibration de la revue annuelle 2026</h3>
-        <p className="faint" style={{ margin: 0 }}>{done ? 'Calibration validée. Les notes ajustées sont tracées dans chaque formulaire.' : `Orla a analysé ${c.rated.length} notes retenues par ${c.mgrs.length} managers et prépare ${c.props.length} ajustement${c.props.length > 1 ? 's' : ''} à discuter.`}</p></div>
-        <button className="btn sm primary" onClick={() => setOpen(true)}>{done ? 'Revoir la calibration' : 'Préparer la calibration avec Orla'}</button></div>
+        <p className="faint" style={{ margin: 0 }}>{done ? 'Calibration validée. Les notes ajustées sont tracées dans chaque formulaire et alimentent l’axe performance de la talent review.' : `Orla a analysé ${c.rated.length} notes retenues par ${c.mgrs.length} managers et prépare ${c.props.length} ajustement${c.props.length > 1 ? 's' : ''} à discuter.`}</p></div>
+        <span className="row" style={{ gap: 6 }}>{done && <button className="btn sm" onClick={() => act.go('talentreview')} title="Les notes calibrées alimentent l’axe performance de la talent review">Talent review</button>}<button className="btn sm primary" onClick={() => setOpen(true)}>{done ? 'Revoir la calibration' : 'Préparer la calibration avec Orla'}</button></span></div>
       {open && <CalibrationModal forms={forms} onClose={() => setOpen(false)} />}
     </section>
   );

@@ -1,6 +1,13 @@
 // Centre d'administration : une entrée par module, une recherche transverse, des rubriques par module.
+import { TRGridSettings, TRVisibility } from './SettingsTalentReview';
 import { RepPeers } from './SettingsPeers';
+import { CompWorkflow, CompColumns, CompBudgets, CompBonus } from '../comp/CompAdmin';
+import { HomeSettings } from './SettingsHome';
+import { ApiOpen } from './SettingsApi';
+import { EnvList, EnvCopy, AuditLog } from './SettingsEnv';
+import { IdeasSettings } from './SettingsIdeas';
 import { GamifKudos, GamifBadges, GamifRhythm, GamifNotifs } from './Recognition';
+import { SkillsSettings } from './Skills';
 import { JourneyPlans, ActorChecklists } from './SettingsJourney';
 import { PolicyDocs, PolicyGaps, PolicyQuestions, PolicyNote, PolicyAssistant } from './SettingsPolicies';
 import { RepIndicators, RepRoles } from './SettingsReporting';
@@ -22,8 +29,8 @@ type Sec = { id: string; label: string; keys: string };
 type Mod = { id: string; label: string; ico: string; desc: string; secs: Sec[] };
 
 export const MODULES: Mod[] = [
-  { id: 'general', label: 'Général', ico: '◎', desc: 'Entreprise, langues, apparence par entité, agenda connecté, notifications', secs: [
-    { id: 'entreprise', label: 'Entreprise et langues', keys: 'société pays devise langue fuseau' }, { id: 'apparence', label: 'Apparence par entité', keys: 'couleur palette thème image fond accueil logo marque entité' }, { id: 'agenda', label: 'Agenda et messagerie', keys: 'outlook gmail google calendrier invitation' }, { id: 'notif', label: 'Notifications', keys: 'anniversaire rappel' }] },
+  { id: 'general', label: 'Général', ico: '◎', desc: 'Entreprise, langues, apparence par entité, page d’accueil, agenda connecté, notifications, boîte à idées', secs: [
+    { id: 'entreprise', label: 'Entreprise et langues', keys: 'société pays devise langue fuseau' }, { id: 'apparence', label: 'Apparence par entité', keys: 'couleur palette thème image fond accueil logo marque entité' }, { id: 'accueil', label: 'Page d’accueil', keys: 'accueil lien liens utiles application slack intranet anniversaire naissance entreprise afficher masquer rôle manager collaborateur' }, { id: 'agenda', label: 'Agenda et messagerie', keys: 'outlook gmail google calendrier invitation' }, { id: 'notif', label: 'Notifications', keys: 'anniversaire rappel' }, { id: 'idees', label: 'Idées et support', keys: 'idée idées boîte à idées suggestion vote roadmap nouveautés release notes bug support ticket question amélioration' }] },
   { id: 'politiques', label: 'Politiques RH', ico: '§', desc: 'Documents lus par Orla pour répondre aux collaborateurs et vérifier le paramétrage', secs: [
     { id: 'docs', label: 'Documents', keys: 'politique charte accord handbook règlement document pdf télétravail congés frais mutuelle ia vela source' }, { id: 'assistant', label: 'Comment Orla répond', keys: 'assistant chatbot ia garde-fou guardrail architecture contexte annuaire couverture thème mobilité offres' }, { id: 'ecarts', label: 'Écarts de paramétrage', keys: 'écart conformité aligner règle politique paramétrage' }, { id: 'questions', label: 'Questions sans réponse', keys: 'question faq réponse collaborateur sans réponse' }] },
   { id: 'flux', label: 'Flux de validation', ico: '⇢', desc: 'Circuits d’approbation : positions, offres, absences, augmentations', secs: [
@@ -38,6 +45,8 @@ export const MODULES: Mod[] = [
     { id: 'enquetes', label: 'Enquêtes de satisfaction', keys: 'enquête satisfaction à chaud à froid questionnaire formation efficacité' }, { id: 'sources', label: 'Catalogue et contenus', keys: 'linkedin learning scorm vidéo thème catalogue admin learning' }] },
   { id: 'reconnaissance', label: 'Reconnaissance', ico: '✦', desc: 'Kudos et valeurs, badges de compétence, rythme d’apprentissage, plage des notifications', secs: [
     { id: 'kudos', label: 'Kudos', keys: 'kudos merci remerciement valeur valeurs reconnaissance shoutout' }, { id: 'badges', label: 'Badges de compétence', keys: 'badge certification compétence buddy gamification' }, { id: 'rythme', label: 'Rythme d’apprentissage', keys: 'rythme série streak hebdomadaire semaine apprentissage gamification' }, { id: 'notif', label: 'Notifications', keys: 'notification plage horaire déconnexion week-end rappel mail mobile' }] },
+  { id: 'competences', label: 'Compétences et mobilité', ico: '✦', desc: 'Compétences sur les profils, recommandations, points forts en revue, offres de mobilité interne', secs: [
+    { id: 'profil', label: 'Compétences et recommandations', keys: 'compétence skill niveau débutant avancé expert recommandation endorsement test formation' }, { id: 'revue', label: 'Points forts en revue', keys: 'points forts revue annuelle évaluation compétence manager' }, { id: 'mobilite', label: 'Mobilité interne', keys: 'mobilité interne offre poste candidature ancienneté mois manager politique marketplace' }] },
   { id: 'recrutement', label: 'Recrutement', ico: '◇', desc: 'Étapes, fiche d’entretien, modèles d’annonce et de lettre d’offre, job boards', secs: [
     { id: 'etapes', label: 'Étapes du pipeline', keys: 'étape présélection entretien offre embauche pipeline' }, { id: 'fiche', label: 'Fiche d’entretien', keys: 'compte rendu champ entretien' }, { id: 'annonce', label: 'Modèle d’annonce', keys: 'annonce template job ad avantages processus' }, { id: 'offre', label: 'Lettre d’offre', keys: 'lettre offre template mail' }, { id: 'boards', label: 'Job boards et multiposting', keys: 'linkedin indeed apec multiposting talentplug' }] },
   { id: 'onboarding', label: 'Onboarding et offboarding', ico: '➜', desc: 'Plans d’actions par rapport à la date d’arrivée ou de départ, checklists par acteur, questionnaire', secs: [
@@ -45,15 +54,26 @@ export const MODULES: Mod[] = [
     { id: 'delais', label: 'Étapes automatiques', keys: 'délai bienvenue promesse informations it questionnaire' }, { id: 'checklists', label: 'Checklists par acteur', keys: 'checklist manager rh it hrbp buddy collaborateur matériel accès rapport d’étonnement' }, { id: 'survey', label: 'Questionnaire à 3 mois', keys: 'enquête nouveaux embauchés' }] },
   { id: 'formulaires', label: 'Formulaires et performance', ico: '▭', desc: 'Modèles de formulaires, périodes d’objectifs', secs: [
     { id: 'modeles', label: 'Modèles de formulaires', keys: 'revue annuelle entretien de parcours professionnel essai feedback' }, { id: 'periodes', label: 'Périodes d’objectifs', keys: 'objectif période semestre smart' }, { id: 'liens', label: 'Objectifs d’entreprise', keys: 'objectif priorité entreprise relier okr alignement pays groupe' }, { id: 'cascade', label: 'Objectifs d’équipe et visibilité', keys: 'objectif équipe cascade public privé profil organigramme' }] },
-  { id: 'compensation', label: 'Compensation', ico: '€', desc: 'Grades et bandes de salaire, règles du benchmark', secs: [
+  { id: 'talentreview', label: 'Talent review', ico: '▣', desc: 'Grille 9 ou 12 cases, axes, visibilité des successeurs par rôle, risque de départ', secs: [
+    { id: 'grille', label: 'Grille et axes', keys: 'talent review 9 box nine box 12 cases grille performance potentiel axe matrice succession horizon' }, { id: 'visibilite', label: 'Visibilité et risque de départ', keys: 'successeur succession visibilité rôle profil privé risque de départ rétention manager' }] },
+  { id: 'compensation', label: 'Compensation', ico: '€', desc: 'Revue de salaire et bonus (workflow, colonnes, budgets, guidelines par pays, bonus), grades et bandes, benchmark', secs: [
+    { id: 'revue', label: 'Revue de salaire : workflow', keys: 'revue salaire augmentation campagne compensation manager n+1 n+2 grade validation executive review circuit éligibilité' },
+    { id: 'colonnes', label: 'Colonnes de la revue', keys: 'colonne feuille précédente augmentation date ancienneté poste note performance high potential compa' },
+    { id: 'budgets', label: 'Budgets et guidelines par pays', keys: 'budget enveloppe guideline matrice mérite promotion pays france royaume-uni' },
+    { id: 'bonus', label: 'Plans de bonus', keys: 'bonus prime variable collectif individuel prorata objectifs résultats département cible' },
     { id: 'bandes', label: 'Grades et bandes', keys: 'grade bande salaire minimum maximum' }, { id: 'bench', label: 'Benchmark', keys: 'marché compa-ratio veille' }] },
   { id: 'reporting', label: 'Reporting', ico: '▤', desc: 'Indicateurs et formules, affichage par rôle, benchmark entre entreprises, confidentialité, exports planifiés', secs: [
     { id: 'indicateurs', label: 'Indicateurs et formules', keys: 'kpi indicateur formule calcul graphique ajouter attrition rémunération masse salariale compa-ratio absentéisme' },
     { id: 'roles', label: 'Affichage par rôle', keys: 'rôle afficher masquer kpi graphique manager hrbp drh ceo visibilité' },
     { id: 'peers', label: 'Benchmark entreprises', keys: 'benchmark entreprises secteur taille effectif comparaison tenant partage' },
     { id: 'confid', label: 'Confidentialité', keys: 'seuil anonymat confidentialité' }, { id: 'exports', label: 'Exports planifiés', keys: 'export excel planifié' }] },
-  { id: 'integrations', label: 'Intégrations', ico: '⇄', desc: 'Paie, SSO, agendas, signature, job boards, export SFTP', secs: [
-    { id: 'liste', label: 'Toutes les intégrations', keys: 'paie sftp export csv sso entra yousign slack api' }] },
+  { id: 'integrations', label: 'Intégrations', ico: '⇄', desc: 'API ouverte, export complet, paie, SSO, agendas, signature, job boards, export SFTP', secs: [
+    { id: 'liste', label: 'API et intégrations', keys: 'paie sftp export csv sso entra yousign slack api clé key webhook ouverte données export complet power bi snowflake' }] },
+  { id: 'environnements', label: 'Environnements', ico: '◫', desc: 'Production, préproduction et test, rafraîchissement, copie du paramétrage en production avec Orla', secs: [
+    { id: 'liste', label: 'Environnements', keys: 'environnement production préproduction preprod test sandbox bac à sable rafraîchir rafraîchissement copie données fictives' },
+    { id: 'copie', label: 'Copier en production', keys: 'copier copie paramétrage préprod prod production migration conflit interface restauration' }] },
+  { id: 'audit', label: 'Journal d’audit', ico: '☰', desc: 'Qui a fait quoi, quand, avant et après : écritures, suppressions, paramétrage, exports, actions d’Orla', secs: [
+    { id: 'journal', label: 'Journal d’audit', keys: 'journal audit log logs trace historique qui a modifié supprimé suppression écriture modification orla api traçabilité' }] },
   { id: 'acces', label: 'Rôles et accès', ico: '⛨', desc: 'Rôles, périmètres et exceptions par personne', secs: [] },
 ];
 
@@ -81,10 +101,10 @@ export function Settings() {
 const FAMILIES: { t: string; ids: string[] }[] = [
   { t: 'Organisation et accès', ids: ['core', 'acces', 'flux', 'general'] },
   { t: 'Temps et politiques', ids: ['absences', 'politiques', 'actions'] },
-  { t: 'Talent', ids: ['recrutement', 'onboarding', 'formation', 'formulaires', 'compensation', 'reconnaissance'] },
-  { t: 'Données et système', ids: ['reporting', 'integrations'] },
+  { t: 'Talent', ids: ['recrutement', 'onboarding', 'formation', 'formulaires', 'competences', 'talentreview', 'compensation', 'reconnaissance'] },
+  { t: 'Données et système', ids: ['reporting', 'integrations', 'environnements', 'audit'] },
 ];
-const MOD_ICO: Record<string, IconName> = { general: 'gear', politiques: 'book', flux: 'flow', actions: 'check', core: 'org', absences: 'cal', formation: 'grad', reconnaissance: 'star', recrutement: 'brief', onboarding: 'arrive', formulaires: 'file', compensation: 'euro', reporting: 'chart', integrations: 'plug', acces: 'shield' };
+const MOD_ICO: Record<string, IconName> = { talentreview: 'target', general: 'gear', politiques: 'book', flux: 'flow', actions: 'check', core: 'org', absences: 'cal', formation: 'grad', reconnaissance: 'star', competences: 'grad', recrutement: 'brief', onboarding: 'arrive', formulaires: 'file', compensation: 'euro', reporting: 'chart', integrations: 'plug', acces: 'shield', environnements: 'layers', audit: 'list' };
 const ADMIN_CHIPS = ['Le télétravail doit être validé par le manager', 'Vérifie que le paramétrage respecte les politiques RH', 'Envoie l’enquête à froid à 2 mois', 'Passe Orféo UK en palette Forêt'];
 
 function AdminHome() {
@@ -119,7 +139,7 @@ function AdminHome() {
         <div className="adm-hchips">{ADMIN_CHIPS.map(c => <button key={c} type="button" onClick={() => send(c)}>{c}</button>)}</div>
       </section>
       <section className="card adm-recent">
-        <div className="card-h"><h3>Modifié récemment</h3><span className="faint">Tout est tracé</span></div>
+        <div className="card-h"><h3>Modifié récemment</h3><button className="btn sm ghost" onClick={() => act.go('parametrage', 'audit/journal')} data-testid="adm-audit">Tout est tracé : journal d’audit</button></div>
         {shown.map((r, i) => (
           <div key={i} className="adm-rr"><span className="adm-rico"><Icon n="spark" s={15} /></span><div><b>{r.t}</b><small className="faint">{r.by ? `${r.by} avec Orla · ${r.when}` : r.when}</small></div>{r.go && <button className="btn sm ghost" onClick={() => act.go('parametrage', r.go!)}>Voir</button>}</div>
         ))}
@@ -160,11 +180,16 @@ function Section({ mod, sec }: { mod: string; sec: string }) {
     case 'politiques/ecarts': return <PolicyGaps />;
     case 'politiques/questions': return <PolicyQuestions />;
     case 'general/apparence': return <Appearance />;
+    case 'general/accueil': return <HomeSettings />;
     case 'absences/types': return <><PolicyNote where="absences/types" /><AbsenceTypes /></>;
     case 'formation/enquetes': return <TrainingSurveys />;
     case 'formation/sources': return <TrainingSources />;
     case 'general/agenda': return <Agenda />;
+    case 'general/idees': return <IdeasSettings />;
     case 'general/notif': return <><Notifs /><GamifNotifs /></>;
+    case 'competences/profil': return <SkillsSettings sec="profil" />;
+    case 'competences/revue': return <SkillsSettings sec="revue" />;
+    case 'competences/mobilite': return <SkillsSettings sec="mobilite" />;
     case 'reconnaissance/kudos': return <GamifKudos />;
     case 'reconnaissance/badges': return <GamifBadges />;
     case 'reconnaissance/rythme': return <GamifRhythm />;
@@ -189,6 +214,12 @@ function Section({ mod, sec }: { mod: string; sec: string }) {
     case 'formulaires/liens': return <ObjLinkSettings />;
     case 'formulaires/cascade': return <ObjCascadeSettings />;
     case 'flux/relances': return <StaleSettings />;
+    case 'compensation/revue': return <CompWorkflow />;
+    case 'compensation/colonnes': return <CompColumns />;
+    case 'compensation/budgets': return <CompBudgets />;
+    case 'compensation/bonus': return <CompBonus />;
+    case 'talentreview/grille': return <TRGridSettings />;
+    case 'talentreview/visibilite': return <TRVisibility />;
     case 'compensation/bandes': return <Bands />;
     case 'compensation/bench': return <BenchRules />;
     case 'reporting/indicateurs': return <RepIndicators />;
@@ -196,7 +227,10 @@ function Section({ mod, sec }: { mod: string; sec: string }) {
     case 'reporting/peers': return <RepPeers />;
     case 'reporting/confid': return <Confid />;
     case 'reporting/exports': return <Exports />;
-    case 'integrations/liste': return <Integrations />;
+    case 'environnements/liste': return <EnvList />;
+    case 'environnements/copie': return <EnvCopy />;
+    case 'audit/journal': return <AuditLog />;
+    case 'integrations/liste': return <><ApiOpen /><Integrations /></>;
     default: return null;
   }
 }

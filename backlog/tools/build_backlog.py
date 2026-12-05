@@ -15,13 +15,13 @@ EPICS = {
     '04': 'Roles, permissions and scopes', '05': 'GDPR, security and audit',
     '06': 'Organization and jobs', '07': 'Positions and org chart',
     '08': 'People and employee file', '09': 'HR events',
-    '10': 'Workflows and action items', '11': 'Vela assistant and AI', '12': 'Voice',
+    '10': 'Workflows and action items', '11': 'Orla assistant and AI', '12': 'Voice',
     '13': 'Home and notifications', '14': 'Search', '15': 'Imports',
     '16': 'Settings', '17': 'Time off and remote work', '18': 'Payroll export',
     '19': 'Recruiting', '20': 'Onboarding and offboarding', '21': 'Objectives', '22': 'Forms and reviews',
     '23': 'Engagement', '24': 'Learning', '25': 'Compensation', '26': 'Compensation benchmark',
     '27': 'Reporting', '28': 'Proactivity', '29': 'Enterprise', '30': 'Continuous delivery and release notes',
-    '31': 'Free plan, anti-abuse and product protection',
+    '31': 'Free plan, anti-abuse and product protection', '32': 'Skills and internal mobility',
 }
 LOTS = {
     'R0': 'Foundations', 'R1': 'Core HR and assistant', 'R2': 'Time off, payroll and first KPIs',
@@ -32,7 +32,7 @@ PRIO = {'P0': 'Required for the release', 'P1': 'Expected in the release', 'P2':
 # Share of the classic estimate that remains when senior devs work with an AI coding assistant.
 # Code writing compresses a lot; review, security, legal rules, real-data testing and operations much less.
 AI_FACTOR_GROUPS = {
-    0.4: ['01', '06', '07', '08', '09', '10', '13', '14', '15', '16', '19', '20', '21', '22', '23', '24', '27'],  # screens, CRUD, API
+    0.4: ['01', '06', '07', '08', '09', '10', '13', '14', '15', '16', '19', '20', '21', '22', '23', '24', '27', '32'],  # screens, CRUD, API
     0.55: ['00', '03', '04', '11', '12', '17', '25', '26', '28', '30'],  # domain rules, AI, platform
     0.75: ['02', '05', '18', '29', '31'],  # identity, security, compliance, payroll, abuse
 }
@@ -45,7 +45,7 @@ def ai_days(s):
 
 SCENARIOS = {'A (2 devs)': 30, 'B (5.5 devs)': 70, 'C (9 devs)': 120}  # estimate days per month
 
-HEAD = re.compile(r'^### (VELA-(\d{2})\d{2}) (.+)$')
+HEAD = re.compile(r'^### (ORLA-(\d{2})\d{2}) (.+)$')
 META = re.compile(r'^Priority: (P\d) · Release: (R\d) · Estimate: ([\d.,]+) d · Depends on: (.+)$')
 # Old French format, still accepted while the epics are being translated.
 META_FR = re.compile(r'^Priorité : (P\d) · Lot : (R\d) · Estimation : ([\d.,]+) j · Dépend de : (.+)$')

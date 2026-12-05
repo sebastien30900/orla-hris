@@ -1,16 +1,16 @@
 # E18 Payroll export and integrations
 
-Release: R2. Vela does not run payroll, it feeds payroll without errors. Delivered together with time off, because a customer cannot use time off without sending it to payroll.
+Release: R2. Orla does not run payroll, it feeds payroll without errors. Delivered together with time off, because a customer cannot use time off without sending it to payroll.
 
-### VELA-1801 Export builder with transformations
-Priority: P0 · Release: R2 · Estimate: 8 d · Depends on: VELA-0304, VELA-0905
+### ORLA-1801 Export builder with transformations
+Priority: P0 · Release: R2 · Estimate: 8 d · Depends on: ORLA-0304, ORLA-0905
 
 As an HRIS Admin, I build an export for my payroll software: I choose the fields, define simple transformations (concatenation, code mapping, date format, amount), and see a preview on real data.
 
 Acceptance criteria
 - Versioned declarative definition (source, fields, transformations, CSV or JSON format, separator, encoding).
 - Ready-made templates for common payroll software in France and the United Kingdom, to be adapted.
-- Suggested by Vela from a sample of the expected file ("here is the format my provider wants").
+- Suggested by Orla from a sample of the expected file ("here is the format my provider wants").
 
 Starter code
 ```ts
@@ -27,8 +27,8 @@ const ExportDef = z.object({ name: z.string(), source: z.enum(['employees','abse
 Dev tips
 - A pure, unit-tested transformation engine with no database access: it takes rows in and returns rows.
 
-### VELA-1802 Delivery by SFTP or API, scheduled or event-driven
-Priority: P0 · Release: R2 · Estimate: 4 d · Depends on: VELA-1801, VELA-0007
+### ORLA-1802 Delivery by SFTP or API, scheduled or event-driven
+Priority: P0 · Release: R2 · Estimate: 4 d · Depends on: ORLA-1801, ORLA-0007
 
 As an HRIS Admin, I schedule the monthly export (on the 20th at 6 pm) or a delivery on every change, to the provider's SFTP server or API.
 
@@ -40,16 +40,16 @@ Starter code
 ```ts
 import SftpClient from 'ssh2-sftp-client';
 const sftp = new SftpClient(); await sftp.connect({ host, username, privateKey });
-await sftp.put(Buffer.from(csv, 'utf8'), `/in/vela_${period}.csv`); await sftp.end();
+await sftp.put(Buffer.from(csv, 'utf8'), `/in/orla_${period}.csv`); await sftp.end();
 ```
 
 Dev tips
 - Integrations are simulated in the mockup; here, provide a test SFTP server in docker compose.
 
-### VELA-1803 Vela check before each export
-Priority: P1 · Release: R2 · Estimate: 4 d · Depends on: VELA-1801, VELA-1101
+### ORLA-1803 Orla check before each export
+Priority: P1 · Release: R2 · Estimate: 4 d · Depends on: ORLA-1801, ORLA-1101
 
-As a payroll administrator, I want Vela to review the export before delivery and flag likely anomalies (salary that doubles, IBAN changed the day before, unapproved time off, new hire without a contract).
+As a payroll administrator, I want Orla to review the export before delivery and flag likely anomalies (salary that doubles, IBAN changed the day before, unapproved time off, new hire without a contract).
 
 Acceptance criteria
 - Deterministic rules first, then a summary of discrepancies by the standard tier; delivery blocked or confirmed depending on the option.
@@ -63,8 +63,8 @@ where e.base_salary > p.base_salary * 1.3; -- increase of more than 30%: to be c
 Dev tips
 - The AI explains, the rules decide: no row is blocked based only on a hunch from the model.
 
-### VELA-1804 Monthly payroll variables
-Priority: P0 · Release: R2 · Estimate: 4 d · Depends on: VELA-1703, VELA-1801
+### ORLA-1804 Monthly payroll variables
+Priority: P0 · Release: R2 · Estimate: 4 d · Depends on: ORLA-1703, ORLA-1801
 
 As a payroll administrator, I want the month's approved time off and contract changes, in my software's format, at the cut-off date.
 

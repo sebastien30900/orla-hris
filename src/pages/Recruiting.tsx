@@ -424,6 +424,7 @@ function Board({ cands, onOpen, onDrop }: { cands: Candidate[]; onOpen: (id: str
                   aria-label={`${c.name}${isNew ? (LANG === 'en' ? ', unseen' : ', non vu') : ''}`}>
                   <div className="top"><Avatar name={c.name} hue={c.hue} size="sm" /><div style={{ minWidth: 0 }}><div className="nm">{isNew && <span className="dot-new" aria-hidden="true" />}{c.name}</div><div className="sub">{c.current}, {c.company}</div></div></div>
                   <div className="row" style={{ justifyContent: 'space-between' }}><Stars n={c.stars} /><span className="faint num">{c.match} %</span></div>
+                  {c.internal && <span className="pill accent" style={{ alignSelf: 'flex-start' }}>Candidature interne</span>}
                   {c.stage === 'entretien' && <span className="faint">{c.interview?.form || c.notes?.some(n => n.stage === 'entretien') ? '✓ Compte rendu' : c.interview?.slot ? 'Entretien ' + c.interview.slot : ''}</span>}
                   {c.stage !== 'entretien' && c.stage !== 'refuse' && c.notes?.some(n => n.stage === c.stage) && <span className="faint">✓ Compte rendu</span>}
                   {c.stage === 'offre' && c.offer && <span className="faint num">{euros(c.offer.salary)} + {c.offer.bonus} %</span>}
@@ -471,6 +472,7 @@ function CandidateDrawer({ c, onClose, open, readOnly }: { c: Candidate; onClose
         {!readOnly && <button className="btn sm ghost" onClick={() => { act.markSeen(c.id, false); onClose(); }}>Marquer comme non vu</button>}
       </div>
       <div className="row"><span className="pill info">{label(c.stage)}</span><Stars n={c.stars} /><span className="pill accent num">Correspondance {c.match} %</span><span className="pill">{c.source}</span><span className="faint">Candidature du {fmtDate(c.appliedAt)}</span></div>
+      {c.internal && <InternalBox c={c} />}
       <div className="stepper" aria-label="Étapes">{L.filter(l => l.kind !== 'refuse').map((l, j) => <span key={l.k} className={'st' + (l.k === c.stage ? ' on' : j < i && c.stage !== 'refuse' ? ' done' : '')}>{l.label}</span>)}</div>
       {c.offer && (
         <div className="card flat col" style={{ gap: 6 }}>
@@ -694,3 +696,17 @@ function RefuseOne({ c, job, onClose }: { c: Candidate; job: Job; onClose: () =>
   );
 }
 export { personById };
+
+/** Candidature interne : compétences et preuves, message, point avec le manager. Le dossier RH n'est pas transmis. */
+function InternalBox({ c }: { c: Candidate }) {
+  const { s } = useStore();
+  const meet = s.talent.meetings.find(m => m.who === c.internal);
+  return (
+    <div className="card flat col" style={{ gap: 6 }} data-testid="internal-box">
+      <h4>Candidature interne</h4>
+      <ul className="pub-l" style={{ margin: 0 }}>{c.reasons.map(r => <li key={r}>{r}</li>)}{c.gaps.map(g => <li key={g} className="faint">{g}</li>)}</ul>
+      {c.cv?.[0] && <p style={{ margin: 0 }}>« {c.cv[0]} »</p>}
+      <small className="faint">{`${meet ? `Point avec son manager le ${fmtDate(meet.slot.slice(0, 10), { short: true })}, comme le prévoit la politique de mobilité. ` : ''}Son manager est prévenu au plus tard au premier entretien. Rémunération et évaluations ne sont pas transmises.`}</small>
+    </div>
+  );
+}

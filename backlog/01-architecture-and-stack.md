@@ -1,6 +1,6 @@
 # Architecture and tech stack
 
-This document sets out Vela's technical choices and the reasons for them. Each choice is written so it can be defended in front of the CIO of a 200 to 500 employee company, then in front of an enterprise account. Decisions are numbered (ADRs) so they can be reviewed one at a time.
+This document sets out Orla's technical choices and the reasons for them. Each choice is written so it can be defended in front of the CIO of a 200 to 500 employee company, then in front of an enterprise account. Decisions are numbered (ADRs) so they can be reviewed one at a time.
 
 ## Overview
 
@@ -8,12 +8,12 @@ This document sets out Vela's technical choices and the reasons for them. Each c
             Browser / mobile (React PWA)              Third-party services (payroll, SSO, BI, ATS...)
                         |                                         |
                         v                                         v
-                 +------------------------- Vela public API (REST, OpenAPI 3.1) ----------------------+
+                 +------------------------- Orla public API (REST, OpenAPI 3.1) ----------------------+
                  |  OIDC / OAuth2 authentication  |  zod validation  |  Permissions and scopes  | Audit |
                  +------------------------------------------------------------------------------------+
                         |                     |                         |
                         v                     v                         v
-              Business modules          Vela assistant            Workers (jobs, outbox,
+              Business modules          Orla assistant            Workers (jobs, outbox,
             (Core HR, Time off...)   (tools = public API)        webhooks, payroll exports)
                         |                     |                         |
                         +----------+----------+-----------+-------------+
@@ -25,7 +25,7 @@ This document sets out Vela's technical choices and the reasons for them. Each c
                      S3 object storage (documents)   LLM and voice providers in the EU
 ```
 
-The key point: there is only one way in to the data, the public API. The Vela interface, the AI assistant and customers' services all go through it, with the same permission checks. This is what makes the promise "everything can be called by other services" true from day one, and what guarantees that the AI never sees more than the user.
+The key point: there is only one way in to the data, the public API. The Orla interface, the AI assistant and customers' services all go through it, with the same permission checks. This is what makes the promise "everything can be called by other services" true from day one, and what guarantees that the AI never sees more than the user.
 
 ## Decisions
 
@@ -53,7 +53,7 @@ Every write produces an event (employee.hired, position.changed...) in the same 
 An installable web application (PWA) that serves mobile and desktop with the same code, as required by the mobile first principle for everyone, admins included. TanStack Query for data, client generated from OpenAPI, i18n with English by default and French. A native shell (Capacitor) can publish to the stores without a rewrite if a customer requires it (iOS push notifications, MDM).
 
 ### ADR-08 Identity: off-the-shelf OIDC provider, federated with the customer's SSO
-Vela does not store passwords. An identity provider handles accounts, MFA, and SAML or OIDC federation with the customer's directory (Entra ID, Google Workspace, Okta). Recommendation: Keycloak (open source, can be hosted anywhere, including in a qualified environment) or Zitadel. SCIM provisioning comes in the enterprise release.
+Orla does not store passwords. An identity provider handles accounts, MFA, and SAML or OIDC federation with the customer's directory (Entra ID, Google Workspace, Okta). Recommendation: Keycloak (open source, can be hosted anywhere, including in a qualified environment) or Zitadel. SCIM provisioning comes in the enterprise release.
 
 ### ADR-09 Multi-provider AI gateway with routing by tier
 All model calls go through an internal gateway (see 04-ai-and-voice.md):
@@ -79,7 +79,7 @@ The benchmark compares a tenant's KPIs with those of companies in the same indus
 No per-customer versions or scheduled upgrades, unlike the large vendors. All customers run on the same code, deployed several times a day with progressive rollout and automatic rollback. Fixes and improvements ship to everyone; new features that change a process are shipped disabled and enabled by the customer, possibly per role. Technical switches are temporary, customer options are permanent settings. Details in 07-continuous-delivery.md.
 
 ### ADR-15 Voice as replaceable building blocks, not a speech to speech model
-Streaming speech recognition by a European provider (Gladia by default, chosen by benchmark), then the existing Vela assistant, then optional speech synthesis. An in-house WebSocket gateway for push to talk, self-hosted LiveKit Agents for hands-free mode. Speech to speech models are rejected: no confirmation card, no audit, hosting outside the EU. Details in 08-voice-vendors-and-architecture.md.
+Streaming speech recognition by a European provider (Gladia by default, chosen by benchmark), then the existing Orla assistant, then optional speech synthesis. An in-house WebSocket gateway for push to talk, self-hosted LiveKit Agents for hands-free mode. Speech to speech models are rejected: no confirmation card, no audit, hosting outside the EU. Details in 08-voice-vendors-and-architecture.md.
 
 ## Target layout of the product repository
 

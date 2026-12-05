@@ -1,3 +1,5 @@
+import { seedEnvs, EnvState, CfgChange } from './envs';
+import type { AuditEntry, EnvId } from './audit';
 import type { Done } from './journey';
 import type { RepConfig, Ind, RepRole } from './reporting/catalog';
 import { DEFAULT_PEER, PeerCfg } from './reporting/peers';
@@ -11,6 +13,9 @@ import { seedForms, FormInst } from './forms';
 import { COURSES, SEED_ENROLL, Course, Enroll, AbsFile } from './catalog';
 import { addDays, fmtDate, nextBusinessDay, uid, firstName, prevBusinessDay } from './util';
 import { SEED_KUDOS, SEED_GRANTS, Kudo, BadgeGrant, Prefs } from './gamifConfig';
+import { initialTalent, Talent, SkillE, Endorse, Aspiration, SkillCfg, MOB_JOB, Level, sameSkill, skillsOf } from './skills';
+import { seedTalentReview, TRState, TRCfg, TReview, Draft, Risk } from './talentReview';
+import { SEED_IDEAS, SEED_IDEA_VOTES, SEED_TICKETS, SEED_ROADMAP, RELEASES, Idea, IdeaVote, Ticket, RoadItem, Release, monthOf, usedVotes } from './ideas';
 
 export interface Mail {
   id: string; date: string; to: string; toLabel: string; subject: string; body: string;
@@ -22,6 +27,8 @@ export interface Job {
   body: { intro: string; mission: string; profil: string; perks: string[]; process: string[] };
   channels: { linkedin: boolean; wttj: boolean; indeed: boolean };
   publishedAt?: string; filled: number; location: string; contract: string; grade: string;
+  /** Ouverte d'abord en mobilité interne, sans diffusion externe. */
+  internalOnly?: boolean;
 }
 
 /** Candidats rattachés à une offre : ceux sans jobId appartiennent à l'offre du scénario de démo. */
@@ -70,6 +77,16 @@ export interface State {
   learning: { courses: Course[]; enroll: Enroll[] };
   /** Reconnaissance : kudos, badges attribués à la main, préférences personnelles (rythme, notifications). */
   kudos: Kudo[]; badgeGrants: BadgeGrant[]; prefs: Record<string, Prefs>;
+  /** Compétences, recommandations, envies d'évolution et mobilité interne. */
+  talent: Talent;
+  /** Talent review : grille performance / potentiel, séances, positions datées, successeurs, risque de départ. */
+  talentReview: TRState;
+  /** Environnements du client (prod, préprod, test) et copie de paramétrage. */
+  envs: EnvState;
+  /** Journal d'audit des actions faites pendant la session (le reste vient de l'historique d'Orféo). */
+  audit: AuditEntry[]; auditQ?: { q?: string; kind?: string; via?: string; env?: string };
+  /** Support produit : idées de tous les clients, votes des utilisateurs d'Orféo, bugs signalés, roadmap publiée. */
+  ideas: Idea[]; ideaVotes: IdeaVote[]; tickets: Ticket[]; roadmap: RoadItem[]; releases: Release[];
 }
 
 /** Libre-service collaborateur : demandes faites via Orla pendant la démo. */
@@ -84,6 +101,7 @@ const initial = (): State => ({
   positions: SEED_POSITIONS, jobs: [seedJobBd(), seedJobData()], candidates: [...SEED_CANDIDATES, ...SEED_BD_CANDIDATES, ...SEED_DATA_CANDIDATES].map(c => ({ ...c })), mails: [],
   notifs: [
     { id: 'n0', date: TODAY, role: 'manager', text: 'Demain, Sami Benali fête son anniversaire.', page: 'accueil' },
+    { id: 'n-idea', date: '2026-11-30', role: 'rh', text: 'Bonne nouvelle : l’idée « Exporter l’organigramme en PowerPoint ou PDF », pour laquelle tu avais voté, est livrée.', page: 'idees' },
   ],
   aiLog: [], config: JSON.parse(JSON.stringify(DEFAULT_CONFIG)), linkedinSent: [], toasts: [], nextCode: 300,
   objectives: seedObjectives(), teamObjs: seedTeamObjs(), forms: seedForms(),
@@ -93,9 +111,15 @@ const initial = (): State => ({
   decided: {},
   learning: { courses: COURSES.map(c => ({ ...c, sessions: c.sessions?.map(x => ({ ...x })) })), enroll: SEED_ENROLL.map(e => ({ ...e })) },
   kudos: SEED_KUDOS.map(k => ({ ...k })), badgeGrants: SEED_GRANTS.map(g => ({ ...g })), prefs: {},
+  talent: initialTalent(),
+  talentReview: seedTalentReview(),
+  envs: seedEnvs(), audit: [],
+  ideas: SEED_IDEAS.map(i => ({ ...i })), ideaVotes: SEED_IDEA_VOTES.map(v => ({ ...v })), tickets: SEED_TICKETS.map(t => ({ ...t, followers: [...t.followers] })), roadmap: SEED_ROADMAP.map(r => ({ ...r })), releases: RELEASES.map(r => ({ ...r, items: [...r.items] })),
 });
 
 export type Campaign = { id: string; label: string; scope: string; by: Role; launchedAt: string; open: string; selfDue: string; mgrDue: string; calib: string; people: number; managers: number; joiners: number; upward: boolean };
+/** Compétences de départ d'une personne, pour la première modification. */
+const skillsSeed = (s: State, who: string): SkillE[] => skillsOf(s, who);
 export const ROLE_PERSON: Record<Role, string> = { rh: 'camille', hrbp: 'ines', recruteur: 'lucie', drh: 'helene', ceo: 'thomas', manager: 'marc', collab: 'louis', journeh: 'journeh' };
 export const ROLE_LABEL: Record<Role, string> = { manager: 'Marc, manager', collab: 'Louis, collaborateur', journeh: 'Leïla, nouvelle arrivante', hrbp: 'Inès, HRBP', drh: 'Hélène, DRH', recruteur: 'Lucie, recruteuse', rh: 'Camille, Admin HRIS', ceo: 'Thomas, CEO' };
 
@@ -217,6 +241,31 @@ function seedJobData(): Job {
   };
 }
 
+
+/** Point de 30 minutes avec le manager avant une candidature interne (politique de mobilité). */
+export function bookMeetingS(s: State, who: string, withId: string, slot: string, job?: string): State {
+      const role = (Object.keys(ROLE_PERSON) as Role[]).find(r => ROLE_PERSON[r] === withId);
+      const name = who === 'journeh' ? 'Leïla Karimi' : teamById(who)?.name ?? '';
+      const mgr = teamById(withId);
+      const when = fmtDate(slot.slice(0, 10), { day: true }) + ' à ' + slot.slice(11).replace(':', ' h ').replace(' h 00', ' h');
+      return { ...s, talent: { ...s.talent, meetings: [...s.talent.meetings.filter(m => m.who !== who || m.job !== job), { id: uid('mt'), who, with: withId, slot, date: s.today, job }] },
+        notifs: role ? [...s.notifs, { id: uid('n'), date: s.today, role, text: `${name} t’a invité à un point de 30 minutes sur son évolution, ${when}.`, page: 'accueil' }] : s.notifs,
+        mails: [...s.mails, { id: uid('m'), date: s.today, to: (mgr as { email?: string } | undefined)?.email ?? withId + '@orfeo.io', toLabel: mgr?.name ?? withId, audience: role ?? 'autre', kind: 'Invitation', subject: `Point évolution avec ${name}`, body: `Bonjour ${firstName(mgr?.name ?? '')},\n\n${firstName(name)} souhaite échanger avec toi sur son évolution${job ? ' et une offre interne' : ''}, ${when} (30 minutes, Teams).\n\nOrla, pour ${name}` }] };
+}
+
+/** Candidature interne : elle entre dans le pipeline de recrutement avec les compétences et leurs preuves. */
+export function applyInternalS(s: State, who: string, jobId: string, msg: string, score: number, reasons: string[], gaps: string[]): State {
+      const p = who === 'journeh' ? { name: 'Leïla Karimi', title: s.journey.done.promoOk ? 'Product manager' : 'Product project manager', location: 'Lyon', hue: 12, managerId: s.journey.done.reorg ? 'claire' : 'marc', hireDate: s.onboarding?.startDate ?? '2027-02-01' } : teamById(who)!;
+      const jobs = s.jobs.some(j => j.id === jobId) || jobId !== MOB_JOB.id ? s.jobs : [...s.jobs, { ...MOB_JOB, positionIds: [...MOB_JOB.positionIds], channels: { ...MOB_JOB.channels }, body: { ...MOB_JOB.body, perks: [...MOB_JOB.body.perks], process: [...MOB_JOB.body.process] } }];
+      const job = jobs.find(j => j.id === jobId)!;
+      const years = Math.max(1, Math.round((Date.parse(s.today) - Date.parse(p.hireDate ?? '2021-01-04')) / 31557600000));
+      const cand: Candidate = { id: 'cand-int-' + who + '-' + jobId, name: p.name, current: p.title, company: 'Orféo, mobilité interne', location: p.location, years, source: 'Mobilité interne', stars: score >= 85 ? 5 : 4, match: score, reasons, gaps, stage: 'nouveau', hue: p.hue, appliedAt: s.today, jobId, internal: who, cv: [msg] };
+      const mgrRole = (Object.keys(ROLE_PERSON) as Role[]).find(r => ROLE_PERSON[r] === p.managerId);
+      const notifs = [...s.notifs, { id: uid('n'), date: s.today, role: 'recruteur' as Role, text: `Candidature interne : ${p.name} pour ${job.title}.`, page: 'recrutement' },
+        ...(s.talent.cfg.notifyMgr === 'candidature' && mgrRole ? [{ id: uid('n'), date: s.today, role: mgrRole, text: `${p.name} a candidaté en interne au poste ${job.title}.`, page: 'equipe' }] : [])];
+      return { ...s, jobs, candidates: [...s.candidates.filter(c => c.id !== cand.id), cand], notifs, talent: { ...s.talent, apps: [...s.talent.apps.filter(a => !(a.who === who && a.job === jobId)), { id: uid('ap'), who, job: jobId, date: s.today, msg, score }] } };
+}
+
 // ---------- Store ----------
 
 type Updater = (s: State) => State;
@@ -240,7 +289,30 @@ function makeActions(set: (u: Updater) => void, get: () => State) {
     endProxy: () => set(s => ({ ...s, role: s.proxyFrom ?? s.role, proxyFrom: undefined, pageArg: undefined, page: 'accueil' })),
     markAllRead: (notifIds: string[], mailIds: string[]) => set(s => ({ ...s, notifs: s.notifs.map(n => notifIds.includes(n.id) ? { ...n, read: true } : n), seenMails: [...(s.seenMails ?? []), ...mailIds] })),
     setDate: (d: string) => set(s => automate({ ...s, today: d })),
-    reset: () => set(() => initial()),
+    envOpen: (id: EnvId) => set(s => ({ ...s, envs: { ...s.envs, current: id } })),
+    envSet: (id: EnvId, patch: Partial<EnvState['info']['prod']>) => set(s => ({ ...s, envs: { ...s.envs, info: { ...s.envs.info, [id]: { ...s.envs.info[id], ...patch } } } })),
+    envRefresh: (id: EnvId, mask?: boolean) => {
+      set(s => ({ ...s, envs: { ...s.envs, info: { ...s.envs.info, [id]: { ...s.envs.info[id], refreshing: 1, mask: mask ?? s.envs.info[id].mask } } } }));
+      setTimeout(() => {
+        set(s => ({ ...s, envs: { ...s.envs, pending: id === 'preprod' ? [] : s.envs.pending, info: { ...s.envs.info, [id]: { ...s.envs.info[id], refreshing: undefined, refreshedAt: s.today } } },
+          notifs: [...s.notifs, { id: uid('n'), date: s.today, role: 'rh', text: id === 'preprod' ? 'La préproduction est prête : données et paramétrage de production du jour.' : 'L’environnement de test est prêt : paramétrage de production, données fictives.', page: 'parametrage' }] }));
+        toast(id === 'preprod' ? 'Préproduction rafraîchie' : 'Environnement de test rafraîchi');
+      }, 2200);
+    },
+    envCopy: (items: { id: string; choice?: string; choiceL?: [string, string] }[]) => set(s => {
+      const take = items.filter(i => i.choice !== 'skip' && i.choice !== 'prod');
+      const ids = new Set(items.filter(i => i.choice !== 'skip').map(i => i.id));
+      const restore: CfgChange[] = s.envs.pending.filter(p => ids.has(p.id));
+      const rec = { id: uid('cp'), date: s.today, by: ROLE_PERSON[s.role], items: restore.map(p => ({ label: p.label, choice: items.find(i => i.id === p.id)?.choiceL })), restore };
+      void take;
+      return { ...s, envs: { ...s.envs, pending: s.envs.pending.filter(p => !ids.has(p.id)), copies: [rec, ...s.envs.copies] } };
+    }),
+    envUndo: (copyId: string) => set(s => {
+      const c = s.envs.copies.find(x => x.id === copyId); if (!c || c.undone) return s;
+      return { ...s, envs: { ...s.envs, pending: [...c.restore, ...s.envs.pending], copies: s.envs.copies.map(x => x.id === copyId ? { ...x, undone: true } : x) } };
+    }),
+    auditFilter: (q: State['auditQ']) => set(s => ({ ...s, auditQ: q })),
+    reset: () => { window.dispatchEvent(new Event('vela-reset')); set(() => initial()); },
     setConfig: (patch: Partial<Config>) => set(s => ({ ...s, config: { ...s.config, ...patch } })),
 
     createPositions: (data: Partial<Position> & { title: string }, count: number, submit: boolean | 'approved' = true) => {
@@ -318,6 +390,28 @@ function makeActions(set: (u: Updater) => void, get: () => State) {
       const notifs = role && g.notif.badges && s.prefs[e0!.who]?.nBadges !== false ? [...s.notifs, { id: uid('n'), date: s.today, role, text: `Nouveau badge sur ton profil : ${badge!.label}.`, page: 'profil' }] : s.notifs;
       return { ...s, notifs, learning: { ...s.learning, enroll: s.learning.enroll.map(e => e.id === id ? { ...e, ...patch } : e) } };
     }),
+    // Compétences et mobilité interne
+    setSkill: (who: string, name: string, level: Level, src: SkillE['src'] = 'moi') => set(s => {
+      const cur = s.talent.skills[who] ?? skillsSeed(s, who);
+      const ex = cur.find(k => sameSkill(k.name, name));
+      const list = ex ? cur.map(k => k === ex ? { ...k, level } : k) : [...cur, { name, level, added: s.today, src }];
+      return { ...s, talent: { ...s.talent, skills: { ...s.talent.skills, [who]: list } } };
+    }),
+    setSkills: (who: string, list: SkillE[]) => set(s => ({ ...s, talent: { ...s.talent, skills: { ...s.talent.skills, [who]: list } } })),
+    removeSkill: (who: string, name: string) => set(s => ({ ...s, talent: { ...s.talent, skills: { ...s.talent.skills, [who]: (s.talent.skills[who] ?? skillsSeed(s, who)).filter(k => !sameSkill(k.name, name)) } } })),
+    dismissSkill: (key: string) => set(s => ({ ...s, talent: { ...s.talent, dismissed: [...s.talent.dismissed, key] } })),
+    endorse: (e: Omit<Endorse, 'id' | 'date'>) => set(s => {
+      const role = (Object.keys(ROLE_PERSON) as Role[]).find(r => ROLE_PERSON[r] === e.who);
+      const from = e.from === 'journeh' ? 'Leïla' : firstName(teamById(e.from)?.name ?? '');
+      const list = s.talent.endorse.filter(x => !(x.who === e.who && x.from === e.from && sameSkill(x.skill, e.skill)));
+      return { ...s, talent: { ...s.talent, endorse: [...list, { ...e, id: uid('en'), date: s.today }] }, notifs: role ? [...s.notifs, { id: uid('n'), date: s.today, role, text: `${from} te recommande en ${e.skill}${e.comment ? ' avec un commentaire' : ''}.`, page: 'profil' }] : s.notifs };
+    }),
+    setAspiration: (who: string, a: Partial<Aspiration>) => set(s => ({ ...s, talent: { ...s.talent, asp: { ...s.talent.asp, [who]: { ...({ text: '', targets: [] as string[], open: true }), ...s.talent.asp[who], ...a, date: s.today } } } })),
+    setSkillCfg: (patch: Partial<SkillCfg>) => set(s => ({ ...s, talent: { ...s.talent, cfg: { ...s.talent.cfg, ...patch } } })),
+    bookMobMeeting: (who: string, withId: string, slot: string, job?: string) => set(s => bookMeetingS(s, who, withId, slot, job)),
+    applyInternal: (who: string, jobId: string, msg: string, score: number, reasons: string[], gaps: string[]) => set(s => applyInternalS(s, who, jobId, msg, score, reasons, gaps)),
+    /** Formation terminée avec son test (démo du parcours). */
+    completeCourse: (course: string, who: string, score: number) => set(s => ({ ...s, learning: { ...s.learning, enroll: [...s.learning.enroll.filter(e => !(e.course === course && e.who === who)), { id: uid('en'), course, who, status: 'termine', date: s.today, done: s.today, progress: 100, score }] } })),
     // Reconnaissance
     giveKudo: (k: Omit<Kudo, 'id' | 'date'>) => set(s => {
       const role = (Object.keys(ROLE_PERSON) as Role[]).find(r => ROLE_PERSON[r] === k.to);
@@ -327,6 +421,57 @@ function makeActions(set: (u: Updater) => void, get: () => State) {
     }),
     grantBadge: (g: Omit<BadgeGrant, 'date'>) => set(s => ({ ...s, badgeGrants: [...s.badgeGrants, { ...g, date: s.today }] })),
     setPrefs: (who: string, patch: Prefs) => set(s => ({ ...s, prefs: { ...s.prefs, [who]: { ...s.prefs[who], ...patch } } })),
+    setApi: (patch: Partial<Config['api']>) => set(s => ({ ...s, config: { ...s.config, api: { ...s.config.api, ...patch } } })),
+    setHome: (patch: Partial<Config['home']>) => set(s => ({ ...s, config: { ...s.config, home: { ...s.config.home, ...patch } } })),
+    setIdeasCfg: (patch: Partial<Config['ideas']>) => set(s => ({ ...s, config: { ...s.config, ideas: { ...s.config.ideas, ...patch } } })),
+    /** Vote pour une idée : 3 votes par mois et par personne (réglable), un seul vote par idée. Renvoie false s'il n'en reste plus. */
+    voteIdea: (idea: string, who: string) => {
+      const s0 = get();
+      if (s0.ideaVotes.some(v => v.who === who && v.idea === idea)) return true;
+      if (usedVotes(s0.ideaVotes, who, s0.today) >= s0.config.ideas.votes) return false;
+      set(s => s.ideaVotes.some(v => v.who === who && v.idea === idea) ? s : { ...s, ideaVotes: [...s.ideaVotes, { idea, who, month: monthOf(s.today) }] });
+      return true;
+    },
+    /** Retirer son vote : possible le mois du vote seulement, le vote est rendu. */
+    unvoteIdea: (idea: string, who: string) => set(s => ({ ...s, ideaVotes: s.ideaVotes.filter(v => !(v.who === who && v.idea === idea && v.month === monthOf(s.today))) })),
+    addIdea: (i: Idea) => set(s => ({ ...s, ideas: [i, ...s.ideas] })),
+    setIdea: (id: string, patch: Partial<Idea>) => set(s => {
+      const prev = s.ideas.find(i => i.id === id);
+      const shipped = prev && patch.status === 'livree' && prev.status !== 'livree';
+      const voters = shipped ? [...new Set(s.ideaVotes.filter(v => v.idea === id).map(v => v.who))] : [];
+      const roles = (Object.keys(ROLE_PERSON) as Role[]).filter(r => voters.includes(ROLE_PERSON[r]));
+      const notifs = roles.length ? [...s.notifs, ...roles.map(role => ({ id: uid('n'), date: s.today, role, text: `Bonne nouvelle : l’idée « ${prev!.title[0]} », pour laquelle tu avais voté, est livrée.`, page: 'idees' }))] : s.notifs;
+      return { ...s, notifs, ideas: s.ideas.map(i => i.id === id ? { ...i, ...patch } : i) };
+    }),
+    /** Fusion de doublons par l'équipe produit : les votes vont à l'idée gardée, sans compter deux fois la même personne. */
+    mergeIdeas: (keep: string, drop: string) => set(s => {
+      const k = s.ideas.find(i => i.id === keep); const d = s.ideas.find(i => i.id === drop); if (!k || !d) return s;
+      const votes = s.ideaVotes.map(v => v.idea === drop ? { ...v, idea: keep } : v).filter((v, i, a) => a.findIndex(x => x.idea === v.idea && x.who === v.who) === i);
+      return { ...s, ideaVotes: votes, ideas: s.ideas.filter(i => i.id !== drop).map(i => i.id === keep ? { ...i, base: i.base + d.base, companies: Math.max(i.companies, d.companies) + 1, merged: (i.merged ?? 0) + 1 + (d.merged ?? 0), keys: [...new Set([...i.keys, ...d.keys])] } : i) };
+    }),
+    addTicket: (t: Ticket) => set(s => ({ ...s, tickets: [t, ...s.tickets] })),
+    followTicket: (id: string, who: string) => set(s => ({ ...s, tickets: s.tickets.map(t => t.id === id ? { ...t, reports: t.followers.includes(who) ? t.reports : t.reports + 1, followers: [...new Set([...t.followers, who])] } : t) })),
+    setTicket: (id: string, patch: Partial<Ticket>) => set(s => {
+      const prev = s.tickets.find(t => t.id === id);
+      const fixed = prev && patch.status === 'corrige' && prev.status !== 'corrige';
+      const roles = fixed ? (Object.keys(ROLE_PERSON) as Role[]).filter(r => prev!.followers.includes(ROLE_PERSON[r])) : [];
+      const notifs = roles.length ? [...s.notifs, ...roles.map(role => ({ id: uid('n'), date: s.today, role, text: `Le bug que tu as signalé est corrigé : ${prev!.title[0]}.`, page: 'idees' }))] : s.notifs;
+      return { ...s, notifs, tickets: s.tickets.map(t => t.id === id ? { ...t, ...patch } : t) };
+    }),
+    setRoad: (id: string, patch: Partial<RoadItem>) => set(s => ({ ...s, roadmap: s.roadmap.map(r => r.id === id ? { ...r, ...patch } : r) })),
+    addRoad: (r: RoadItem) => set(s => ({ ...s, roadmap: [...s.roadmap, r] })),
+    /** Mise en production d'un élément de la roadmap : il sort de la roadmap, entre dans les notes de version de la semaine, et l'idée liée passe en Livrée. */
+    shipRoad: (id: string, ico: string, text: [string, string]) => {
+      const r = get().roadmap.find(x => x.id === id); if (!r) return;
+      if (r.idea) a.setIdea(r.idea, { status: 'livree', reply: ['Livré cette semaine, détails dans les nouveautés.', 'Shipped this week, details in what’s new.'] });
+      set(s => {
+        const idea = r.idea ? s.ideas.find(i => i.id === r.idea) : undefined;
+        const votes = idea ? idea.base + s.ideaVotes.filter(v => v.idea === idea.id).length : undefined;
+        const item = { ico, module: r.module, title: r.title, text, idea: r.idea, votes };
+        const wk = s.releases[0]?.date === s.today ? s.releases : [{ id: uid('rel'), date: s.today, label: ['Cette semaine', 'This week'] as [string, string], items: [] }, ...s.releases];
+        return { ...s, roadmap: s.roadmap.filter(x => x.id !== id), releases: wk.map((w, i) => i === 0 ? { ...w, items: [item, ...w.items] } : w) };
+      });
+    },
     setGamif: (patch: Partial<Config['gamif']>) => set(s => ({ ...s, config: { ...s.config, gamif: { ...s.config.gamif, ...patch } } })),
     decideEnroll: (id: string, ok: boolean) => set(s => {
       const e = s.learning.enroll.find(x => x.id === id); if (!e) return s;
@@ -365,6 +510,23 @@ function makeActions(set: (u: Updater) => void, get: () => State) {
     setRepVis: (id: string, roles: RepRole[] | null) => set(s => { const vis = { ...s.report.vis }; if (roles === null) delete vis[id]; else vis[id] = roles; return { ...s, report: { ...s.report, vis } }; }),
     resetRepVis: () => set(s => ({ ...s, report: { ...s.report, vis: {} } })),
     setPeer: (p: Partial<PeerCfg>) => set(s => ({ ...s, peer: { ...s.peer, ...p } })),
+    trCfg: (patch: Partial<TRCfg>) => set(s => ({ ...s, talentReview: { ...s.talentReview, cfg: { ...s.talentReview.cfg, ...patch } } })),
+    trCreate: (r: TReview) => set(s => ({ ...s, talentReview: { ...s.talentReview, reviews: [...s.talentReview.reviews.filter(x => x.id !== r.id), r] } })),
+    trStart: (id: string, drafts: Record<string, Draft>) => set(s => ({ ...s, talentReview: { ...s.talentReview, session: s.talentReview.session?.id === id ? s.talentReview.session : { id, idx: 0, drafts } } })),
+    trDraft: (pid: string, patch: Partial<Draft>) => set(s => { const se = s.talentReview.session; if (!se) return s; return { ...s, talentReview: { ...s.talentReview, session: { ...se, drafts: { ...se.drafts, [pid]: { ...se.drafts[pid], ...patch, touched: true } } } } }; }),
+    trGo: (idx: number, done = false) => set(s => { const se = s.talentReview.session; if (!se) return s; return { ...s, talentReview: { ...s.talentReview, session: { ...se, idx, done } } }; }),
+    trQuit: () => set(s => ({ ...s, talentReview: { ...s.talentReview, session: undefined } })),
+    trSetRisk: (pid: string, level: Risk, src: string) => set(s => ({ ...s, talentReview: { ...s.talentReview, risk: { ...s.talentReview.risk, [pid]: [...(s.talentReview.risk[pid] ?? []), { level, date: s.today, by: ROLE_PERSON[s.role], src }] } } })),
+    /** Clôt la séance : chaque décision est enregistrée avec la date du jour, le compte rendu part aux participants. */
+    trClose: (id: string, minutes: string, sendTo: string[]) => set(s => {
+      const tr = s.talentReview; const se = tr.session; const r = tr.reviews.find(x => x.id === id); if (!se || !r) return s;
+      const by = ROLE_PERSON[s.role];
+      const history = [...tr.history.filter(h => !(h.review === id)), ...r.people.filter(pid => se.drafts[pid]).map(pid => { const d = se.drafts[pid]; return { pid, perf: d.perf, pot: d.pot, date: s.today, review: id, by, note: d.note || undefined, successors: d.successors, risk: d.risk }; })];
+      const risk = { ...tr.risk };
+      for (const pid of r.people) { const d = se.drafts[pid]; const cur = (risk[pid] ?? []).slice().sort((a, b) => b.date.localeCompare(a.date))[0]; if (d?.risk && d.risk !== cur?.level) risk[pid] = [...(risk[pid] ?? []), { level: d.risk, date: s.today, by, src: r.label }]; }
+      const mails = [...s.mails, ...sendTo.map(pid => { const p = teamById(pid); return { id: uid('m'), date: s.today, to: pid + '@orfeo.io', toLabel: p?.name ?? pid, audience: 'autre' as const, kind: 'Talent review', subject: `Compte rendu : ${r.label}`, body: minutes }; })];
+      return { ...s, mails, talentReview: { ...tr, history, risk, session: undefined, reviews: tr.reviews.map(x => x.id === id ? { ...x, status: 'cloturee' as const, closedAt: s.today, minutes, sentTo: sendTo } : x) } };
+    }),
     setGuard: (id: string, on: boolean) => set(s => ({ ...s, guards: { ...s.guards, [id]: on } })),
     answerPolicyQ: (id: string, answer: string) => set(s => ({ ...s, policyQs: s.policyQs.map(x => x.id === id ? { ...x, answer, answeredAt: s.today } : x) })),
     markSeen: (id: string, seen = true) => set(s => (s.seenCands.includes(id) === seen ? s : { ...s, seenCands: seen ? [...s.seenCands, id] : s.seenCands.filter(x => x !== id) })),
@@ -508,13 +670,18 @@ function makeActions(set: (u: Updater) => void, get: () => State) {
   return a;
 }
 
+type Act0 = ReturnType<typeof makeActions>;
+let wrapper: ((a: Act0, get: () => State, set: (u: Updater) => void) => Act0) | null = null;
+/** Le journal d'audit enveloppe les actions du store (voir audit.ts). */
+export const setActionWrapper = (w: typeof wrapper) => { wrapper = w; };
+
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [s, setS] = useState<State>(initial);
   const ref = useRef(s); ref.current = s;
   const set = useCallback((u: Updater) => setS(prev => { const n = u(prev); ref.current = n; return n; }), []);
   const get = useCallback(() => ref.current, []);
   const actRef = useRef<ReturnType<typeof makeActions>>();
-  if (!actRef.current) actRef.current = makeActions(set, get);
+  if (!actRef.current) { const a = makeActions(set, get); actRef.current = wrapper ? wrapper(a, get, set) : a; }
   useEffect(() => { window.scrollTo?.(0, 0); }, [s.page]);
   return <StoreCtx.Provider value={{ s, set, get, act: actRef.current }}>{children}</StoreCtx.Provider>;
 }

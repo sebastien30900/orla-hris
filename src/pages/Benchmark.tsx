@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import { MarketPosition } from '../comp/MarketPosition';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useStore } from '../store';
 import { Drawer } from '../ui';
 import { JOB_FAMILIES, SITES, A } from '../reporting/engine';
@@ -18,7 +19,8 @@ export function livePoints(s: ReturnType<typeof useStore>['s']): Point[] {
 export function Benchmark() {
   const { s } = useStore();
   const isRec = s.role === 'recruteur';
-  const [tab, setTab] = useState(isRec ? 'collecte' : 'position');
+  const [tab, setTab] = useState(isRec ? 'collecte' : s.pageArg === 'revue' ? 'revue' : 'position');
+  useEffect(() => { if (!isRec && s.pageArg === 'revue') setTab('revue'); }, [s.pageArg]);
   const [country, setCountry] = useState<0 | 1>(0);
   const [jf, setJf] = useState(-1);
   const [fam, setFam] = useState(0);
@@ -44,7 +46,7 @@ export function Benchmark() {
     setTimeout(() => { const f = runScan(); setScan({ step: SITES_WEB.length + 1, found: f }); bump(n => n + 1); }, 550 * (SITES_WEB.length + 1));
   };
 
-  const tabs: [string, string][] = isRec ? [['collecte', 'Ma collecte'], ['position', 'Fourchettes marché'], ['veille', 'Veille IA']] : [['position', 'Positionnement'], ['sources', 'Données de marché']];
+  const tabs: [string, string][] = isRec ? [['collecte', 'Ma collecte'], ['position', 'Fourchettes marché'], ['veille', 'Veille IA']] : [['position', 'Positionnement'], ['revue', 'Avant / après revue'], ['sources', 'Données de marché']];
   return (
     <>
       <div className="page-h">
@@ -76,6 +78,7 @@ export function Benchmark() {
         </div>
       )}
 
+      {!isRec && tab === 'revue' && <MarketPosition />}
       {!isRec && tab === 'position' && <FamilyView all={all} fam={fam} setFam={setFam} country={country} setCountry={setCountry} onOpen={setOpen} covered={Math.round((staffCovered / Math.max(1, staff)) * 100)} />}
 
       {isRec && tab === 'position' && (

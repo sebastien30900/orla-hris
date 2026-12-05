@@ -1,10 +1,12 @@
 import { seedEnvs, EnvState, CfgChange } from './envs';
+import { DEFAULT_NUDGES, NudgeState } from './nudges';
 import type { AuditEntry, EnvId } from './audit';
 import type { Done } from './journey';
 import type { RepConfig, Ind, RepRole } from './reporting/catalog';
 import { DEFAULT_PEER, PeerCfg } from './reporting/peers';
 import { PolicyDoc, PolicyQ, SEED_POLICIES, SEED_POLICY_QS, sameQ } from './policies';
 import React, { createContext, useContext, useRef, useState, useCallback, useEffect } from 'react';
+import { ALUMNI, Alumnus, anonymizeCand, purgeDue, anonAlumnus } from './privacy';
 import { Candidate, Config, DEFAULT_CONFIG, Offer, Position, Role, SEED_CANDIDATES, SEED_BD_CANDIDATES, SEED_DATA_CANDIDATES, SEEDED_JOBS, SEED_POSITIONS, TODAY, personById, PEOPLE, GRADES, SUGGESTIONS } from './data';
 import type { Mini } from './team';
 import { byId as teamById } from './team';
@@ -67,6 +69,8 @@ export interface State {
   onboarding?: Onboarding; notifs: Notif[]; aiLog: AiLog[]; config: Config;
   linkedinSent: string[]; toasts: Toast[]; nextCode: number;
   objectives: Record<string, Obj[]>; teamObjs: TeamObj[]; forms: FormInst[];
+  /** Anciens salariés, purgés (anonymisés) après la durée de conservation de leur pays. */
+  alumni: Alumnus[];
   org: OrgPatch; pub?: Record<string, Record<string, unknown>>; hipo: string[]; leaders: string[]; seenCands: string[]; reorgs: { date: string; label: string; by: Role }[];
   /** Campagnes d'évaluation lancées par un HRBP ou la DRH sur leur périmètre. */
   campaigns: Campaign[]; policies: PolicyDoc[]; policyQs: PolicyQ[]; guards: Record<string, boolean>;
@@ -108,7 +112,7 @@ const initial = (): State => ({
     { id: 'n-idea', date: '2026-11-30', role: 'rh', text: 'Bonne nouvelle : l’idée « Exporter l’organigramme en PowerPoint ou PDF », pour laquelle tu avais voté, est livrée.', page: 'idees' },
   ],
   aiLog: [], config: JSON.parse(JSON.stringify(DEFAULT_CONFIG)), linkedinSent: [], toasts: [], nextCode: 300,
-  objectives: seedObjectives(), teamObjs: seedTeamObjs(), forms: seedForms(),
+  objectives: seedObjectives(), teamObjs: seedTeamObjs(), forms: seedForms(), alumni: ALUMNI.map(a => ({ ...a })),
   org: { moves: {}, titles: {}, depts: {}, added: [], removed: [] }, campaigns: [], policies: SEED_POLICIES.map(d => ({ ...d, rules: [...d.rules] })), policyQs: SEED_POLICY_QS.map(q => ({ ...q })), guards: {}, peer: { ...DEFAULT_PEER, roles: [...DEFAULT_PEER.roles] }, report: { formulas: {}, custom: [], vis: {} }, seenCands: [...SEED_CANDIDATES, ...SEED_BD_CANDIDATES, ...SEED_DATA_CANDIDATES].filter(c => c.stage !== 'nouveau').map(c => c.id), hipo: ['lea', 'malik', 'zoe', 'sami'], leaders: ['thomas', 'helene', 'marc', 'claire', 'julien', 'kevin', 'agnes'], reorgs: [],
   mine: { addr: {}, leaves: [], requests: [] },
   journey: { at: 0, done: {} },
@@ -161,7 +165,7 @@ function automate(s: State): State {
     if (ev.key === 'welcome') {
       mails.push({ id: uid('m'), date: d, to: 'leila.karimi@gmail.com', toLabel: cand.name, audience: 'journeh', kind: 'Bienvenue', cta: 'Signer ma promesse d’embauche',
         subject: `Bienvenue chez Orféo, ${fn} !`,
-        body: `Bonjour ${fn},\n\nToute l'équipe est ravie que tu rejoignes Orféo en tant que product project manager le ${fmtDate(o.startDate, { day: true })}.\n\nPremière étape : signe électroniquement ta promesse d'embauche depuis ton espace. Une fois signée, tu découvriras une courte vidéo de présentation de l'entreprise.\n\nÀ très vite,\nCamille Laurent, recrutement` });
+        body: `Bonjour ${fn},\n\nToute l'équipe est ravie que tu rejoignes Orféo en tant que product project manager le ${fmtDate(o.startDate, { day: true })}.\n\nTon espace d'arrivée est ouvert : connecte-toi avec cette adresse mail, tu reçois un code, pas de mot de passe à créer. Tu y signes ta promesse d'embauche et tu donnes les informations nécessaires à ton contrat.\n\nLe message de l'équipe et la vidéo de bienvenue se regardent aussi sans connexion, depuis ce lien personnel : orla.orfeo.io/bienvenue\n\nÀ très vite,\nCamille Laurent, recrutement` });
       notifs.push({ id: uid('n'), date: d, role: 'journeh', text: 'Ta promesse d’embauche est prête à être signée.', page: 'portail' });
     }
     if (ev.key === 'info') {
@@ -426,6 +430,13 @@ function makeActions(set: (u: Updater) => void, get: () => State) {
     grantBadge: (g: Omit<BadgeGrant, 'date'>) => set(s => ({ ...s, badgeGrants: [...s.badgeGrants, { ...g, date: s.today }] })),
     setPrefs: (who: string, patch: Prefs) => set(s => ({ ...s, prefs: { ...s.prefs, [who]: { ...s.prefs[who], ...patch } } })),
     setApi: (patch: Partial<Config['api']>) => set(s => ({ ...s, config: { ...s.config, api: { ...s.config.api, ...patch } } })),
+    pushMails: (l: Omit<Mail, 'id' | 'date'>[]) => set(s => ({ ...s, mails: [...s.mails, ...l.map((m, i) => ({ ...m, id: 'm' + Date.now() + i, date: s.today }))] })),
+    anonymizeCand: (id: string, by: string) => set(s => ({ ...s, candidates: s.candidates.map(c => c.id === id && !c.anon ? anonymizeCand(c, s.today, by) : c), seenCands: s.seenCands })),
+    setAccess: (patch: Partial<Config['access']>) => set(s => ({ ...s, config: { ...s.config, access: { ...s.config.access, ...patch } } })),
+    setPurge: (patch: Partial<Config['purge']>) => set(s => ({ ...s, config: { ...s.config, purge: { ...s.config.purge, ...patch } } })),
+    blockPurge: (id: string, reason: string | null, by: string) => set(s => { const b = { ...s.config.purge.blocks }; if (reason) b[id] = { reason, by, date: s.today }; else delete b[id]; return { ...s, config: { ...s.config, purge: { ...s.config.purge, blocks: b } } }; }),
+    runPurge: () => set(s => { const due = new Set(purgeDue(s.alumni, s.config.purge, s.today).map(a => a.id)); return { ...s, alumni: s.alumni.map(a => due.has(a.id) ? anonAlumnus(a, s.today) : a) }; }),
+    setNudge: (id: string, patch: Partial<NudgeState>) => set(s => ({ ...s, config: { ...s.config, nudges: { ...s.config.nudges, [id]: { ...(s.config.nudges[id] ?? DEFAULT_NUDGES[id]), ...patch } } } })),
     setHome: (patch: Partial<Config['home']>) => set(s => ({ ...s, config: { ...s.config, home: { ...s.config.home, ...patch } } })),
     setIdeasCfg: (patch: Partial<Config['ideas']>) => set(s => ({ ...s, config: { ...s.config, ideas: { ...s.config.ideas, ...patch } } })),
     /** Vote pour une idée : 3 votes par mois et par personne (réglable), un seul vote par idée. Renvoie false s'il n'en reste plus. */

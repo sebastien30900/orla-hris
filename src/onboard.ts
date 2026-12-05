@@ -98,3 +98,13 @@ export function reminderMail(g: LateGroup): { to: { email: string; name: string 
 }
 /** Arrivées visibles selon le rôle : recruteur pour ses recrutements, HRBP pour Produit et Tech, DRH et Admin SIRH pour tous. */
 export const onbScope = (role: string, a: { dept: string; recruiter: string }) => role === 'recruteur' ? a.recruiter === 'lucie' : role === 'hrbp' ? a.dept === 'Produit' || a.dept === 'Tech' : true;
+
+/** Actions du manager pour l'arrivée en cours : tirées du plan d'onboarding de l'Admin HRIS, datées par rapport au jour d'arrivée. */
+export function mgrOnbTasks(s: { onboarding?: { startDate: string; checklist: { label: string; done: boolean }[] }; config: { journeyPlans: { onboarding: { id: string; title: string; offset: number; owner: string }[] } }; today: string }) {
+  const o = s.onboarding; if (!o) return [];
+  return s.config.journeyPlans.onboarding.filter(a => a.owner === 'manager').sort((a, b) => a.offset - b.offset).map(a => {
+    const due = addDays(o.startDate, a.offset);
+    const done = !!o.checklist.find(c => c.label === a.title)?.done;
+    return { id: a.id, title: a.title, due, done, late: !done && due < s.today, soon: !done && due >= s.today && diffDays(due, s.today) <= 21 };
+  });
+}

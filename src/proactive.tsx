@@ -13,7 +13,7 @@ import { byId, REQUESTS } from './team';
 export const PIPE_REF = { days: 21, qualified: 6 };
 export const pipelineOf = (s: State, job: Job) => {
   const cands = job.status === 'publiee' ? candsOf(s, job) : [];
-  const qualified = cands.filter(c => c.stars >= 4 && c.stage !== 'refuse');
+  const qualified = cands.filter(c => c.match >= 75 && c.stage !== 'refuse');
   const days = job.publishedAt ? diffDays(s.today, job.publishedAt) : 0;
   const thin = job.status === 'publiee' && days >= 14 && qualified.length < 3 && !s.guards['vivier-' + job.id];
   return { cands, qualified, days, thin };
@@ -37,7 +37,7 @@ export function ThinPipeline({ job }: { job: Job }) {
   return (
     <section className="card thin-pipe" data-testid="thin-pipeline">
       <div className="card-h"><div><span className="ai-chip">IA</span> <b>Vivier trop maigre</b>
-        <p className="faint" style={{ margin: '4px 0 0' }}>{`En ligne depuis ${h.days} jours : ${h.qualified.length} candidat${h.qualified.length > 1 ? 's' : ''} qualifié${h.qualified.length > 1 ? 's' : ''} (4 étoiles et plus) sur ${h.cands.length}, contre ${PIPE_REF.qualified} en moyenne chez Orféo à 3 semaines. Orla propose 3 actions.`}</p></div>
+        <p className="faint" style={{ margin: '4px 0 0' }}>{`En ligne depuis ${h.days} jours : ${h.qualified.length} candidat${h.qualified.length > 1 ? 's' : ''} qualifié${h.qualified.length > 1 ? 's' : ''} (75 % de correspondance et plus) sur ${h.cands.length}, contre ${PIPE_REF.qualified} en moyenne chez Orféo à 3 semaines. Orla propose 3 actions.`}</p></div>
         <button className="btn ghost sm" onClick={() => { act.setGuard('vivier-' + job.id, true); act.toast('Alerte masquée pour cette offre'); }}>Ignorer</button></div>
       <h4>Profils à approcher</h4>
       <div className="col" style={{ gap: 6 }}>{profiles.map(p => (

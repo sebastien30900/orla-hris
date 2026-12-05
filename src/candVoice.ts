@@ -69,7 +69,9 @@ function start(text: string, t: string, c: VCtx): VReply | null {
   const pageJob = c.s.page === 'recrutement' ? c.s.jobs.find(j => j.id === c.s.pageArg) : c.s.page === 'offres' && c.s.pageArg ? c.s.jobs.find(j => j.id === c.s.pageArg) : undefined;
   const headT = looksPasted(text) ? norm(text.split('\n')[0]) : t.replace(/\b(data analyst|business developer) (chez|at)\b/g, '');
   const named = /(offre|poste|job|role)/.test(headT) ? jobIn(c.s, headT) : undefined;
-  const job = named ?? pageJob;
+  // L'offre ouverte à l'écran n'est retenue que si elle va au profil : sinon Orla propose l'offre la plus proche.
+  const pageOk = pageJob && p.current ? (() => { const b = bestJobs(c.s, p, { externalOnly: isRef }); const mine = b.find(x => x.job.id === pageJob.id); return !b.length || (mine && mine.score >= b[0].score - 10); })() : !!pageJob;
+  const job = named ?? (pageOk ? pageJob : undefined);
   draft = { mode: isRef ? 'ref' : 'add', step: 'profile', p, jobId: job?.id };
   if (isRef && job && !isExternalNow(c.s, job)) {
     draft = null;

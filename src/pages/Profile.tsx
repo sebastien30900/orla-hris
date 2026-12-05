@@ -1,4 +1,5 @@
 // Dossier salarié complet en portlets (Job, Personal, Compensation, Forms, Objectives, parcours).
+import { uidOf, payrollIdsOf } from '../access';
 import { t } from '../i18n';
 import React, { useEffect, useState } from 'react';
 import { useStore } from '../store';
@@ -118,6 +119,8 @@ export function ProfilePage() {
           <KV k="Temps de travail" v={`${F.fte}, ${t(F.work)}`} f="work" pid={p.id} />
           <KV k="Dans le poste depuis" v={fmtDate(F.roleSince)} />
           {F.probationEnd && <KV k="Fin de période d’essai" v={fmtDate(F.probationEnd)} tone="warn" />}
+          {hr && <KV k="Identifiant Orla" v={<span data-testid="pf-uid" data-noi18n>{uidOf(p.id)}</span>} />}
+          {hr && <KV k="Payroll ID" v={<span data-testid="pf-payroll">{payrollIdsOf(p.id, p.location, p.id === 'journeh' ? { rehired: s.journey.done.rehired, lastDay: s.journey.done.resigned ? '2030-04-12' : undefined } : undefined).map(x => `${x.id} (${x.entity}${x.to ? (LANG === 'en' ? ', until ' : ', jusqu’au ') + fmtDate(x.to) : ''})`).join(' · ')}</span>} />}
           {hr && <KV k="Leadership position" v={s.leaders.includes(p.id) ? 'Oui' : 'Non'} />}
         </Portlet>
 

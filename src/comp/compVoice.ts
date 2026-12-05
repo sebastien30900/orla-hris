@@ -125,7 +125,7 @@ export function compVoice(text: string, c: VCtx): VReply | null {
       const nl = lineOf(getComp(), who.r, s.today);
       done.push(L(`${fn} : ${pct(nl.e!.pct!)}, soit ${fmt(nl.amount, who.r.cur)}${nl.out ? `, hors guideline (${dn(nl.guide[0])} à ${dn(nl.guide[1])} %)` : ''}`, `${fn}: ${pct(nl.e!.pct!)}, ${fmt(nl.amount, who.r.cur)}${nl.out ? `, outside the guideline (${nl.guide[0]} to ${nl.guide[1]}%)` : ''}`));
     }
-    if (done.length) { if (s.page !== 'remu') act.go('remu', 'feuille'); return { text: done.join(' ; ') + '. ' + budgetTxt() }; }
+    if (done.length) { if (s.page !== 'remu') act.go('remu', 'feuille'); return { text: ((j: string) => j.charAt(0).toUpperCase() + j.slice(1))(done.join(' ; ')) + '. ' + budgetTxt() }; }
     if (pendingName) { const l = ls0.find(x => first(x.r.name) === pendingName)!; return { text: L(`${pendingName} est à ${fmt(l.r.salary, l.r.cur)}, compa-ratio ${l.r.compa.toFixed(2).replace('.', ',')}, ${perfLabel(l.r.perf).toLowerCase()}. La guideline est de ${dn(l.guide[0])} à ${dn(l.guide[1])} %. Combien proposes-tu ?`, `${pendingName} is at ${fmt(l.r.salary, l.r.cur)}, compa-ratio ${l.r.compa.toFixed(2)}, ${perfLabel(l.r.perf).toLowerCase()}. The guideline is ${l.guide[0]} to ${l.guide[1]}%. How much do you propose?`) }; }
     if (/(reste|combien|enveloppe|budget|left|remaining|how much)/.test(t) && !admin) return { text: budgetTxt() };
   }

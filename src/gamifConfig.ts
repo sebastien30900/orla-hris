@@ -49,7 +49,7 @@ export type GamifCfg = typeof DEFAULT_GAMIF;
 
 export type Kudo = { id: string; from: string; to: string; value?: string; text: string; date: string; pub: boolean };
 export type BadgeGrant = { who: string; badge: string; date: string; by: string; note?: string };
-export type Prefs = { rhythm?: boolean; nKudos?: boolean; nBadges?: boolean; nRhythm?: boolean; mail?: boolean; push?: boolean };
+export type Prefs = { rhythm?: boolean; nKudos?: boolean; nBadges?: boolean; nRhythm?: boolean; mail?: boolean; push?: boolean; nudgeOff?: string[] };
 
 export const SEED_KUDOS: Kudo[] = [
   { id: 'k1', from: 'hugo', to: 'lea', value: 'Le client d’abord', date: '2026-11-24', pub: true, text: 'Merci Léa d’avoir repris la démo Transalp au pied levé, avec un parcours construit sur leurs vrais entrepôts. Ils ont signé la semaine suivante.' },

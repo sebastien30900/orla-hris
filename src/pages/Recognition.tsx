@@ -8,6 +8,7 @@ import { fmtDate, firstName } from '../util';
 import { ACTIVE, byId } from '../team';
 import { kudosTo, badgesOf, improveKudo, rhythmOf, rhythmOn, sendWindow, nameOf, meOf, Earned } from '../gamification';
 import type { BadgeDef } from '../gamifConfig';
+import { NudgePrefs } from './OrlaMails';
 
 const hueOf = (id: string) => (id === 'journeh' ? 12 : byId(id)?.hue ?? 200);
 
@@ -191,6 +192,7 @@ export function NotifPrefs({ onClose }: { onClose: () => void }) {
         {row('nBadges', 'J’obtiens un badge', c.badges.on && c.notif.badges)}
         {row('nRhythm', 'Ma semaine d’apprentissage n’est pas encore comptée (rappel le jeudi)', c.rhythm.on && c.notif.rhythm && rhythmOn(s, me))}
         <p className="faint" style={{ margin: 0 }}>Les actions à faire (validations, formulaires, formations obligatoires) restent toujours notifiées.</p>
+        <NudgePrefs />
         <h4 style={{ margin: '6px 0 0' }}>Canaux</h4>
         <label className="check"><input type="checkbox" checked disabled /><span>Dans Orla (cloche)</span></label>
         <label className="check"><input type="checkbox" checked={p.mail !== false} onChange={e => act.setPrefs(me, { mail: e.target.checked })} /><span>Par mail</span></label>

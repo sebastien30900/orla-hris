@@ -228,7 +228,7 @@ function Summary({ id }: { id: string }) {
   if (id === 'journeh' && o) {
     P = { grade: 'G8', family: 'Product Management', contract: o.hr?.contract ?? 'CDI', contractSince: o.startDate, salary: Number(o.hr?.salary) || 50000, bonus: Number(o.hr?.bonus) || 10, degree: 'Master, école de commerce', coc: o.esigned ? 'À signer à l’arrivée' : 'À signer', work: 'Lyon, 2 jours de télétravail', roleSince: o.startDate, position: s.positions.find(x => x.holderId === 'emp-journeh')?.code ?? 'POS', perf: 'Pas encore évaluée', cp: [Math.round(25 * 11 / 12), 0], rtt: [Math.round(10 * 11 / 12), 0], rollover: 0, trainedLastYear: false, reviewed: false,
       timeline: [
-        { date: '2026-12-08', kind: 'entree', title: 'Candidature', detail: 'Annonce product project manager, 5 étoiles' },
+        { date: '2026-12-08', kind: 'entree', title: 'Candidature', detail: 'Annonce product project manager, 92 % de correspondance' },
         { date: o.hireDate, kind: 'poste', title: 'Embauche validée', detail: 'Promesse envoyée en signature électronique' },
         ...schedule(s).filter(e => o.sent[e.key]).map(e => ({ date: e.date, kind: 'entree' as const, title: e.label })),
         { date: o.startDate, kind: 'entree', title: 'Premier jour chez Orféo', detail: 'Product project manager, Lyon' },

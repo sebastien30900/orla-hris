@@ -158,6 +158,17 @@ const FRW = /(^|[\s(«“'’])(le|la|les|des|du|une|est|pour|avec|dans|sur|pas|
     ap = await p.locator('.cr-applied').innerText().catch(() => '');
     check(/\+5[,.]0 ?%|\+5 ?%/.test(ap) && (ap.match(/(Modifié par|Edited by)/g) || []).length === 2, vp + ' dossier : modification à l’écran, % et montant liés', ns + ' | ' + ap.replace(/\s+/g, ' ').slice(0, 400));
     await scan('#pl-comp');
+    // Date d'effet rétroactive : rappel calculé mois par mois, validation au-delà de 3 mois.
+    const td = await p.evaluate(() => window.__velaState().today);
+    const back = (n) => { const [y, m] = td.split('-').map(Number); const t = new Date(Date.UTC(y, m - 1 - n, 1)); return t.toISOString().slice(0, 10); };
+    await p.locator('.cr-applied button:has-text("' + T('Modifier', 'Edit') + '")').click(); await p.waitForTimeout(300);
+    await p.locator('.modal input[type=date]').fill(back(2)); await p.waitForTimeout(200);
+    let rt = await p.locator('[data-testid=retro]').innerText().catch(() => '');
+    check(/(Rappel de salaire|Back pay)/.test(rt) && /(2 mois|2 months)/.test(rt) && /(bulletins|payslips)/i.test(rt), vp + ' effet rétroactif : rappel sur 2 mois', rt.replace(/\s+/g, ' '));
+    await p.locator('.modal input[type=date]').fill(back(5)); await p.waitForTimeout(200);
+    rt = await p.locator('[data-testid=retro]').innerText().catch(() => '');
+    check(/(validation|approval)/i.test(rt) && /(Envoyer en validation|Send for approval)/.test(await p.locator('.modal .btn.primary').innerText()), vp + ' au-delà de 3 mois : validation demandée', rt.replace(/\s+/g, ' '));
+    await p.keyboard.press('Escape'); await p.waitForTimeout(200);
     await p.close();
   }
   if (!FR) { console.log('Textes restés en français :', left.size); for (const x of [...left].slice(0, 80)) console.log('   ', x); }

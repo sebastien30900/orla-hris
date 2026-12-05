@@ -7,6 +7,7 @@ import { orgPeople } from './OrgChart';
 import { PERF_L, pastReviewYears, pastPerf } from './forms';
 import { fullProfile } from './profile';
 import { addDays, norm, weekday } from './util';
+import { skillsOf } from './skills';
 
 export type Horizon = 'now' | '1-2' | '3-5';
 export const HORIZON_L: Record<Horizon, string> = { now: 'Prêt maintenant', '1-2': 'Dans 1 à 2 ans', '3-5': 'Dans 3 à 5 ans' };
@@ -234,7 +235,7 @@ const SKILLS_DEPT: Record<string, string[]> = {
 };
 export type SkillLite = { name: string; level: 1 | 2 | 3 };
 export function skillsLite(s: State, pid: string): SkillLite[] {
-  const ext = (s as unknown as { talent?: { skills?: Record<string, { name: string; level: number }[]> } }).talent?.skills?.[pid];
+  const ext = skillsOf(s, pid);
   if (ext?.length) return ext.slice(0, 5).map(x => ({ name: x.name, level: Math.max(1, Math.min(3, x.level)) as 1 | 2 | 3 }));
   if (pid === 'journeh') return [{ name: 'Discovery', level: 3 }, { name: 'SQL', level: 2 }, { name: 'Optimisation de tournées', level: 3 }, { name: 'Figma', level: 2 }, { name: 'Anglais', level: 3 }];
   const p = ALL.find(x => x.id === pid); const l = SKILLS_DEPT[p?.dept ?? ''] ?? SKILLS_DEPT.default;

@@ -112,7 +112,7 @@ export function canEditRisk(s: State, pid: string, me: string) {
 }
 
 // ---------- Périmètre ----------
-const active = (s: State) => orgPeople(s).filter(p => p.id !== 'journeh' && !(p.exitDate && p.exitDate < s.today) && !(p.hireDate && p.hireDate > s.today));
+const active = (s: State) => orgPeople(s).filter(p => !(p.exitDate && p.exitDate < s.today) && !(p.hireDate && p.hireDate > s.today));
 export function scopePeopleTR(s: State, sc: TRScope): Mini[] {
   const ppl = active(s);
   // Le responsable du département anime la séance avec les RH : il est revu au niveau au-dessus.
@@ -183,7 +183,9 @@ export function propose(s: State, pid: string): Draft & { why: string[] } {
 export function suggestSuccessors(s: State, pid: string, taken: string[] = []) {
   const ppl = active(s); const p = ppl.find(x => x.id === pid); if (!p) return [];
   const tr = s.talentReview;
-  return ppl.filter(x => x.id !== pid && x.id !== p.managerId && !taken.includes(x.id) && (x.dept === p.dept || x.managerId === pid))
+  const gr = (m: Mini) => Number(fullProfile(m, s).grade.replace(/\D/g, '')) || 0;
+  const g0 = gr(p);
+  return ppl.filter(x => x.id !== pid && x.id !== p.managerId && !taken.includes(x.id) && (x.dept === p.dept || x.managerId === pid) && gr(x) <= g0)
     .map(x => {
       const lp = lastPlacement(tr, x.id); const pot = lp?.pot ?? (s.hipo.includes(x.id) ? 2 : 1);
       const asp = aspirationOf(s, x.id); const wants = !!asp && norm(asp.text).includes(norm(p.title.split(' ')[0]));
@@ -197,6 +199,7 @@ export function suggestSuccessors(s: State, pid: string, taken: string[] = []) {
 // ---------- One pager : parcours avant Orféo, compétences, aspirations ----------
 /** Expériences avant Orféo (entreprises fictives). */
 export const PRIOR: Record<string, string[]> = {
+  journeh: ['Product owner, Cargolis, 2022 à 2026', 'Chef de projet produit, Transpark, 2020 à 2022', 'Analyste supply chain, Logivia, 2018 à 2020'],
   marc: ['Product director, Fretly, 2017 à 2021', 'Chef de produit senior, Logivia, 2013 à 2017'],
   lea: ['Product owner, Cargolis, 2019 à 2022', 'Consultante supply chain, Nexum Conseil, 2016 à 2019'],
   hugo: ['Chef de produit, Transpark, 2020 à 2023', 'Business analyst, Datanord, 2018 à 2020'],
@@ -233,10 +236,12 @@ export type SkillLite = { name: string; level: 1 | 2 | 3 };
 export function skillsLite(s: State, pid: string): SkillLite[] {
   const ext = (s as unknown as { talent?: { skills?: Record<string, { name: string; level: number }[]> } }).talent?.skills?.[pid];
   if (ext?.length) return ext.slice(0, 5).map(x => ({ name: x.name, level: Math.max(1, Math.min(3, x.level)) as 1 | 2 | 3 }));
+  if (pid === 'journeh') return [{ name: 'Discovery', level: 3 }, { name: 'SQL', level: 2 }, { name: 'Optimisation de tournées', level: 3 }, { name: 'Figma', level: 2 }, { name: 'Anglais', level: 3 }];
   const p = ALL.find(x => x.id === pid); const l = SKILLS_DEPT[p?.dept ?? ''] ?? SKILLS_DEPT.default;
   return l.slice(0, 4 + Math.floor(hash(pid + 'sk') * 2)).map((name, i) => ({ name, level: (1 + Math.floor(hash(pid + name) * 2.6 + (i === 0 ? 0.6 : 0))) as 1 | 2 | 3 })).map(x => ({ ...x, level: Math.min(3, x.level) as 1 | 2 | 3 }));
 }
 const ASP: Record<string, { text: string; open: boolean }> = {
+  journeh: { text: 'Devenir product manager senior, puis encadrer une petite équipe produit', open: true },
   lea: { text: 'Devenir Head of Product d’ici deux ans, en gardant un pied dans la discovery', open: true },
   hugo: { text: 'Évoluer vers un rôle de product lead, ouvert à une mobilité à Londres', open: true },
   sami: { text: 'Prendre le lead du design system et encadrer un designer junior', open: true },

@@ -26,7 +26,7 @@ let askScope = false;
 
 /** Personnes citées par leur prénom, dans l'ordre où elles apparaissent dans la phrase. */
 function named(s: State, t: string): Mini[] {
-  const ppl = orgPeople(s).filter(p => p.id !== 'journeh');
+  const ppl = orgPeople(s);
   return ppl.map(p => ({ p, i: t.search(new RegExp(`\\b${norm(first(p))}\\b`)) })).filter(x => x.i >= 0).sort((a, b) => a.i - b.i).map(x => x.p);
 }
 function horizonIn(t: string): Horizon | null {

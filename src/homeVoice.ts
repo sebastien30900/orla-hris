@@ -82,3 +82,28 @@ export function homeVoice(text: string, c: VCtx): VReply | null {
   }, L('Ajouter', 'Add'));
   return { text: L(`J’ajoute ${label} (${url}) aux liens utiles de l’accueil, pour tout le monde. Il te reste à valider.`, `I’ll add ${label} (${url}) to the home page useful links, for everyone. You just need to approve.`) };
 }
+
+/** Plateforme ouverte à la voix (Admin HRIS, DRH) : « Crée une clé API en lecture seule pour Power BI », « Exporte toutes les données ». */
+export function apiVoice(text: string, c: VCtx): VReply | null {
+  const { s, act, confirm } = c;
+  const t = norm(text);
+  const key = /(cle|key)/.test(t) && /\bapi\b/.test(t) && /(cree|creer|genere|nouvelle|create|generate|new)/.test(t);
+  const exp = /(exporte|export)/.test(t) && /(toutes les donnees|all (the |our )?data|tout|everything|donnees completes|full)/.test(t) && !/(excel|ppt|powerpoint|reporting|tableau)/.test(t);
+  if (!key && !exp) return null;
+  if (s.role !== 'rh' && s.role !== 'drh') return null;
+  act.go('parametrage', 'integrations/liste');
+  if (exp) {
+    confirm(L('Exporter toutes les données', 'Export all data'), [[L('Contenu', 'Content'), L('Un fichier par domaine : personnes, positions, rémunération, absences, recrutement, formulaires, formation', 'One file per domain: people, positions, pay, time off, recruiting, forms, learning')], [L('Formats', 'Formats'), 'CSV, Parquet'], [L('Livraison', 'Delivery'), L('Lien sécurisé par mail, valable 24 h', 'Secure link by email, valid 24 h')]], () =>
+      L('Export lancé. Le lien arrive par mail dans environ 5 minutes, et l’opération est tracée dans le journal.', 'Export started. The link arrives by email in about 5 minutes, and the operation is logged.'), L('Exporter', 'Export'));
+    return { text: L('Je prépare un export complet de vos données, domaine par domaine. Il te reste à valider.', 'I’m preparing a full export of your data, domain by domain. You just need to approve.') };
+  }
+  const write = /(ecriture|write)/.test(t) && !/(lecture seule|read.only)/.test(t);
+  const m = text.match(/(?:pour|for)\s+(?:l[ae]\s+|the\s+)?([A-Za-zÀ-ÿ0-9][\wÀ-ÿ .-]*?)\s*[.?!]?$/i);
+  const name = m ? m[1].trim() : L('Nouvelle clé', 'New key');
+  const cfg = s.config.api;
+  confirm(L('Créer une clé d’API', 'Create an API key'), [[L('Nom', 'Name'), name], [L('Droits', 'Rights'), write ? L('Lecture et écriture', 'Read and write') : L('Lecture seule', 'Read only')], [L('Périmètre', 'Scope'), L('Tous les domaines, dans la limite des droits de l’Admin SIRH', 'All domains, within the HRIS admin’s rights')]], () => {
+    act.setApi({ keys: [...cfg.keys, { id: `k${Date.now()}`, name, scope: write ? 'ecriture' : 'lecture', created: s.today, last4: 'X9K4' }] });
+    return L(`Clé « ${name} » créée. Elle n’est affichée qu’une fois : copie-la depuis Administration, Intégrations.`, `“${name}” key created. It is shown only once: copy it from Administration, Integrations.`);
+  }, L('Créer', 'Create'));
+  return { text: L(`Je prépare une clé d’API ${write ? 'en lecture et écriture' : 'en lecture seule'} pour ${name}. Il te reste à valider.`, `I’m preparing a ${write ? 'read and write' : 'read-only'} API key for ${name}. You just need to approve.`) };
+}

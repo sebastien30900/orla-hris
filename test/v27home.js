@@ -71,6 +71,22 @@ const FRW = /(^|[\s(«“'’])(le|la|les|des|du|une|est|pour|avec|dans|sur|pas|
     const a = await apps(); check(a.includes('Payfit') && !a.includes('Jira'), vp + ' collaborateur : Payfit ajouté, Jira retiré', a);
     await role('manager'); await home();
     check(await cele() === 1, vp + ' manager : bloc gardé (anniversaires d’entreprise)');
+    // 4. API ouverte
+    await role('rh'); await nav('Administration'); await p.click(`.adm-tile:has-text("${T('Intégrations', 'Integrations')}")`); await p.waitForTimeout(400);
+    check(await p.locator('[data-testid=api-open]').count() === 1, vp + ' API ouverte affichée');
+    check(await p.locator('[data-testid=api-domains] tbody tr').count() === 8, vp + ' API : 8 domaines exposés');
+    await p.fill('[data-testid=api-name]', 'Power BI'); await p.click('[data-testid=api-create]'); await p.waitForTimeout(250);
+    check(await p.locator('.api-key[data-key="Power BI"]').count() === 1, vp + ' API : clé créée par le formulaire');
+    if (!FR) { const txt = await p.locator('[data-testid=api-open]').innerText(); const left = txt.split('\n').map(x => x.trim()).filter(x => x && FRW.test(x.replace(/\b(Orféo|Orla)\b/g, ''))); check(!left.length, vp + ' API : rien en français', left.join(' | ')); }
+    if (W > 400) {
+      if (!(await p.locator('#vela-input').isVisible().catch(() => false))) { await p.click('.gs-mic'); await p.waitForTimeout(500); }
+      r = await say(T('Crée une clé API en lecture seule pour Tableau', 'Create a read-only API key for Tableau'));
+      check(/Tableau/.test(r), vp + ' voix : clé API préparée', r);
+      check(await p.locator('.api-key[data-key="Tableau"]').count() === 1, vp + ' voix : clé API créée après validation');
+      r = await say(T('Exporte toutes les données', 'Export all data'));
+      check(/(export)/i.test(r), vp + ' voix : export complet préparé', r);
+    }
+    await p.screenshot({ path: `/home/user/hris/test/v16/api-${vp}-${lang}.png` });
     await p.close();
   }
   check(!errs.length, 'aucune erreur JS', errs.join(' | '));

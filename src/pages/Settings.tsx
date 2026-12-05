@@ -1,6 +1,7 @@
 // Centre d'administration : une entrée par module, une recherche transverse, des rubriques par module.
 import { RepPeers } from './SettingsPeers';
 import { HomeSettings } from './SettingsHome';
+import { ApiOpen } from './SettingsApi';
 import { GamifKudos, GamifBadges, GamifRhythm, GamifNotifs } from './Recognition';
 import { JourneyPlans, ActorChecklists } from './SettingsJourney';
 import { PolicyDocs, PolicyGaps, PolicyQuestions, PolicyNote, PolicyAssistant } from './SettingsPolicies';
@@ -53,8 +54,8 @@ export const MODULES: Mod[] = [
     { id: 'roles', label: 'Affichage par rôle', keys: 'rôle afficher masquer kpi graphique manager hrbp drh ceo visibilité' },
     { id: 'peers', label: 'Benchmark entreprises', keys: 'benchmark entreprises secteur taille effectif comparaison tenant partage' },
     { id: 'confid', label: 'Confidentialité', keys: 'seuil anonymat confidentialité' }, { id: 'exports', label: 'Exports planifiés', keys: 'export excel planifié' }] },
-  { id: 'integrations', label: 'Intégrations', ico: '⇄', desc: 'Paie, SSO, agendas, signature, job boards, export SFTP', secs: [
-    { id: 'liste', label: 'Toutes les intégrations', keys: 'paie sftp export csv sso entra yousign slack api' }] },
+  { id: 'integrations', label: 'Intégrations', ico: '⇄', desc: 'API ouverte, export complet, paie, SSO, agendas, signature, job boards, export SFTP', secs: [
+    { id: 'liste', label: 'API et intégrations', keys: 'paie sftp export csv sso entra yousign slack api clé key webhook ouverte données export complet power bi snowflake' }] },
   { id: 'acces', label: 'Rôles et accès', ico: '⛨', desc: 'Rôles, périmètres et exceptions par personne', secs: [] },
 ];
 
@@ -198,7 +199,7 @@ function Section({ mod, sec }: { mod: string; sec: string }) {
     case 'reporting/peers': return <RepPeers />;
     case 'reporting/confid': return <Confid />;
     case 'reporting/exports': return <Exports />;
-    case 'integrations/liste': return <Integrations />;
+    case 'integrations/liste': return <><ApiOpen /><Integrations /></>;
     default: return null;
   }
 }

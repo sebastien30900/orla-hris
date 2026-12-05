@@ -225,5 +225,12 @@
 "Requalifier en promotion": "Requalify as promotion",
 "{0} validée et enregistrée dans le core HR.": "{0} approved and recorded in core HR.",
 "Évolution Product manager": "Progression Product manager",
-"Mobilité Product manager": "Lateral move Product manager"
+"Mobilité Product manager": "Lateral move Product manager",
+"Identifiant Orla": "Orla ID",
+"Connexion et identifiants": "Sign-in and IDs",
+"SSO, mot de passe, modes de connexion par population, espace d’arrivée, identifiant unique et doublons": "SSO, password, sign-in modes by population, arrival space, unique ID and duplicates",
+"Modes de connexion": "Sign-in modes",
+"Espace d’arrivée": "Arrival space",
+"Identifiant unique et doublons": "Unique ID and duplicates",
+"Compléter les informations pour mon contrat": "Complete the information for my contract"
 }

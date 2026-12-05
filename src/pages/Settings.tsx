@@ -1,4 +1,5 @@
 // Centre d'administration : une entrée par module, une recherche transverse, des rubriques par module.
+import { AccessModes, SsoSettings, PreboardingSettings, IdSettings } from './SettingsAccess';
 import { TRGridSettings, TRVisibility } from './SettingsTalentReview';
 import { RepPeers } from './SettingsPeers';
 import { CompWorkflow, CompColumns, CompBudgets, CompBonus } from '../comp/CompAdmin';
@@ -80,6 +81,8 @@ export const MODULES: Mod[] = [
     { id: 'copie', label: 'Copier en production', keys: 'copier copie paramétrage préprod prod production migration conflit interface restauration' }] },
   { id: 'audit', label: 'Journal d’audit', ico: '☰', desc: 'Qui a fait quoi, quand, avant et après : écritures, suppressions, paramétrage, exports, actions d’Orla', secs: [
     { id: 'journal', label: 'Journal d’audit', keys: 'journal audit log logs trace historique qui a modifié supprimé suppression écriture modification orla api traçabilité' }] },
+  { id: 'connexion', label: 'Connexion et identifiants', ico: '⚿', desc: 'SSO, mot de passe, modes de connexion par population, espace d’arrivée, identifiant unique et doublons', secs: [
+    { id: 'modes', label: 'Modes de connexion', keys: 'connexion login population mot de passe identifiant mail première connexion oublié double authentification mfa sms non connectés terrain techniciens' }, { id: 'sso', label: 'SSO', keys: 'sso saml oidc openid entra azure google okta annuaire scim authentification unique' }, { id: 'arrivee', label: 'Espace d’arrivée', keys: 'préboarding preboarding arrivée nouvel arrivant mail perso code lien public vidéo bienvenue promesse' }, { id: 'ids', label: 'Identifiant unique et doublons', keys: 'identifiant unique id payroll matricule paie doublon réembauche mobilité internationale date de naissance' }] },
   { id: 'acces', label: 'Rôles et accès', ico: '⛨', desc: 'Rôles, périmètres et exceptions par personne', secs: [] },
 ];
 
@@ -105,12 +108,12 @@ export function Settings() {
 }
 
 const FAMILIES: { t: string; ids: string[] }[] = [
-  { t: 'Organisation et accès', ids: ['core', 'acces', 'flux', 'general'] },
+  { t: 'Organisation et accès', ids: ['core', 'acces', 'connexion', 'flux', 'general'] },
   { t: 'Temps et politiques', ids: ['absences', 'politiques', 'actions'] },
   { t: 'Talent', ids: ['recrutement', 'onboarding', 'formation', 'formulaires', 'competences', 'talentreview', 'compensation', 'reconnaissance'] },
   { t: 'Données et système', ids: ['reporting', 'integrations', 'environnements', 'audit'] },
 ];
-const MOD_ICO: Record<string, IconName> = { talentreview: 'target', general: 'gear', politiques: 'book', flux: 'flow', actions: 'check', core: 'org', absences: 'cal', formation: 'grad', reconnaissance: 'star', competences: 'grad', recrutement: 'brief', onboarding: 'arrive', formulaires: 'file', compensation: 'euro', reporting: 'chart', integrations: 'plug', acces: 'shield', environnements: 'layers', audit: 'list' };
+const MOD_ICO: Record<string, IconName> = { talentreview: 'target', general: 'gear', politiques: 'book', flux: 'flow', actions: 'check', core: 'org', absences: 'cal', formation: 'grad', reconnaissance: 'star', competences: 'grad', recrutement: 'brief', onboarding: 'arrive', formulaires: 'file', compensation: 'euro', reporting: 'chart', integrations: 'plug', acces: 'shield', connexion: 'shield', environnements: 'layers', audit: 'list' };
 const ADMIN_CHIPS = ['Le télétravail doit être validé par le manager', 'Vérifie que le paramétrage respecte les politiques RH', 'Envoie l’enquête à froid à 2 mois', 'Passe Orféo UK en palette Forêt'];
 
 function AdminHome() {
@@ -212,6 +215,10 @@ function Section({ mod, sec }: { mod: string; sec: string }) {
     case 'recrutement/rgpd': return <CandSettings sec="rgpd" />;
     case 'recrutement/anonymiser': return <CandAnon />;
     case 'core/purge': return <AlumniPurge />;
+    case 'connexion/modes': return <AccessModes />;
+    case 'connexion/sso': return <SsoSettings />;
+    case 'connexion/arrivee': return <PreboardingSettings />;
+    case 'connexion/ids': return <IdSettings />;
     case 'core/mouvements': return <MovesSettings />;
     case 'core/retro': return <RetroSettings />;
     case 'recrutement/cooptation': return <CandSettings sec="cooptation" />;

@@ -1,4 +1,5 @@
 import { DEFAULT_PURGE, PurgeCfg } from './privacy';
+import { DEFAULT_ACCESS, AccessCfg } from './access';
 import { DEFAULT_MOVES, MoveCfg } from './moves';
 import { DEFAULT_RETRO, RetroCfg } from './retro';
 import { DEFAULT_GAMIF, GamifCfg } from './gamifConfig';
@@ -308,6 +309,8 @@ export const DEFAULT_CONFIG = {
   /** Candidats ajoutés par les recruteurs : délai de réponse à la demande d'accord, relance, durée de conservation, suppression automatique. */
   cands: { consentDays: 30, reminderDays: 7, keepMonths: 24, autoDelete: true },
   purge: DEFAULT_PURGE as PurgeCfg,
+  /** Connexion par population, espace d'arrivée, identifiant unique et contrôle des doublons (voir access.ts). */
+  access: JSON.parse(JSON.stringify(DEFAULT_ACCESS)) as AccessCfg,
   moves: DEFAULT_MOVES as MoveCfg,
   retro: DEFAULT_RETRO as RetroCfg,
   /** Tranches de positionnement marché (% de la médiane), réglées par l'Admin HRIS. */

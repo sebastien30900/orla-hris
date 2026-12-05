@@ -167,3 +167,16 @@
 .mkt-bars .b0, .sw.mkt-b0 { background: var(--line-2, #c9ced6); }
 .mkt-bars .b1, .sw.mkt-b1 { background: var(--accent); }
 .late-t { color: var(--warn, #b45309) !important; }
+
+/* Espace d'arrivée et message de bienvenue public */
+.pre-hero { display: grid; grid-template-columns: 1fr 260px; gap: 18px; margin-bottom: 16px; }
+.pre-access { border-left: 1px solid var(--line); padding-left: 16px; }
+@media (max-width: 820px) { .pre-hero { grid-template-columns: 1fr; } .pre-access { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 10px; } }
+.pub-welcome { min-height: 100vh; background: var(--surface-2, #f5f7f7); padding: 0 16px 40px; display: flex; flex-direction: column; align-items: center; }
+.pub-top { width: 100%; max-width: 760px; display: flex; align-items: center; gap: 10px; padding: 16px 0; }
+.pub-card { width: 100%; max-width: 760px; background: var(--surface, #fff); border-radius: 16px; padding: 22px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+.pub-card.narrow { max-width: 420px; }
+.pub-foot { max-width: 760px; text-align: center; margin-top: 14px; }
+.login-prev { border: 1px solid var(--line); border-radius: 18px; padding: 18px; max-width: 320px; display: flex; flex-direction: column; gap: 10px; background: var(--surface, #fff); }
+.login-prev .sso { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.login-prev .or { text-align: center; font-size: 12px; color: var(--ink-3); }

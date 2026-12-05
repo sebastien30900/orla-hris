@@ -8,12 +8,13 @@ import { useStore as useStoreT } from './store';
 function TestHooks() {
   const { act, get, set } = useStoreT();
   const w = window as unknown as Record<string, unknown>;
-  w.__velaGo = act.go; w.__velaState = get; w.__velaSetDate = act.setDate;
+  w.__velaGo = act.go; w.__velaState = get; w.__velaSetDate = act.setDate; w.__velaPatch = (f: (st: any) => any) => set(st => ({ ...st, ...f(st) }));
   w.__velaPlay = (id: string, lens: string) => { const i = ix(id); set(st => playTo(st, i)); setTimeout(() => act.go('parcours', `${i}:${lens}`), 0); };
   return null;
 }
 import { Bell, Settings as SettingsMenu, ProxyBanner } from './TopMenus';
 import React, { useEffect, useState } from 'react';
+import { LANG } from './i18n';
 import { useStore, ROLE_LABEL, schedule } from './store';
 import { Role } from './data';
 import { fmtDate, addDays, diffDays } from './util';
@@ -29,7 +30,7 @@ import { Recruiting } from './pages/Recruiting';
 import { OnboardingPage } from './pages/Onboarding';
 import { EmployeePage } from './pages/Employee';
 import { MyTeam } from './pages/MyTeam';
-import { Portal } from './pages/Portal';
+import { Portal, PublicWelcome, isPre } from './pages/Portal';
 import { Outbox } from './pages/Outbox';
 import { Settings } from './pages/Settings';
 import { Access } from './pages/Access';
@@ -78,6 +79,8 @@ function navBase(role: Role, counts: Record<string, number>): { sec?: string; it
   const REP: NavItem = { id: 'reporting', label: 'Reporting', ico: 'chart' };
   const ADM: NavItem = { id: 'parametrage', label: 'Administration', ico: 'gear', bottom: true };
   // « Mon arrivée » n'existe que pour un nouvel arrivant, jusqu'à 6 mois après son arrivée.
+  // Avant le premier jour, seulement l'espace d'arrivée : le reste d'Orla s'ouvre à l'arrivée, avec le compte Orféo.
+  if (role === 'journeh' && counts.pre) return [{ items: [{ id: 'portail', label: 'Mon arrivée', ico: 'arrive', count: counts.journeh }] }];
   if (role === 'journeh') return [{ items: [H, ...(counts.newbie ? [{ id: 'portail', label: 'Mon arrivée', ico: 'arrive' as IconName, count: counts.journeh }] : []), { id: 'profil', label: 'Mon profil', ico: 'user' }, ABS, FOR, { id: 'orga', label: 'Organigramme', ico: 'org' }] }];
   if (role === 'collab') return [{ items: [{ ...H, count: counts.collab }, { id: 'profil', label: 'Mon profil', ico: 'user' }, ABS, FOR, { id: 'orga', label: 'Organigramme', ico: 'org' }] }];
   if (role === 'manager') return [{ items: [H, { id: 'equipe', label: 'Mon équipe', ico: 'users', count: counts.manager }, ...(counts.compMine ? [{ id: 'remu', label: 'Revue de salaire', ico: 'euro' as IconName, count: counts.compMine }] : []), ABS, FOR, { id: 'recrutement', label: 'Recrutements', ico: 'brief' }, REP] }];
@@ -95,6 +98,16 @@ function navBase(role: Role, counts: Record<string, number>): { sec?: string; it
 // Les tests automatisés ne voient pas la visite, sauf demande explicite.
 const AUTOTEST = (() => { try { return navigator.webdriver && !localStorage.getItem('vela-tour'); } catch { return false; } })();
 
+/** Visite de l'espace d'arrivée, avant le premier jour. */
+const TOUR_PRE = (start: string) => {
+  const L = (fr: string, en: string) => (LANG === 'en' ? en : fr);
+  return [
+    { ico: '👋', t: L('Bienvenue chez Orféo, Leïla', 'Welcome to Orféo, Leïla'), d: L(`Avant ton premier jour, tu as accès à ton espace d’arrivée avec ton mail perso, sans mot de passe. Le reste d’Orla s’ouvre le ${fmtDate(start)}, avec ton compte Orféo.`, `Before your first day, you can use your arrival space with your personal email, no password. The rest of Orla opens on ${fmtDate(start)}, with your Orféo account.`) },
+    { ico: '✍', t: L('Ton espace d’arrivée', 'Your arrival space'), d: L('Le message de bienvenue de l’équipe et sa vidéo, ta promesse d’embauche à signer et les informations nécessaires à ton contrat. Tout se fait aussi sur mobile.', 'The team’s welcome message and video, your offer letter to sign and the information needed for your contract. Everything works on mobile too.') },
+    { ico: '◉', t: L('Orla répond déjà à tes questions', 'Orla already answers your questions'), d: L('Congés, télétravail, premier jour : Orla s’appuie sur les politiques d’Orféo. Avant ton arrivée, elle ne voit que ton dossier d’arrivée.', 'Leave, remote work, first day: Orla relies on Orféo policies. Before you start, it only sees your arrival file.') },
+  ];
+};
+
 const TOUR = [
   { ico: '👋', t: 'Bienvenue sur Orla, Leïla', d: 'C’est l’espace RH d’Orféo. Tout ce qui concerne ton arrivée, puis ta vie chez Orféo, se passe ici, sur ordinateur comme sur mobile.' },
   { ico: '➜', t: 'Mon arrivée', d: 'Tes étapes avant et après le premier jour : signer ta promesse, compléter tes informations, suivre tes e-learnings, ton rapport d’étonnement et le questionnaire à 3 mois. Cet espace disparaît après 6 mois.' },
@@ -108,19 +121,21 @@ function FirstTour() {
   const { set } = useStore();
   const [i, setI] = useState(0);
   const [never, setNever] = useState(false);
+  const { s } = useStore();
   const close = () => set(s => ({ ...s, tourSeen: true, tourDone: never || s.tourDone }));
-  const st = TOUR[i];
+  const T = isPre(s) ? TOUR_PRE(s.onboarding!.startDate) : TOUR;
+  const st = T[i];
   return (
     <div className="overlay" role="dialog" aria-label="Découvrir Orla">
       <div className="modal tour">
         <div className="tour-ico" aria-hidden="true">{st.ico}</div>
         <h2>{st.t}</h2>
         <p className="muted">{st.d}</p>
-        <div className="tour-dots" aria-hidden="true">{TOUR.map((_, j) => <span key={j} className={j === i ? 'on' : ''} />)}</div>
+        <div className="tour-dots" aria-hidden="true">{T.map((_, j) => <span key={j} className={j === i ? 'on' : ''} />)}</div>
         <label className="check" style={{ justifyContent: 'center' }}><input type="checkbox" checked={never} onChange={e => setNever(e.target.checked)} /><span>Ne plus afficher</span></label>
         <div className="row" style={{ justifyContent: 'space-between' }}>
           <button className="btn ghost" onClick={close}>Passer</button>
-          <span className="row">{i > 0 && <button className="btn" onClick={() => setI(i - 1)}>Précédent</button>}{i < TOUR.length - 1 ? <button className="btn primary" onClick={() => setI(i + 1)}>Suivant</button> : <button className="btn primary" onClick={close}>C’est parti</button>}</span>
+          <span className="row">{i > 0 && <button className="btn" onClick={() => setI(i - 1)}>Précédent</button>}{i < T.length - 1 ? <button className="btn primary" onClick={() => setI(i + 1)}>Suivant</button> : <button className="btn primary" onClick={close}>C’est parti</button>}</span>
         </div>
       </div>
     </div>
@@ -198,10 +213,11 @@ export function App() {
   const counts = {
     drh: pend('validation_drh'), ceo: pend('validation_ceo'),
     manager: s.onboarding?.checklist.filter(c => !c.done).length || 0,
+    pre: isPre(s) ? 1 : 0,
     newbie: s.onboarding && diffDays(s.today, s.onboarding.startDate) < 183 ? 1 : 0,
     collab: s.forms.filter(f => f.person === 'louis' && f.selfStatus !== 'termine').length,
     compOpen: cs.campaigns.length ? 1 : 0, compMine: ctodo.find(c => c.id === 'comp-r')?.n ?? 0, compVal: ctodo.find(c => c.id === 'comp-v')?.n ?? 0,
-    journeh: s.onboarding ? [s.onboarding.sent.welcome && !s.onboarding.esigned, s.onboarding.sent.info && !s.onboarding.info].filter(Boolean).length : 0,
+    journeh: s.onboarding ? [s.onboarding.sent.welcome && !s.onboarding.esigned, s.onboarding.sent.welcome && !s.onboarding.info].filter(Boolean).length : 0,
   };
   const nav = navFor(s.role, counts);
   const flat = nav.flatMap(g => g.items).filter(i => !i.soon);
@@ -246,11 +262,15 @@ export function App() {
     case 'plan': page = <WorkforcePlanPage />; break;
     default: page = <Soon id={s.page} />;
   }
+  // Espace d'arrivée : toute autre page ramène à « Mon arrivée ».
+  if (isPre(s) && !['portail', 'mails', 'parcours', 'produit'].includes(s.page)) page = <Portal />;
+  // Message de bienvenue public : sans navigation ni connexion.
+  if (s.page === 'bienvenue') return <><PublicWelcome /><div className="toasts" aria-live="polite">{s.toasts.map(t => <div key={t.id} className="toast">{t.text}</div>)}</div></>;
 
   return (
     <div className={'app' + (aiOpen ? ' with-ai' : '')}>
       <nav className="nav" aria-label="Navigation principale">
-        <div className="brand"><span className="brand-mark">O</span><div><b>Orla</b><small>Espace Orféo · 340 salariés</small></div></div>
+        <div className="brand"><span className="brand-mark">O</span><div><b>Orla</b><small>{isPre(s) ? (LANG === 'en' ? 'Arrival space · limited access' : 'Espace d’arrivée · accès limité') : 'Espace Orféo · 340 salariés'}</small></div></div>
         <div style={{ height: 6 }} />
         {flat.filter(it => !it.bottom).map(it => (
           <button key={it.id} className={'nav-item' + (isOn(it) ? ' active' : '')} onClick={() => act.go(it.id)}>

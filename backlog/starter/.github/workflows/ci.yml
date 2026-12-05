@@ -16,7 +16,7 @@ jobs:
       PGHOST: localhost
       PGUSER: postgres
       PGPASSWORD: postgres
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/vela_test
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/orla_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

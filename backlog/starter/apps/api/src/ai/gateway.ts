@@ -1,14 +1,14 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type pg from 'pg';
 
-// Vela AI gateway: a single entry point for every model call.
+// Orla AI gateway: a single entry point for every model call.
 // 1. Tier routing: each feature declares a tier (fast, standard, deep),
 //    the config maps each tier to a provider and a model. Models change without touching the code.
-// 2. Metering: each call writes tokens and cost to vela.ai_usage (per tenant, person, feature).
+// 2. Metering: each call writes tokens and cost to orla.ai_usage (per tenant, person, feature).
 // 3. Budget: beyond the soft threshold, the deep tier drops to standard; beyond the cap,
 //    only essential features stay active.
 // 4. Multi-provider: LlmProvider interface; Anthropic is implemented, a second provider
-//    (Mistral, sovereign) plugs in behind the same interface with its official SDK (story VELA-1105).
+//    (Mistral, sovereign) plugs in behind the same interface with its official SDK (story ORLA-1105).
 
 export type Tier = 'fast' | 'standard' | 'deep';
 
@@ -26,11 +26,11 @@ export interface TierConfig {
 // standard: feedback rewording, offer drafting, form assistance.
 // deep: assistant with tools (reorganization, position creation, permissions), analyses.
 export const DEFAULT_TIERS: Record<Tier, TierConfig> = {
-  fast:     { provider: 'anthropic', model: process.env.VELA_MODEL_FAST ?? 'claude-haiku-5-5', effort: 'low',
+  fast:     { provider: 'anthropic', model: process.env.ORLA_MODEL_FAST ?? 'claude-haiku-5-5', effort: 'low',
               priceInPerMTok: 100_000, priceOutPerMTok: 500_000 },
-  standard: { provider: 'anthropic', model: process.env.VELA_MODEL_STANDARD ?? 'claude-sonnet-5-5', effort: 'medium',
+  standard: { provider: 'anthropic', model: process.env.ORLA_MODEL_STANDARD ?? 'claude-sonnet-5-5', effort: 'medium',
               priceInPerMTok: 2_000_000, priceOutPerMTok: 10_000_000 },
-  deep:     { provider: 'anthropic', model: process.env.VELA_MODEL_DEEP ?? 'claude-opus-5-5', effort: 'high',
+  deep:     { provider: 'anthropic', model: process.env.ORLA_MODEL_DEEP ?? 'claude-opus-5-5', effort: 'high',
               priceInPerMTok: 4_000_000, priceOutPerMTok: 20_000_000 },
 };
 
@@ -49,7 +49,7 @@ export interface LlmProvider {
 
 // Anthropic provider. Here the direct API (development). In production with EU residency:
 // Amazon Bedrock with EU inference profiles (AnthropicBedrockMantle client from @anthropic-ai/bedrock-sdk),
-// since the direct API has no EU region to date (story VELA-1105, to re-check when the choice is made).
+// since the direct API has no EU region to date (story ORLA-1105, to re-check when the choice is made).
 export class AnthropicProvider implements LlmProvider {
   private client = new Anthropic();
 
@@ -85,8 +85,8 @@ export async function effectiveTier(db: pg.PoolClient, wanted: Tier): Promise<Ti
   const { rows: [b] } = await db.query(
     `select bu.monthly_limit_micro_eur as lim, bu.soft_limit_ratio as soft,
             coalesce(sum(u.cost_micro_eur), 0) as spent
-     from vela.ai_budget bu
-     left join vela.ai_usage u on u.tenant_id = bu.tenant_id and u.at >= date_trunc('month', now())
+     from orla.ai_budget bu
+     left join orla.ai_usage u on u.tenant_id = bu.tenant_id and u.at >= date_trunc('month', now())
      group by bu.monthly_limit_micro_eur, bu.soft_limit_ratio`);
   if (!b) return wanted;
   const ratio = Number(b.spent) / Number(b.lim);
@@ -105,7 +105,7 @@ export async function complete(db: pg.PoolClient, req: LlmRequest, who: { person
 
   const res = await provider.complete(cfg, { ...req, tier });
   await db.query(
-    `insert into vela.ai_usage(person_id, conversation_id, feature, tier, provider, model,
+    `insert into orla.ai_usage(person_id, conversation_id, feature, tier, provider, model,
                                input_tokens, output_tokens, cached_tokens, cost_micro_eur)
      values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
     [who.personId ?? null, who.conversationId ?? null, req.feature, tier, cfg.provider, res.model,

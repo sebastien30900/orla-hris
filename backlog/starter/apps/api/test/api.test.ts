@@ -50,7 +50,7 @@ test('effective-dated reorganization: dryRun, write, history and outbox event', 
   assert.equal(hist.length, 2);
   assert.equal(hist[0].validTo, '2027-02-01');
 
-  const ev = await pool.query(`select type from vela.outbox_event where entity_id = $1`, [sid('pos:pm-1')]);
+  const ev = await pool.query(`select type from orla.outbox_event where entity_id = $1`, [sid('pos:pm-1')]);
   assert.deepEqual(ev.rows.map((r) => r.type), ['position.changed']);
 });
 

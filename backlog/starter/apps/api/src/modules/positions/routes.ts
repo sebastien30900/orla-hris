@@ -63,7 +63,7 @@ export const positionRoutes: FastifyPluginAsyncZod = async (app) => {
     preHandler: requirePermission('positions.read'),
   }, async (req) => {
     const asOf = req.query.asOf ?? new Date().toISOString().slice(0, 10);
-    const rows = await withTx(req.ctx, (db) => db.query('select * from vela.org_chart($1)', [asOf]));
+    const rows = await withTx(req.ctx, (db) => db.query('select * from orla.org_chart($1)', [asOf]));
     return {
       asOf,
       nodes: rows.rows.map((r) => ({
@@ -88,7 +88,7 @@ export const positionRoutes: FastifyPluginAsyncZod = async (app) => {
     (await db.query(
       `select valid_from as "validFrom", valid_to as "validTo", title, org_unit_id as "orgUnitId",
               parent_position_id as "parentPositionId", grade_id as "gradeId", status
-       from vela.position_version where position_id = $1 order by valid_from`, [req.params.id])).rows));
+       from orla.position_version where position_id = $1 order by valid_from`, [req.params.id])).rows));
 
   app.post('/v1/positions', {
     schema: {
@@ -106,7 +106,7 @@ export const positionRoutes: FastifyPluginAsyncZod = async (app) => {
     return withTx(req.ctx, async (db) => {
       const { rows: [g] } = await db.query(
         `select g.level >= coalesce((t.settings->>'ceoApprovalMinGradeLevel')::int, 999) as needs_ceo
-         from vela.grade g, vela.tenant t where g.id = $1 and t.id = vela.current_tenant()`, [b.gradeId ?? null]);
+         from orla.grade g, orla.tenant t where g.id = $1 and t.id = orla.current_tenant()`, [b.gradeId ?? null]);
       const needsCeo = Boolean(g?.needs_ceo);
       const preview = {
         status: needsCeo ? 'proposed' : 'active',
@@ -116,9 +116,9 @@ export const positionRoutes: FastifyPluginAsyncZod = async (app) => {
       if (req.query.dryRun) return { dryRun: true, preview };
 
       const { rows: [p] } = await db.query(
-        `insert into vela.position(code) values ($1) returning id`, [b.code]);
+        `insert into orla.position(code) values ($1) returning id`, [b.code]);
       await db.query(
-        `insert into vela.position_version(position_id, valid_from, title, org_unit_id, legal_entity_id, grade_id,
+        `insert into orla.position_version(position_id, valid_from, title, org_unit_id, legal_entity_id, grade_id,
                                            job_profile_id, parent_position_id, to_be_recruited, status)
          values ($1,$2,$3,$4,$5,$6,$7,$8,$9,'proposed')`,
         [p.id, b.effectiveDate, JSON.stringify(b.title), b.orgUnitId, b.legalEntityId, b.gradeId ?? null,
@@ -152,7 +152,7 @@ export const positionRoutes: FastifyPluginAsyncZod = async (app) => {
     return withTx(req.ctx, async (db) => {
       // Impact: who changes manager? (computed before writing, shown on the confirmation card)
       const { rows: impacted } = await db.query(
-        `select e.person_id from vela.assignment_version a join vela.employment e on e.id = a.employment_id
+        `select e.person_id from orla.assignment_version a join orla.employment e on e.id = a.employment_id
          where a.position_id = $1 and a.valid_from <= $2 and $2 < a.valid_to`, [req.params.id, effectiveDate]);
       if (req.query.dryRun) return { dryRun: true, impactedPeople: impacted.map((r) => r.person_id), patch };
 
@@ -160,7 +160,7 @@ export const positionRoutes: FastifyPluginAsyncZod = async (app) => {
         { column: 'position_id', value: req.params.id }, effectiveDate, patch);
       if (res.futureVersions.length) {
         throw new Problem(409, 'future-versions', 'Future changes already exist on this position',
-          'Vela offers to reapply or cancel them.', { futureVersions: res.futureVersions });
+          'Orla offers to reapply or cancel them.', { futureVersions: res.futureVersions });
       }
       await emit(db, 'position.changed', 'position', req.params.id, { reason, changes }, effectiveDate);
       return { ok: true, impactedPeople: impacted.map((r) => r.person_id) };

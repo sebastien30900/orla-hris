@@ -15,7 +15,7 @@ export async function applyEffectiveChange(
   patch: Record<string, unknown>,
 ) {
   if (!TABLES.includes(table)) throw new Error('table not allowed');
-  const t = `vela.${table}`;
+  const t = `orla.${table}`;
   const comp = key.component ? ` and component = $3` : '';
   const keyParams = key.component ? [key.value, effectiveDate, key.component] : [key.value, effectiveDate];
   const { rows } = await db.query(

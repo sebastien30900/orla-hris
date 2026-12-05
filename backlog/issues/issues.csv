@@ -166,7 +166,11 @@ ORLA-2405,Immediate and follow-up training surveys,E24 Learning,R4,P2,2.0,1.0,OR
 ORLA-2501,Compensation review: budget and merit matrix,E25 Compensation,R5,P0,10.0,5.5,ORLA-0603 ORLA-2202,epics/E25-E26-compensation-benchmark.md
 ORLA-2502,Approval and raise letters,E25 Compensation,R5,P0,5.0,3.0,ORLA-2501 ORLA-1001,epics/E25-E26-compensation-benchmark.md
 ORLA-2503,Prorated bonuses,E25 Compensation,R5,P0,4.0,2.0,ORLA-0905 ORLA-2501,epics/E25-E26-compensation-benchmark.md
+ORLA-2505,"Compensation review setup: compensation managers, columns, budgets and country guidelines",E25 Compensation,R5,P0,6.0,3.5,ORLA-2501 ORLA-0402,epics/E25-E26-compensation-benchmark.md
+ORLA-2506,Campaigns by country or entity and consolidated executive review,E25 Compensation,R5,P0,8.0,4.5,ORLA-2505 ORLA-2502,epics/E25-E26-compensation-benchmark.md
 ORLA-2504,Gender equality: French index and UK gender pay gap,E25 Compensation,R5,P1,5.0,3.0,ORLA-2501,epics/E25-E26-compensation-benchmark.md
+ORLA-2507,Bonus plans: individual and collective shares,E25 Compensation,R5,P1,4.0,2.0,ORLA-2503,epics/E25-E26-compensation-benchmark.md
+ORLA-2508,"Salary review by voice: setup, launch and filling",E25 Compensation,R5,P1,5.0,3.0,ORLA-2505 ORLA-2506 ORLA-0403,epics/E25-E26-compensation-benchmark.md
 ORLA-2601,Collecting candidate compensation,E26 Compensation benchmark,R5,P1,3.0,1.5,ORLA-1905,epics/E25-E26-compensation-benchmark.md
 ORLA-2602,AI monitoring of published salaries,E26 Compensation benchmark,R5,P1,6.0,3.5,ORLA-2601 ORLA-1101,epics/E25-E26-compensation-benchmark.md
 ORLA-2603,Positioning by job and grade,E26 Compensation benchmark,R5,P1,4.0,2.0,ORLA-2602 ORLA-0603,epics/E25-E26-compensation-benchmark.md

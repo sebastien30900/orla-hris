@@ -29,6 +29,8 @@ Only turn into an option what really changes a process or visible data. A usabil
 | Production | A single version for all customers (one environment per region, then a SecNumCloud (French sovereign cloud qualification) environment) | Real |
 | Demo and sandbox | Permanent sales demo on Orféo, sandboxes for enterprise accounts | Fictitious or anonymized |
 
+These are the Orla team's environments, where code is tested. Each customer also gets three environments of its own, included in every plan, where the HRIS Admin tests settings rather than code: production, a pre-production refreshed on demand with production data and settings, and a test environment with production settings and fictitious data. Settings move from pre-production to production with Orla, which detects conflicts (interfaces, requests and campaigns in progress, values changed on both sides) and keeps a restore point. Outside production no real email or file leaves. See ORLA-3009 to ORLA-3013 in E30, and the audit log in ORLA-0501, ORLA-0515 and ORLA-0516.
+
 ## The delivery pipeline
 
 1. Small pull requests, merged into main several times a day, behind a switch if the feature is not finished.

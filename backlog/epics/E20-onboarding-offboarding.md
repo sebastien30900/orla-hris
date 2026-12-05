@@ -2,8 +2,8 @@
 
 Release: R3. Arrivals and departures run on their own from a pivot date; HR only follows up on what is late.
 
-### VELA-2001 Journeys relative to a pivot date
-Priority: P0 · Release: R3 · Estimate: 6 d · Depends on: VELA-1002, VELA-0801
+### ORLA-2001 Journeys relative to a pivot date
+Priority: P0 · Release: R3 · Estimate: 6 d · Depends on: ORLA-1002, ORLA-0801
 
 As an HRBP, I define a template journey (D-30 information collection, D-7 IT equipment, D1 welcome and e-learning, M+1 questionnaire) triggered by the hire.
 
@@ -21,8 +21,8 @@ on('employee.hired', (e) => instantiateJourney(e.tenantId, e.data.employmentId, 
 Dev tips
 - Reuse the logic in src/onboard.ts from the mockup.
 
-### VELA-2002 Preboarding and information collection
-Priority: P0 · Release: R3 · Estimate: 5 d · Depends on: VELA-2001, VELA-0804
+### ORLA-2002 Preboarding and information collection
+Priority: P0 · Release: R3 · Estimate: 5 d · Depends on: ORLA-2001, ORLA-0804
 
 As a new joiner, before my start date I get limited access to fill in my details (address, IBAN, emergency contacts), and to see the welcome message and video.
 
@@ -38,8 +38,8 @@ await grantRole(db, { role: 'preboarding', holderPersonId: personId, validFrom: 
 Dev tips
 - Sign-in by magic link to the personal email address, since the work account does not exist yet.
 
-### VELA-2003 Tracking late steps
-Priority: P1 · Release: R3 · Estimate: 3 d · Depends on: VELA-2001
+### ORLA-2003 Tracking late steps
+Priority: P1 · Release: R3 · Estimate: 3 d · Depends on: ORLA-2001
 
 As a CHRO or HRBP, I first see the late steps, grouped by owner, with a one-click reminder.
 
@@ -48,14 +48,14 @@ Acceptance criteria
 
 Starter code
 ```sql
-select assignee_person_id, count(*) from vela.action_item where module = 'onboarding' and status = 'open' and due_date < current_date group by 1;
+select assignee_person_id, count(*) from orla.action_item where module = 'onboarding' and status = 'open' and due_date < current_date group by 1;
 ```
 
 Dev tips
 - Same component as the blocked approvals view.
 
-### VELA-2004 Offboarding and exit survey
-Priority: P1 · Release: R3 · Estimate: 4 d · Depends on: VELA-0903, VELA-2001
+### ORLA-2004 Offboarding and exit survey
+Priority: P1 · Release: R3 · Estimate: 4 d · Depends on: ORLA-0903, ORLA-2001
 
 As HR, a departure triggers its journey (equipment return, access removal, final pay settlement, anonymous exit survey).
 
@@ -69,12 +69,12 @@ on('employee.terminated', (e) => instantiateJourney(e.tenantId, e.data.employmen
 ```
 
 Dev tips
-- Access deactivation is coordinated with VELA-0204.
+- Access deactivation is coordinated with ORLA-0204.
 
-### VELA-2005 Electronic signature
-Priority: P1 · Release: R3 · Estimate: 4 d · Depends on: VELA-0805
+### ORLA-2005 Electronic signature
+Priority: P1 · Release: R3 · Estimate: 4 d · Depends on: ORLA-0805
 
-As HR, I send the contract for signature from Vela; the signed document comes back into the employee file.
+As HR, I send the contract for signature from Orla; the signed document comes back into the employee file.
 
 Acceptance criteria
 - European e-signature provider, callback webhook, document archived with proof.

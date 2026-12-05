@@ -2,14 +2,14 @@
 
 Sébastien's request (Dec 4, 2026): integrate voice as smoothly as possible, with the right players at the best price. Prices collected in early December 2026 from the providers' public pages and from comparisons, to be rechecked at signing time: several offers are on promotion or in preview.
 
-## Vela's need is not a call center's
+## Orla's need is not a call center's
 
-Voice in Vela is mainly three uses:
+Voice in Orla is mainly three uses:
 1. Short command: "Approve Hugo's time off", "Book Friday off for me". 3 to 10 seconds of speech, a confirmation card on screen.
 2. Long dictation: recruiting interview notes, performance review, feedback. 1 to 10 minutes, text stored in a form.
 3. Hands-free conversation, later: filling in a guided form through dialogue, on mobile.
 
-The user has a screen in front of them. Vela's answer is visual first (card, list, prefilled form); spoken feedback is a bonus. Consequence: there is no need for a call center style "speech to speech" model, which is expensive, hosted in the United States and opaque. We assemble three replaceable building blocks: streaming speech recognition, the existing Vela assistant (with its permissions, its audit log and its confirmation cards), and optional speech synthesis.
+The user has a screen in front of them. Orla's answer is visual first (card, list, prefilled form); spoken feedback is a bonus. Consequence: there is no need for a call center style "speech to speech" model, which is expensive, hosted in the United States and opaque. We assemble three replaceable building blocks: streaming speech recognition, the existing Orla assistant (with its permissions, its audit log and its confirmation cards), and optional speech synthesis.
 
 ## Provider comparison
 
@@ -39,7 +39,7 @@ The user has a screen in front of them. Vela's answer is visual first (card, lis
 | Option | Use | Cost |
 |---|---|---|
 | In-house WebSocket gateway | Short command and dictation (push to talk) | Included in the API infrastructure |
-| LiveKit Agents, self-hosted (Apache 2.0 license) | Hands-free conversation: WebRTC, end of turn detection, user interrupting Vela | A few hundred euros of servers per month at scale |
+| LiveKit Agents, self-hosted (Apache 2.0 license) | Hands-free conversation: WebRTC, end of turn detection, user interrupting Orla | A few hundred euros of servers per month at scale |
 | LiveKit Cloud | Same thing as a managed service | Free up to 1,000 minutes, then $50 per month and $0.01 per minute; EU region to be checked |
 | Speech to speech models (OpenAI Realtime style) | Phone agents | Rejected: insufficient hosting and control, no confirmation card, high cost |
 
@@ -54,7 +54,7 @@ The user has a screen in front of them. Vela's answer is visual first (card, lis
 ## Architecture
 
 ```
- Phone or PC                               Vela infrastructure (France)                      EU providers
+ Phone or PC                               Orla infrastructure (France)                      EU providers
  +-----------------+   WebSocket or       +--------------------------------+
  | Mic, push to    |   WebRTC (Opus)      | Voice gateway                  |   streaming   +------------------+
  | talk, local     | -------------------> |  - authentication              | ------------> | Recognition      |
@@ -65,7 +65,7 @@ The user has a screen in front of them. Vela's answer is visual first (card, lis
         |                                                 | final text
         |  confirmation card,                             v
         |  text answer                    +--------------------------------+   +------------------+
-        +-------------------------------- | Vela assistant (existing)      |-->| AI gateway       |
+        +-------------------------------- | Orla assistant (existing)      |-->| AI gateway       |
         |                                 | fast intent, tools = API,      |   | (model tiers)    |
         |  answer audio (optional)        | permissions, dryRun, audit     |   |                  |
         +-------------------------------- | Optional speech synthesis      |-->| Voxtral Speech   |

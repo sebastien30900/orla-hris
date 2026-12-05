@@ -1,6 +1,6 @@
 # Data model
 
-Vela is first and foremost a system of record. If the model is right, everything else (org chart, permissions, payroll, reporting, AI) becomes simple. The corresponding migrations are in starter/db/migrations and are tested (starter/db/tests/core.sql).
+Orla is first and foremost a system of record. If the model is right, everything else (org chart, permissions, payroll, reporting, AI) becomes simple. The corresponding migrations are in starter/db/migrations and are tested (starter/db/tests/core.sql).
 
 ## Rules common to all tables
 
@@ -39,10 +39,10 @@ Vela is first and foremost a system of record. If the model is right, everything
 
 They exist as tested SQL functions.
 
-- vela.org_chart(date): the org chart at a date, with vacant positions, jobs to fill and future hires (Leïla visible on her seat before her first day).
-- vela.manager_of(contract, date): the manager is derived from the parent position; if it is vacant, it goes up one level.
-- vela.prorata(contract, component, from, to): a bonus computed over two successive salaries in the year.
-- vela.visible_people(user, permission, date): who the user can see for a given permission. The API, reporting and the assistant all go through it.
+- orla.org_chart(date): the org chart at a date, with vacant positions, jobs to fill and future hires (Leïla visible on her seat before her first day).
+- orla.manager_of(contract, date): the manager is derived from the parent position; if it is vacant, it goes up one level.
+- orla.prorata(contract, component, from, to): a bonus computed over two successive salaries in the year.
+- orla.visible_people(user, permission, date): who the user can see for a given permission. The API, reporting and the assistant all go through it.
 
 ## Security: three layers
 

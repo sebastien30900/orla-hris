@@ -41,4 +41,4 @@ Team tools on top: GitHub, Sentry, design tool, about 30 to 60 € per developer
 
 How to read this: for 6,000 employees billed 10 € per month, monthly revenue is 60 k€ and full hosting, AI included, is about 10 to 13 % of it. The target gross margin for a SaaS (75 to 85 %) is reachable, provided AI routing and a shared database for SMEs are kept.
 
-SecNumCloud surcharge: expect 1.5 to 3 times the price of standard hosting for the qualified environment, plus hosting a dedicated AI model (GPU), which means a step of several thousand euros per month. Reserve it for customers who require it, at a suitable price. The hosting provider's audit is not enough: Vela will also have to document its own security (ISO 27001 recommended first, as most CIOs ask for it).
+SecNumCloud surcharge: expect 1.5 to 3 times the price of standard hosting for the qualified environment, plus hosting a dedicated AI model (GPU), which means a step of several thousand euros per month. Reserve it for customers who require it, at a suitable price. The hosting provider's audit is not enough: Orla will also have to document its own security (ISO 27001 recommended first, as most CIOs ask for it).

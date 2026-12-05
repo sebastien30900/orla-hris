@@ -1,11 +1,11 @@
-# E11 Vela assistant and AI gateway
+# E11 Orla assistant and AI gateway
 
 Release: R1 Core HR and assistant. Goal: every action can be done in conversation, with controlled costs and no privileges whatsoever for the AI. Code: starter/apps/api/src/ai.
 
-### VELA-1101 AI gateway: tiers, metering and budget
-Priority: P0 · Release: R1 · Estimate: 5 d · Depends on: VELA-0007
+### ORLA-1101 AI gateway: tiers, metering and budget
+Priority: P0 · Release: R1 · Estimate: 5 d · Depends on: ORLA-0007
 
-As a Vela executive, I want every model call to go through a gateway that picks the model according to the task, measures the cost and enforces a budget per tenant.
+As a Orla executive, I want every model call to go through a gateway that picks the model according to the task, measures the cost and enforces a budget per tenant.
 
 Acceptance criteria
 - Configurable fast, standard and deep tiers (bootstrapped in gateway.ts), system prompt caching.
@@ -23,10 +23,10 @@ Dev tips
 - Price grid in configuration, reviewed whenever a provider changes its pricing.
 - Never call a model SDK outside the gateway: lint rule (import forbidden elsewhere).
 
-### VELA-1102 Tools generated from the API and confirmation cards
-Priority: P0 · Release: R1 · Estimate: 6 d · Depends on: VELA-1101, VELA-0301
+### ORLA-1102 Tools generated from the API and confirmation cards
+Priority: P0 · Release: R1 · Estimate: 6 d · Depends on: ORLA-1101, ORLA-0301
 
-As a user, I ask for an action, Vela performs it with my permissions and shows me the impact before any write.
+As a user, I ask for an action, Orla performs it with my permissions and shows me the impact before any write.
 
 Acceptance criteria
 - Routes marked config.agent become tools (bootstrapped in agent.ts).
@@ -35,7 +35,7 @@ Acceptance criteria
 
 Starter code
 ```sql
-create table vela.assistant_pending_action (id uuid primary key, tenant_id uuid not null default vela.current_tenant(),
+create table orla.assistant_pending_action (id uuid primary key, tenant_id uuid not null default orla.current_tenant(),
   person_id uuid not null, conversation_id uuid not null, operation_id text not null, args jsonb not null,
   preview jsonb not null, expires_at timestamptz not null default now() + interval '15 minutes');
 ```
@@ -43,10 +43,10 @@ create table vela.assistant_pending_action (id uuid primary key, tenant_id uuid 
 Dev tips
 - Test each tool with a user who has no permission: the assistant must receive the 403 and explain it, never work around it.
 
-### VELA-1103 Conversation interface
-Priority: P0 · Release: R1 · Estimate: 6 d · Depends on: VELA-1102, VELA-0102
+### ORLA-1103 Conversation interface
+Priority: P0 · Release: R1 · Estimate: 6 d · Depends on: ORLA-1102, ORLA-0102
 
-As a user, I want to open Vela from any screen, type or speak, see streamed answers, confirmation cards and links to the relevant screens.
+As a user, I want to open Orla from any screen, type or speak, see streamed answers, confirmation cards and links to the relevant screens.
 
 Acceptance criteria
 - Side panel on desktop, full screen on mobile, conversation history.
@@ -62,8 +62,8 @@ for await (const ev of runAssistantStream(app, req.ctx, history)) reply.raw.writ
 Dev tips
 - Reuse the mockup's patterns (assistant.tsx): contextual suggestions, interruption possible.
 
-### VELA-1104 Intent routing and tools per module
-Priority: P1 · Release: R1 · Estimate: 4 d · Depends on: VELA-1102
+### ORLA-1104 Intent routing and tools per module
+Priority: P1 · Release: R1 · Estimate: 4 d · Depends on: ORLA-1102
 
 As a team, I want a first fast call to determine the module and the complexity, so that only the useful tools are loaded and the deep tier is used only when necessary.
 
@@ -81,8 +81,8 @@ const Intent = z.object({ module: z.enum(['absences','people','positions','recru
 Dev tips
 - Simple read answers ("how many days do I have left") are handled by the local engine without a model.
 
-### VELA-1105 Second provider and data residency
-Priority: P1 · Release: R1 · Estimate: 5 d · Depends on: VELA-1101
+### ORLA-1105 Second provider and data residency
+Priority: P1 · Release: R1 · Estimate: 5 d · Depends on: ORLA-1101
 
 As a CIO, I want to know where my data is processed by the AI, and be able to require a European provider.
 
@@ -100,10 +100,10 @@ Starter code
 Dev tips
 - Normalize formats (messages, tools, usage) at the input and output of each provider, and test each one's tool calls.
 
-### VELA-1106 Answers about HR policies
-Priority: P1 · Release: R1 · Estimate: 6 d · Depends on: VELA-1102, VELA-1603
+### ORLA-1106 Answers about HR policies
+Priority: P1 · Release: R1 · Estimate: 6 d · Depends on: ORLA-1102, ORLA-1603
 
-As an employee, I ask "how many days off for a wedding?" and Vela answers based on my country's policy, citing the document.
+As an employee, I ask "how many days off for a wedding?" and Orla answers based on my country's policy, citing the document.
 
 Acceptance criteria
 - Policy documents added by the HRIS Admin, chunked and indexed (full-text and vector search in PostgreSQL with pgvector).
@@ -112,15 +112,15 @@ Acceptance criteria
 Starter code
 ```sql
 create extension if not exists vector;
-create table vela.policy_chunk (id uuid primary key default gen_random_uuid(), tenant_id uuid not null default vela.current_tenant(),
+create table orla.policy_chunk (id uuid primary key default gen_random_uuid(), tenant_id uuid not null default orla.current_tenant(),
   document_id uuid not null, country_code char(2), content text not null, embedding vector(1024));
 ```
 
 Dev tips
 - The standard tier is enough; keep the whole document in context when it is short, it is more reliable than chunking.
 
-### VELA-1107 Assistant evaluation suite
-Priority: P0 · Release: R1 · Estimate: 4 d · Depends on: VELA-1102
+### ORLA-1107 Assistant evaluation suite
+Priority: P0 · Release: R1 · Estimate: 4 d · Depends on: ORLA-1102
 
 As a team, I want to automatically replay 100 typical requests per persona on every prompt or model change, so that quality never degrades.
 
@@ -139,17 +139,17 @@ for (const c of cases) { const r = await runAssistant(app, ctxFor(c.persona), [{
 Dev tips
 - Reuse the 28 voice commands tested in the mockup as the first cases.
 
-### VELA-1108 Explainability: what Vela did
-Priority: P1 · Release: R1 · Estimate: 3 d · Depends on: VELA-1102, VELA-0501
+### ORLA-1108 Explainability: what Orla did
+Priority: P1 · Release: R1 · Estimate: 3 d · Depends on: ORLA-1102, ORLA-0501
 
-As a user, I want to ask "what did you do yesterday?" and see the list of actions done through Vela, with the data used.
+As a user, I want to ask "what did you do yesterday?" and see the list of actions done through Orla, with the data used.
 
 Acceptance criteria
 - History of the assistant's actions per user, link to the audit and to the modified object.
 
 Starter code
 ```sql
-select at, entity, action, after from vela.audit_log
+select at, entity, action, after from orla.audit_log
 where actor->>'type' = 'assistant' and actor->>'on_behalf_of' = :me order by at desc limit 50;
 ```
 

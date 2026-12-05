@@ -48,7 +48,7 @@ The Scenario columns give the cumulative end date of each release, in months fro
 | E08 | People and employee file | 7 | 33 d | 13 d |
 | E09 | HR events | 5 | 21 d | 8 d |
 | E10 | Workflows and action items | 4 | 19 d | 7 d |
-| E11 | Vela assistant and AI | 8 | 39 d | 22 d |
+| E11 | Orla assistant and AI | 8 | 39 d | 22 d |
 | E12 | Voice | 6 | 29 d | 16.5 d |
 | E13 | Home and notifications | 4 | 21 d | 8.5 d |
 | E14 | Search | 1 | 4 d | 1.5 d |
@@ -76,223 +76,223 @@ The Scenario columns give the cumulative end date of each release, in months fro
 
 | Rank | Story | Epic | Priority | Estimate | With AI | Cumulative | Depends on |
 |---|---|---|---|---|---|---|---|
-| 1 | [VELA-0001 Monorepo, conventions and local environment](epics/E00-technical-foundation.md) | E00 | P0 | 3 d | 1.5 d | 3 d | none |
-| 2 | [VELA-0002 Continuous integration pipeline](epics/E00-technical-foundation.md) | E00 | P0 | 3 d | 1.5 d | 6 d | VELA-0001 |
-| 3 | [VELA-0003 Infrastructure as code, in France](epics/E00-technical-foundation.md) | E00 | P0 | 8 d | 4.5 d | 14 d | VELA-0002 |
-| 4 | [VELA-0004 Continuous deployment and zero-downtime migrations](epics/E00-technical-foundation.md) | E00 | P0 | 5 d | 3 d | 19 d | VELA-0003 |
-| 5 | [VELA-0005 Observability](epics/E00-technical-foundation.md) | E00 | P0 | 4 d | 2 d | 23 d | VELA-0003 |
-| 6 | [VELA-0006 Backups, tested restore and disaster recovery plan](epics/E00-technical-foundation.md) | E00 | P0 | 4 d | 2 d | 27 d | VELA-0003 |
-| 7 | [VELA-0007 Background jobs and worker](epics/E00-technical-foundation.md) | E00 | P0 | 3 d | 1.5 d | 30 d | VELA-0001 |
-| 8 | [VELA-0101 PWA shell, navigation and languages](epics/E01-front-mobile-first.md) | E01 | P0 | 6 d | 2.5 d | 36 d | VELA-0001 |
-| 9 | [VELA-0102 Design system based on the mockup](epics/E01-front-mobile-first.md) | E01 | P0 | 10 d | 4 d | 46 d | VELA-0101 |
-| 10 | [VELA-0301 API conventions and published OpenAPI contract](epics/E03-api-platform.md) | E03 | P0 | 4 d | 2 d | 50 d | VELA-0001 |
-| 11 | [VELA-0103 Generated API client and error handling](epics/E01-front-mobile-first.md) | E01 | P0 | 3 d | 1 d | 53 d | VELA-0301 |
-| 12 | [VELA-0201 Tenant creation and provisioning](epics/E02-identity-multi-tenant.md) | E02 | P0 | 4 d | 3 d | 57 d | VELA-0003 |
-| 13 | [VELA-0202 Identity provider and OIDC sign-in](epics/E02-identity-multi-tenant.md) | E02 | P0 | 6 d | 4.5 d | 63 d | VELA-0201 |
-| 14 | [VELA-0203 Token verification and request context](epics/E02-identity-multi-tenant.md) | E02 | P0 | 3 d | 2 d | 66 d | VELA-0202 |
-| 15 | [VELA-0205 Service accounts and OAuth2 client credentials](epics/E02-identity-multi-tenant.md) | E02 | P0 | 4 d | 3 d | 70 d | VELA-0203 |
-| 16 | [VELA-0302 Generic as-of reads and history](epics/E03-api-platform.md) | E03 | P0 | 4 d | 2 d | 74 d | VELA-0301 |
-| 17 | [VELA-0303 Effective-dated writes and conflicts with the future](epics/E03-api-platform.md) | E03 | P0 | 6 d | 3.5 d | 80 d | VELA-0302 |
-| 18 | [VELA-0304 Outbox and event catalog](epics/E03-api-platform.md) | E03 | P0 | 4 d | 2 d | 84 d | VELA-0007 |
-| 19 | [VELA-0305 Signed webhooks, retries and console](epics/E03-api-platform.md) | E03 | P0 | 6 d | 3.5 d | 90 d | VELA-0304 |
-| 20 | [VELA-0401 Permission catalog per module](epics/E04-roles-permissions-scopes.md) | E04 | P0 | 3 d | 1.5 d | 93 d | VELA-0203 |
-| 21 | [VELA-0501 Searchable audit log](epics/E05-gdpr-security-audit.md) | E05 | P0 | 4 d | 3 d | 97 d | VELA-0203 |
-| 22 | [VELA-0508 Secure development lifecycle](epics/E05-gdpr-security-audit.md) | E05 | P0 | 3 d | 2 d | 100 d | VELA-0002 |
-| 23 | [VELA-3001 Features that can be enabled per tenant and per role](epics/E30-continuous-delivery.md) | E30 | P0 | 5 d | 3 d | 105 d | VELA-0201, VELA-0401 |
-| 24 | [VELA-3002 Environments: per pull request preview, acceptance testing, pre-production](epics/E30-continuous-delivery.md) | E30 | P0 | 6 d | 3.5 d | 111 d | VELA-0003, VELA-0004 |
-| 25 | [VELA-3004 Automated regression tests for business flows](epics/E30-continuous-delivery.md) | E30 | P0 | 6 d | 3.5 d | 117 d | VELA-0002, VELA-0102 |
-| 26 | [VELA-3005 API compatibility and deprecations](epics/E30-continuous-delivery.md) | E30 | P0 | 2 d | 1 d | 119 d | VELA-0301 |
+| 1 | [ORLA-0001 Monorepo, conventions and local environment](epics/E00-technical-foundation.md) | E00 | P0 | 3 d | 1.5 d | 3 d | none |
+| 2 | [ORLA-0002 Continuous integration pipeline](epics/E00-technical-foundation.md) | E00 | P0 | 3 d | 1.5 d | 6 d | ORLA-0001 |
+| 3 | [ORLA-0003 Infrastructure as code, in France](epics/E00-technical-foundation.md) | E00 | P0 | 8 d | 4.5 d | 14 d | ORLA-0002 |
+| 4 | [ORLA-0004 Continuous deployment and zero-downtime migrations](epics/E00-technical-foundation.md) | E00 | P0 | 5 d | 3 d | 19 d | ORLA-0003 |
+| 5 | [ORLA-0005 Observability](epics/E00-technical-foundation.md) | E00 | P0 | 4 d | 2 d | 23 d | ORLA-0003 |
+| 6 | [ORLA-0006 Backups, tested restore and disaster recovery plan](epics/E00-technical-foundation.md) | E00 | P0 | 4 d | 2 d | 27 d | ORLA-0003 |
+| 7 | [ORLA-0007 Background jobs and worker](epics/E00-technical-foundation.md) | E00 | P0 | 3 d | 1.5 d | 30 d | ORLA-0001 |
+| 8 | [ORLA-0101 PWA shell, navigation and languages](epics/E01-front-mobile-first.md) | E01 | P0 | 6 d | 2.5 d | 36 d | ORLA-0001 |
+| 9 | [ORLA-0102 Design system based on the mockup](epics/E01-front-mobile-first.md) | E01 | P0 | 10 d | 4 d | 46 d | ORLA-0101 |
+| 10 | [ORLA-0301 API conventions and published OpenAPI contract](epics/E03-api-platform.md) | E03 | P0 | 4 d | 2 d | 50 d | ORLA-0001 |
+| 11 | [ORLA-0103 Generated API client and error handling](epics/E01-front-mobile-first.md) | E01 | P0 | 3 d | 1 d | 53 d | ORLA-0301 |
+| 12 | [ORLA-0201 Tenant creation and provisioning](epics/E02-identity-multi-tenant.md) | E02 | P0 | 4 d | 3 d | 57 d | ORLA-0003 |
+| 13 | [ORLA-0202 Identity provider and OIDC sign-in](epics/E02-identity-multi-tenant.md) | E02 | P0 | 6 d | 4.5 d | 63 d | ORLA-0201 |
+| 14 | [ORLA-0203 Token verification and request context](epics/E02-identity-multi-tenant.md) | E02 | P0 | 3 d | 2 d | 66 d | ORLA-0202 |
+| 15 | [ORLA-0205 Service accounts and OAuth2 client credentials](epics/E02-identity-multi-tenant.md) | E02 | P0 | 4 d | 3 d | 70 d | ORLA-0203 |
+| 16 | [ORLA-0302 Generic as-of reads and history](epics/E03-api-platform.md) | E03 | P0 | 4 d | 2 d | 74 d | ORLA-0301 |
+| 17 | [ORLA-0303 Effective-dated writes and conflicts with the future](epics/E03-api-platform.md) | E03 | P0 | 6 d | 3.5 d | 80 d | ORLA-0302 |
+| 18 | [ORLA-0304 Outbox and event catalog](epics/E03-api-platform.md) | E03 | P0 | 4 d | 2 d | 84 d | ORLA-0007 |
+| 19 | [ORLA-0305 Signed webhooks, retries and console](epics/E03-api-platform.md) | E03 | P0 | 6 d | 3.5 d | 90 d | ORLA-0304 |
+| 20 | [ORLA-0401 Permission catalog per module](epics/E04-roles-permissions-scopes.md) | E04 | P0 | 3 d | 1.5 d | 93 d | ORLA-0203 |
+| 21 | [ORLA-0501 Searchable audit log](epics/E05-gdpr-security-audit.md) | E05 | P0 | 4 d | 3 d | 97 d | ORLA-0203 |
+| 22 | [ORLA-0508 Secure development lifecycle](epics/E05-gdpr-security-audit.md) | E05 | P0 | 3 d | 2 d | 100 d | ORLA-0002 |
+| 23 | [ORLA-3001 Features that can be enabled per tenant and per role](epics/E30-continuous-delivery.md) | E30 | P0 | 5 d | 3 d | 105 d | ORLA-0201, ORLA-0401 |
+| 24 | [ORLA-3002 Environments: per pull request preview, acceptance testing, pre-production](epics/E30-continuous-delivery.md) | E30 | P0 | 6 d | 3.5 d | 111 d | ORLA-0003, ORLA-0004 |
+| 25 | [ORLA-3004 Automated regression tests for business flows](epics/E30-continuous-delivery.md) | E30 | P0 | 6 d | 3.5 d | 117 d | ORLA-0002, ORLA-0102 |
+| 26 | [ORLA-3005 API compatibility and deprecations](epics/E30-continuous-delivery.md) | E30 | P0 | 2 d | 1 d | 119 d | ORLA-0301 |
 
 ### R1 Core HR and assistant
 
 | Rank | Story | Epic | Priority | Estimate | With AI | Cumulative | Depends on |
 |---|---|---|---|---|---|---|---|
-| 27 | [VELA-0308 Every piece of data reachable through a documented API](epics/E03-api-platform.md) | E03 | P0 | 3 d | 1.5 d | 122 d | VELA-0301, VELA-0302 |
-| 28 | [VELA-0601 Legal entities, sites and cost centers](epics/E06-organization-jobs.md) | E06 | P0 | 4 d | 1.5 d | 126 d | VELA-0201 |
-| 29 | [VELA-0603 Job families, job profiles, grades and ranges](epics/E06-organization-jobs.md) | E06 | P0 | 5 d | 2 d | 131 d | VELA-0601 |
-| 30 | [VELA-0701 Create and duplicate a position](epics/E07-positions-org-chart.md) | E07 | P0 | 5 d | 2 d | 136 d | VELA-0603, VELA-0303 |
-| 31 | [VELA-0402 Roles and grants to the position](epics/E04-roles-permissions-scopes.md) | E04 | P0 | 5 d | 3 d | 141 d | VELA-0401, VELA-0701 |
-| 32 | [VELA-0403 Scopes: hierarchy, organization, entities, depth N-n](epics/E04-roles-permissions-scopes.md) | E04 | P0 | 8 d | 4.5 d | 149 d | VELA-0402 |
-| 33 | [VELA-0404 Exceptions per person and per module](epics/E04-roles-permissions-scopes.md) | E04 | P0 | 4 d | 2 d | 153 d | VELA-0403 |
-| 34 | [VELA-0405 Field filtering based on permissions](epics/E04-roles-permissions-scopes.md) | E04 | P0 | 5 d | 3 d | 158 d | VELA-0403 |
-| 35 | [VELA-0502 Encryption of sensitive data](epics/E05-gdpr-security-audit.md) | E05 | P0 | 4 d | 3 d | 162 d | VELA-0003 |
-| 36 | [VELA-0509 Strong authentication and session policies](epics/E05-gdpr-security-audit.md) | E05 | P0 | 3 d | 2 d | 165 d | VELA-0202 |
-| 37 | [VELA-0602 Effective-dated organization tree](epics/E06-organization-jobs.md) | E06 | P0 | 5 d | 2 d | 170 d | VELA-0601, VELA-0303 |
-| 38 | [VELA-1001 Approval flow engine](epics/E10-workflows-action-items.md) | E10 | P0 | 8 d | 3 d | 178 d | VELA-0403 |
-| 39 | [VELA-0702 CHRO then CEO approval above a grade](epics/E07-positions-org-chart.md) | E07 | P0 | 4 d | 1.5 d | 182 d | VELA-0701, VELA-1001 |
-| 40 | [VELA-0703 Org chart at a given date (API)](epics/E07-positions-org-chart.md) | E07 | P0 | 4 d | 1.5 d | 186 d | VELA-0302 |
-| 41 | [VELA-0704 Org chart: tree on desktop, list on mobile](epics/E07-positions-org-chart.md) | E07 | P0 | 8 d | 3 d | 194 d | VELA-0703, VELA-0102 |
-| 42 | [VELA-0901 Event catalog and sub-reasons](epics/E09-hr-events.md) | E09 | P0 | 3 d | 1 d | 197 d | VELA-0302 |
-| 43 | [VELA-0801 Hire: person, contract and assignment](epics/E08-people-employee-file.md) | E08 | P0 | 5 d | 2 d | 202 d | VELA-0701, VELA-0901 |
-| 44 | [VELA-0802 Profile in blocks](epics/E08-people-employee-file.md) | E08 | P0 | 8 d | 3 d | 210 d | VELA-0405, VELA-0102 |
-| 45 | [VELA-0804 Self-service: address and bank details](epics/E08-people-employee-file.md) | E08 | P0 | 5 d | 2 d | 215 d | VELA-0502, VELA-1001 |
-| 46 | [VELA-0902 Effective-dated internal move and promotion](epics/E09-hr-events.md) | E09 | P0 | 5 d | 2 d | 220 d | VELA-0901, VELA-0303 |
-| 47 | [VELA-0903 Termination and rehire, including in another country](epics/E09-hr-events.md) | E09 | P0 | 6 d | 2.5 d | 226 d | VELA-0902 |
-| 48 | [VELA-1002 Unified action items inbox](epics/E10-workflows-action-items.md) | E10 | P0 | 5 d | 2 d | 231 d | VELA-1001 |
-| 49 | [VELA-1101 AI gateway: tiers, metering and budget](epics/E11-vela-assistant-ai.md) | E11 | P0 | 5 d | 3 d | 236 d | VELA-0007 |
-| 50 | [VELA-1102 Tools generated from the API and confirmation cards](epics/E11-vela-assistant-ai.md) | E11 | P0 | 6 d | 3.5 d | 242 d | VELA-1101, VELA-0301 |
-| 51 | [VELA-1103 Conversation interface](epics/E11-vela-assistant-ai.md) | E11 | P0 | 6 d | 3.5 d | 248 d | VELA-1102, VELA-0102 |
-| 52 | [VELA-1107 Assistant evaluation suite](epics/E11-vela-assistant-ai.md) | E11 | P0 | 4 d | 2 d | 252 d | VELA-1102 |
-| 53 | [VELA-1201 Dictation and voice commands](epics/E12-voice.md) | E12 | P0 | 6 d | 3.5 d | 258 d | VELA-1103, VELA-1101 |
-| 54 | [VELA-1204 Speech recognition provider benchmark](epics/E12-voice.md) | E12 | P0 | 2 d | 1 d | 260 d | none |
-| 55 | [VELA-1301 Home: action items, balances and team](epics/E13-home-notifications.md) | E13 | P0 | 6 d | 2.5 d | 266 d | VELA-1002, VELA-0102 |
-| 56 | [VELA-1302 Notifications: in-app, email and push](epics/E13-home-notifications.md) | E13 | P0 | 5 d | 2 d | 271 d | VELA-0304 |
-| 57 | [VELA-1501 Excel or CSV import assisted by Vela](epics/E14-E16-search-imports-settings.md) | E15 | P0 | 8 d | 3 d | 279 d | VELA-0801, VELA-0701 |
-| 58 | [VELA-1601 Prefilled country templates](epics/E14-E16-search-imports-settings.md) | E16 | P0 | 4 d | 1.5 d | 283 d | VELA-0601 |
-| 59 | [VELA-0306 Idempotency, concurrency and rate limits](epics/E03-api-platform.md) | E03 | P1 | 4 d | 2 d | 287 d | VELA-0301 |
-| 60 | [VELA-3103 API quotas, anti-scraping and bot protection](epics/E31-free-plan-anti-abuse-ip.md) | E31 | P0 | 4 d | 3 d | 291 d | VELA-0306, VELA-0205 |
-| 61 | [VELA-3104 Code and AI configuration never exposed](epics/E31-free-plan-anti-abuse-ip.md) | E31 | P0 | 3 d | 2 d | 294 d | VELA-0002, VELA-1101 |
-| 62 | [VELA-0104 Mobile accessibility and performance](epics/E01-front-mobile-first.md) | E01 | P1 | 5 d | 2 d | 299 d | VELA-0102 |
-| 63 | [VELA-0204 SSO with the tenant's directory](epics/E02-identity-multi-tenant.md) | E02 | P1 | 5 d | 4 d | 304 d | VELA-0202 |
-| 64 | [VELA-0307 Custom fields](epics/E03-api-platform.md) | E03 | P1 | 8 d | 4.5 d | 312 d | VELA-0302 |
-| 65 | [VELA-0406 Managing permissions in conversation](epics/E04-roles-permissions-scopes.md) | E04 | P1 | 5 d | 3 d | 317 d | VELA-0402, VELA-1102 |
-| 66 | [VELA-0505 Records of processing, subprocessors and contracts](epics/E05-gdpr-security-audit.md) | E05 | P1 | 2 d | 1.5 d | 319 d | none |
-| 67 | [VELA-0705 Guided reorganization and department merger](epics/E07-positions-org-chart.md) | E07 | P1 | 8 d | 3 d | 327 d | VELA-0602, VELA-0303, VELA-1102 |
-| 68 | [VELA-0706 Leadership position flag](epics/E07-positions-org-chart.md) | E07 | P1 | 1 d | 0.5 d | 328 d | VELA-0701 |
-| 69 | [VELA-0803 Career timeline](epics/E08-people-employee-file.md) | E08 | P1 | 4 d | 1.5 d | 332 d | VELA-0802, VELA-0901 |
-| 70 | [VELA-0807 High potential and key people flags](epics/E08-people-employee-file.md) | E08 | P1 | 2 d | 1 d | 334 d | VELA-0802 |
-| 71 | [VELA-0904 Scheduled changes and future conflicts](epics/E09-hr-events.md) | E09 | P1 | 4 d | 1.5 d | 338 d | VELA-0303 |
-| 72 | [VELA-0905 Prorating and date-based calculations](epics/E09-hr-events.md) | E09 | P1 | 3 d | 1 d | 341 d | VELA-0302 |
-| 73 | [VELA-1003 Reminders and escalation of stuck approvals](epics/E10-workflows-action-items.md) | E10 | P1 | 3 d | 1 d | 344 d | VELA-1002 |
-| 74 | [VELA-1104 Intent routing and tools per module](epics/E11-vela-assistant-ai.md) | E11 | P1 | 4 d | 2 d | 348 d | VELA-1102 |
-| 75 | [VELA-1105 Second provider and data residency](epics/E11-vela-assistant-ai.md) | E11 | P1 | 5 d | 3 d | 353 d | VELA-1101 |
-| 76 | [VELA-1603 HR policy documents](epics/E14-E16-search-imports-settings.md) | E16 | P1 | 3 d | 1 d | 356 d | VELA-0601 |
-| 77 | [VELA-1106 Answers about HR policies](epics/E11-vela-assistant-ai.md) | E11 | P1 | 6 d | 3.5 d | 362 d | VELA-1102, VELA-1603 |
-| 78 | [VELA-1108 Explainability: what Vela did](epics/E11-vela-assistant-ai.md) | E11 | P1 | 3 d | 1.5 d | 365 d | VELA-1102, VELA-0501 |
-| 79 | [VELA-1401 Search people, positions and pages](epics/E14-E16-search-imports-settings.md) | E14 | P1 | 4 d | 1.5 d | 369 d | VELA-0403 |
-| 80 | [VELA-1502 Import of effective-dated history](epics/E14-E16-search-imports-settings.md) | E15 | P1 | 5 d | 2 d | 374 d | VELA-1501 |
-| 81 | [VELA-1503 Data quality checks](epics/E14-E16-search-imports-settings.md) | E15 | P1 | 4 d | 1.5 d | 378 d | VELA-1501 |
-| 82 | [VELA-1602 Conversational configuration with impact preview](epics/E14-E16-search-imports-settings.md) | E16 | P1 | 6 d | 2.5 d | 384 d | VELA-1102, VELA-1601 |
-| 83 | [VELA-2707 Tenant sector, headcount band and benchmark consent](epics/E27-E28-reporting-proactivity.md) | E27 | P1 | 2 d | 1 d | 386 d | VELA-0201 |
-| 84 | [VELA-3003 Progressive rollout and automatic rollback](epics/E30-continuous-delivery.md) | E30 | P1 | 5 d | 3 d | 391 d | VELA-0004, VELA-0005 |
-| 85 | [VELA-3006 What's new center and release notes](epics/E30-continuous-delivery.md) | E30 | P1 | 4 d | 2 d | 395 d | VELA-3001, VELA-1102 |
-| 86 | [VELA-3007 Switch lifecycle](epics/E30-continuous-delivery.md) | E30 | P1 | 2 d | 1 d | 397 d | VELA-3001 |
+| 27 | [ORLA-0308 Every piece of data reachable through a documented API](epics/E03-api-platform.md) | E03 | P0 | 3 d | 1.5 d | 122 d | ORLA-0301, ORLA-0302 |
+| 28 | [ORLA-0601 Legal entities, sites and cost centers](epics/E06-organization-jobs.md) | E06 | P0 | 4 d | 1.5 d | 126 d | ORLA-0201 |
+| 29 | [ORLA-0603 Job families, job profiles, grades and ranges](epics/E06-organization-jobs.md) | E06 | P0 | 5 d | 2 d | 131 d | ORLA-0601 |
+| 30 | [ORLA-0701 Create and duplicate a position](epics/E07-positions-org-chart.md) | E07 | P0 | 5 d | 2 d | 136 d | ORLA-0603, ORLA-0303 |
+| 31 | [ORLA-0402 Roles and grants to the position](epics/E04-roles-permissions-scopes.md) | E04 | P0 | 5 d | 3 d | 141 d | ORLA-0401, ORLA-0701 |
+| 32 | [ORLA-0403 Scopes: hierarchy, organization, entities, depth N-n](epics/E04-roles-permissions-scopes.md) | E04 | P0 | 8 d | 4.5 d | 149 d | ORLA-0402 |
+| 33 | [ORLA-0404 Exceptions per person and per module](epics/E04-roles-permissions-scopes.md) | E04 | P0 | 4 d | 2 d | 153 d | ORLA-0403 |
+| 34 | [ORLA-0405 Field filtering based on permissions](epics/E04-roles-permissions-scopes.md) | E04 | P0 | 5 d | 3 d | 158 d | ORLA-0403 |
+| 35 | [ORLA-0502 Encryption of sensitive data](epics/E05-gdpr-security-audit.md) | E05 | P0 | 4 d | 3 d | 162 d | ORLA-0003 |
+| 36 | [ORLA-0509 Strong authentication and session policies](epics/E05-gdpr-security-audit.md) | E05 | P0 | 3 d | 2 d | 165 d | ORLA-0202 |
+| 37 | [ORLA-0602 Effective-dated organization tree](epics/E06-organization-jobs.md) | E06 | P0 | 5 d | 2 d | 170 d | ORLA-0601, ORLA-0303 |
+| 38 | [ORLA-1001 Approval flow engine](epics/E10-workflows-action-items.md) | E10 | P0 | 8 d | 3 d | 178 d | ORLA-0403 |
+| 39 | [ORLA-0702 CHRO then CEO approval above a grade](epics/E07-positions-org-chart.md) | E07 | P0 | 4 d | 1.5 d | 182 d | ORLA-0701, ORLA-1001 |
+| 40 | [ORLA-0703 Org chart at a given date (API)](epics/E07-positions-org-chart.md) | E07 | P0 | 4 d | 1.5 d | 186 d | ORLA-0302 |
+| 41 | [ORLA-0704 Org chart: tree on desktop, list on mobile](epics/E07-positions-org-chart.md) | E07 | P0 | 8 d | 3 d | 194 d | ORLA-0703, ORLA-0102 |
+| 42 | [ORLA-0901 Event catalog and sub-reasons](epics/E09-hr-events.md) | E09 | P0 | 3 d | 1 d | 197 d | ORLA-0302 |
+| 43 | [ORLA-0801 Hire: person, contract and assignment](epics/E08-people-employee-file.md) | E08 | P0 | 5 d | 2 d | 202 d | ORLA-0701, ORLA-0901 |
+| 44 | [ORLA-0802 Profile in blocks](epics/E08-people-employee-file.md) | E08 | P0 | 8 d | 3 d | 210 d | ORLA-0405, ORLA-0102 |
+| 45 | [ORLA-0804 Self-service: address and bank details](epics/E08-people-employee-file.md) | E08 | P0 | 5 d | 2 d | 215 d | ORLA-0502, ORLA-1001 |
+| 46 | [ORLA-0902 Effective-dated internal move and promotion](epics/E09-hr-events.md) | E09 | P0 | 5 d | 2 d | 220 d | ORLA-0901, ORLA-0303 |
+| 47 | [ORLA-0903 Termination and rehire, including in another country](epics/E09-hr-events.md) | E09 | P0 | 6 d | 2.5 d | 226 d | ORLA-0902 |
+| 48 | [ORLA-1002 Unified action items inbox](epics/E10-workflows-action-items.md) | E10 | P0 | 5 d | 2 d | 231 d | ORLA-1001 |
+| 49 | [ORLA-1101 AI gateway: tiers, metering and budget](epics/E11-orla-assistant-ai.md) | E11 | P0 | 5 d | 3 d | 236 d | ORLA-0007 |
+| 50 | [ORLA-1102 Tools generated from the API and confirmation cards](epics/E11-orla-assistant-ai.md) | E11 | P0 | 6 d | 3.5 d | 242 d | ORLA-1101, ORLA-0301 |
+| 51 | [ORLA-1103 Conversation interface](epics/E11-orla-assistant-ai.md) | E11 | P0 | 6 d | 3.5 d | 248 d | ORLA-1102, ORLA-0102 |
+| 52 | [ORLA-1107 Assistant evaluation suite](epics/E11-orla-assistant-ai.md) | E11 | P0 | 4 d | 2 d | 252 d | ORLA-1102 |
+| 53 | [ORLA-1201 Dictation and voice commands](epics/E12-voice.md) | E12 | P0 | 6 d | 3.5 d | 258 d | ORLA-1103, ORLA-1101 |
+| 54 | [ORLA-1204 Speech recognition provider benchmark](epics/E12-voice.md) | E12 | P0 | 2 d | 1 d | 260 d | none |
+| 55 | [ORLA-1301 Home: action items, balances and team](epics/E13-home-notifications.md) | E13 | P0 | 6 d | 2.5 d | 266 d | ORLA-1002, ORLA-0102 |
+| 56 | [ORLA-1302 Notifications: in-app, email and push](epics/E13-home-notifications.md) | E13 | P0 | 5 d | 2 d | 271 d | ORLA-0304 |
+| 57 | [ORLA-1501 Excel or CSV import assisted by Orla](epics/E14-E16-search-imports-settings.md) | E15 | P0 | 8 d | 3 d | 279 d | ORLA-0801, ORLA-0701 |
+| 58 | [ORLA-1601 Prefilled country templates](epics/E14-E16-search-imports-settings.md) | E16 | P0 | 4 d | 1.5 d | 283 d | ORLA-0601 |
+| 59 | [ORLA-0306 Idempotency, concurrency and rate limits](epics/E03-api-platform.md) | E03 | P1 | 4 d | 2 d | 287 d | ORLA-0301 |
+| 60 | [ORLA-3103 API quotas, anti-scraping and bot protection](epics/E31-free-plan-anti-abuse-ip.md) | E31 | P0 | 4 d | 3 d | 291 d | ORLA-0306, ORLA-0205 |
+| 61 | [ORLA-3104 Code and AI configuration never exposed](epics/E31-free-plan-anti-abuse-ip.md) | E31 | P0 | 3 d | 2 d | 294 d | ORLA-0002, ORLA-1101 |
+| 62 | [ORLA-0104 Mobile accessibility and performance](epics/E01-front-mobile-first.md) | E01 | P1 | 5 d | 2 d | 299 d | ORLA-0102 |
+| 63 | [ORLA-0204 SSO with the tenant's directory](epics/E02-identity-multi-tenant.md) | E02 | P1 | 5 d | 4 d | 304 d | ORLA-0202 |
+| 64 | [ORLA-0307 Custom fields](epics/E03-api-platform.md) | E03 | P1 | 8 d | 4.5 d | 312 d | ORLA-0302 |
+| 65 | [ORLA-0406 Managing permissions in conversation](epics/E04-roles-permissions-scopes.md) | E04 | P1 | 5 d | 3 d | 317 d | ORLA-0402, ORLA-1102 |
+| 66 | [ORLA-0505 Records of processing, subprocessors and contracts](epics/E05-gdpr-security-audit.md) | E05 | P1 | 2 d | 1.5 d | 319 d | none |
+| 67 | [ORLA-0705 Guided reorganization and department merger](epics/E07-positions-org-chart.md) | E07 | P1 | 8 d | 3 d | 327 d | ORLA-0602, ORLA-0303, ORLA-1102 |
+| 68 | [ORLA-0706 Leadership position flag](epics/E07-positions-org-chart.md) | E07 | P1 | 1 d | 0.5 d | 328 d | ORLA-0701 |
+| 69 | [ORLA-0803 Career timeline](epics/E08-people-employee-file.md) | E08 | P1 | 4 d | 1.5 d | 332 d | ORLA-0802, ORLA-0901 |
+| 70 | [ORLA-0807 High potential and key people flags](epics/E08-people-employee-file.md) | E08 | P1 | 2 d | 1 d | 334 d | ORLA-0802 |
+| 71 | [ORLA-0904 Scheduled changes and future conflicts](epics/E09-hr-events.md) | E09 | P1 | 4 d | 1.5 d | 338 d | ORLA-0303 |
+| 72 | [ORLA-0905 Prorating and date-based calculations](epics/E09-hr-events.md) | E09 | P1 | 3 d | 1 d | 341 d | ORLA-0302 |
+| 73 | [ORLA-1003 Reminders and escalation of stuck approvals](epics/E10-workflows-action-items.md) | E10 | P1 | 3 d | 1 d | 344 d | ORLA-1002 |
+| 74 | [ORLA-1104 Intent routing and tools per module](epics/E11-orla-assistant-ai.md) | E11 | P1 | 4 d | 2 d | 348 d | ORLA-1102 |
+| 75 | [ORLA-1105 Second provider and data residency](epics/E11-orla-assistant-ai.md) | E11 | P1 | 5 d | 3 d | 353 d | ORLA-1101 |
+| 76 | [ORLA-1603 HR policy documents](epics/E14-E16-search-imports-settings.md) | E16 | P1 | 3 d | 1 d | 356 d | ORLA-0601 |
+| 77 | [ORLA-1106 Answers about HR policies](epics/E11-orla-assistant-ai.md) | E11 | P1 | 6 d | 3.5 d | 362 d | ORLA-1102, ORLA-1603 |
+| 78 | [ORLA-1108 Explainability: what Orla did](epics/E11-orla-assistant-ai.md) | E11 | P1 | 3 d | 1.5 d | 365 d | ORLA-1102, ORLA-0501 |
+| 79 | [ORLA-1401 Search people, positions and pages](epics/E14-E16-search-imports-settings.md) | E14 | P1 | 4 d | 1.5 d | 369 d | ORLA-0403 |
+| 80 | [ORLA-1502 Import of effective-dated history](epics/E14-E16-search-imports-settings.md) | E15 | P1 | 5 d | 2 d | 374 d | ORLA-1501 |
+| 81 | [ORLA-1503 Data quality checks](epics/E14-E16-search-imports-settings.md) | E15 | P1 | 4 d | 1.5 d | 378 d | ORLA-1501 |
+| 82 | [ORLA-1602 Conversational configuration with impact preview](epics/E14-E16-search-imports-settings.md) | E16 | P1 | 6 d | 2.5 d | 384 d | ORLA-1102, ORLA-1601 |
+| 83 | [ORLA-2707 Tenant sector, headcount band and benchmark consent](epics/E27-E28-reporting-proactivity.md) | E27 | P1 | 2 d | 1 d | 386 d | ORLA-0201 |
+| 84 | [ORLA-3003 Progressive rollout and automatic rollback](epics/E30-continuous-delivery.md) | E30 | P1 | 5 d | 3 d | 391 d | ORLA-0004, ORLA-0005 |
+| 85 | [ORLA-3006 What's new center and release notes](epics/E30-continuous-delivery.md) | E30 | P1 | 4 d | 2 d | 395 d | ORLA-3001, ORLA-1102 |
+| 86 | [ORLA-3007 Switch lifecycle](epics/E30-continuous-delivery.md) | E30 | P1 | 2 d | 1 d | 397 d | ORLA-3001 |
 
 ### R2 Time off, payroll and first KPIs
 
 | Rank | Story | Epic | Priority | Estimate | With AI | Cumulative | Depends on |
 |---|---|---|---|---|---|---|---|
-| 87 | [VELA-0504 Data subject rights: access, export, rectification](epics/E05-gdpr-security-audit.md) | E05 | P1 | 4 d | 3 d | 401 d | VELA-0802 |
-| 88 | [VELA-0512 Reversibility plan and full data export](epics/E05-gdpr-security-audit.md) | E05 | P0 | 4 d | 3 d | 405 d | VELA-0302, VELA-0504 |
-| 89 | [VELA-1701 Time off types by country](epics/E17-time-off-remote-work.md) | E17 | P0 | 4 d | 2 d | 409 d | VELA-1601 |
-| 90 | [VELA-1702 Balances and accruals](epics/E17-time-off-remote-work.md) | E17 | P0 | 10 d | 5.5 d | 419 d | VELA-1701, VELA-0905 |
-| 91 | [VELA-1703 Request, approve, cancel](epics/E17-time-off-remote-work.md) | E17 | P0 | 6 d | 3.5 d | 425 d | VELA-1702, VELA-1001 |
-| 92 | [VELA-1704 Public holidays and work calendars](epics/E17-time-off-remote-work.md) | E17 | P0 | 3 d | 1.5 d | 428 d | VELA-0601 |
-| 93 | [VELA-1705 Team calendar and schedule](epics/E17-time-off-remote-work.md) | E17 | P0 | 5 d | 3 d | 433 d | VELA-1703, VELA-0403 |
-| 94 | [VELA-1708 Time off by voice](epics/E17-time-off-remote-work.md) | E17 | P0 | 3 d | 1.5 d | 436 d | VELA-1703, VELA-1201 |
-| 95 | [VELA-1801 Export builder with transformations](epics/E18-payroll-export.md) | E18 | P0 | 8 d | 6 d | 444 d | VELA-0304, VELA-0905 |
-| 96 | [VELA-1802 Delivery by SFTP or API, scheduled or event-driven](epics/E18-payroll-export.md) | E18 | P0 | 4 d | 3 d | 448 d | VELA-1801, VELA-0007 |
-| 97 | [VELA-1804 Monthly payroll variables](epics/E18-payroll-export.md) | E18 | P0 | 4 d | 3 d | 452 d | VELA-1703, VELA-1801 |
-| 98 | [VELA-2701 KPI engine and catalog](epics/E27-E28-reporting-proactivity.md) | E27 | P0 | 8 d | 3 d | 460 d | VELA-0403, VELA-0302 |
-| 99 | [VELA-2703 Display by role and confidentiality thresholds](epics/E27-E28-reporting-proactivity.md) | E27 | P0 | 3 d | 1 d | 463 d | VELA-2701 |
-| 100 | [VELA-2801 Alert engine](epics/E27-E28-reporting-proactivity.md) | E28 | P0 | 5 d | 3 d | 468 d | VELA-1002, VELA-0007 |
-| 101 | [VELA-2802 Deadlines: probation period, end of fixed-term contract, medical visits, reviews](epics/E27-E28-reporting-proactivity.md) | E28 | P0 | 2 d | 1 d | 470 d | VELA-2801 |
-| 102 | [VELA-0503 Retention periods and purge](epics/E05-gdpr-security-audit.md) | E05 | P1 | 5 d | 4 d | 475 d | VELA-0501 |
-| 103 | [VELA-0507 Penetration testing and hardening](epics/E05-gdpr-security-audit.md) | E05 | P1 | 5 d | 4 d | 480 d | VELA-0305 |
-| 104 | [VELA-0510 Security log export to the customer SIEM](epics/E05-gdpr-security-audit.md) | E05 | P1 | 3 d | 2 d | 483 d | VELA-0501 |
-| 105 | [VELA-0511 Security trust center and questionnaire pack](epics/E05-gdpr-security-audit.md) | E05 | P1 | 4 d | 3 d | 487 d | VELA-0505, VELA-0507 |
-| 106 | [VELA-0805 Employee documents](epics/E08-people-employee-file.md) | E08 | P1 | 5 d | 2 d | 492 d | VELA-0802 |
-| 107 | [VELA-1303 Personalized social feed](epics/E13-home-notifications.md) | E13 | P1 | 8 d | 3 d | 500 d | VELA-1301 |
-| 108 | [VELA-1706 Declarative remote work and cap](epics/E17-time-off-remote-work.md) | E17 | P1 | 3 d | 1.5 d | 503 d | VELA-1703 |
-| 109 | [VELA-1707 Attachments and sick leave](epics/E17-time-off-remote-work.md) | E17 | P1 | 3 d | 1.5 d | 506 d | VELA-1703, VELA-0805 |
-| 110 | [VELA-1803 Vela check before each export](epics/E18-payroll-export.md) | E18 | P1 | 4 d | 3 d | 510 d | VELA-1801, VELA-1101 |
-| 111 | [VELA-3101 Plans and entitlements](epics/E31-free-plan-anti-abuse-ip.md) | E31 | P1 | 4 d | 3 d | 514 d | VELA-0201, VELA-3001 |
-| 112 | [VELA-3102 One free account per real company](epics/E31-free-plan-anti-abuse-ip.md) | E31 | P1 | 5 d | 4 d | 519 d | VELA-3101 |
-| 113 | [VELA-0206 Acting on behalf of someone else (proxy)](epics/E02-identity-multi-tenant.md) | E02 | P2 | 4 d | 3 d | 523 d | VELA-0402 |
-| 114 | [VELA-1004 Delegation during time off](epics/E10-workflows-action-items.md) | E10 | P2 | 3 d | 1 d | 526 d | VELA-1001, VELA-1703 |
-| 115 | [VELA-1304 Birthdays and useful links](epics/E13-home-notifications.md) | E13 | P2 | 2 d | 1 d | 528 d | VELA-1301 |
-| 116 | [VELA-1604 Branding per entity](epics/E14-E16-search-imports-settings.md) | E16 | P2 | 2 d | 1 d | 530 d | VELA-0102 |
-| 117 | [VELA-3008 Early preview of screen redesigns](epics/E30-continuous-delivery.md) | E30 | P2 | 3 d | 1.5 d | 533 d | VELA-3001, VELA-3006 |
-| 118 | [VELA-3105 Brand and legal protection](epics/E31-free-plan-anti-abuse-ip.md) | E31 | P2 | 2 d | 1.5 d | 535 d | none |
+| 87 | [ORLA-0504 Data subject rights: access, export, rectification](epics/E05-gdpr-security-audit.md) | E05 | P1 | 4 d | 3 d | 401 d | ORLA-0802 |
+| 88 | [ORLA-0512 Reversibility plan and full data export](epics/E05-gdpr-security-audit.md) | E05 | P0 | 4 d | 3 d | 405 d | ORLA-0302, ORLA-0504 |
+| 89 | [ORLA-1701 Time off types by country](epics/E17-time-off-remote-work.md) | E17 | P0 | 4 d | 2 d | 409 d | ORLA-1601 |
+| 90 | [ORLA-1702 Balances and accruals](epics/E17-time-off-remote-work.md) | E17 | P0 | 10 d | 5.5 d | 419 d | ORLA-1701, ORLA-0905 |
+| 91 | [ORLA-1703 Request, approve, cancel](epics/E17-time-off-remote-work.md) | E17 | P0 | 6 d | 3.5 d | 425 d | ORLA-1702, ORLA-1001 |
+| 92 | [ORLA-1704 Public holidays and work calendars](epics/E17-time-off-remote-work.md) | E17 | P0 | 3 d | 1.5 d | 428 d | ORLA-0601 |
+| 93 | [ORLA-1705 Team calendar and schedule](epics/E17-time-off-remote-work.md) | E17 | P0 | 5 d | 3 d | 433 d | ORLA-1703, ORLA-0403 |
+| 94 | [ORLA-1708 Time off by voice](epics/E17-time-off-remote-work.md) | E17 | P0 | 3 d | 1.5 d | 436 d | ORLA-1703, ORLA-1201 |
+| 95 | [ORLA-1801 Export builder with transformations](epics/E18-payroll-export.md) | E18 | P0 | 8 d | 6 d | 444 d | ORLA-0304, ORLA-0905 |
+| 96 | [ORLA-1802 Delivery by SFTP or API, scheduled or event-driven](epics/E18-payroll-export.md) | E18 | P0 | 4 d | 3 d | 448 d | ORLA-1801, ORLA-0007 |
+| 97 | [ORLA-1804 Monthly payroll variables](epics/E18-payroll-export.md) | E18 | P0 | 4 d | 3 d | 452 d | ORLA-1703, ORLA-1801 |
+| 98 | [ORLA-2701 KPI engine and catalog](epics/E27-E28-reporting-proactivity.md) | E27 | P0 | 8 d | 3 d | 460 d | ORLA-0403, ORLA-0302 |
+| 99 | [ORLA-2703 Display by role and confidentiality thresholds](epics/E27-E28-reporting-proactivity.md) | E27 | P0 | 3 d | 1 d | 463 d | ORLA-2701 |
+| 100 | [ORLA-2801 Alert engine](epics/E27-E28-reporting-proactivity.md) | E28 | P0 | 5 d | 3 d | 468 d | ORLA-1002, ORLA-0007 |
+| 101 | [ORLA-2802 Deadlines: probation period, end of fixed-term contract, medical visits, reviews](epics/E27-E28-reporting-proactivity.md) | E28 | P0 | 2 d | 1 d | 470 d | ORLA-2801 |
+| 102 | [ORLA-0503 Retention periods and purge](epics/E05-gdpr-security-audit.md) | E05 | P1 | 5 d | 4 d | 475 d | ORLA-0501 |
+| 103 | [ORLA-0507 Penetration testing and hardening](epics/E05-gdpr-security-audit.md) | E05 | P1 | 5 d | 4 d | 480 d | ORLA-0305 |
+| 104 | [ORLA-0510 Security log export to the customer SIEM](epics/E05-gdpr-security-audit.md) | E05 | P1 | 3 d | 2 d | 483 d | ORLA-0501 |
+| 105 | [ORLA-0511 Security trust center and questionnaire pack](epics/E05-gdpr-security-audit.md) | E05 | P1 | 4 d | 3 d | 487 d | ORLA-0505, ORLA-0507 |
+| 106 | [ORLA-0805 Employee documents](epics/E08-people-employee-file.md) | E08 | P1 | 5 d | 2 d | 492 d | ORLA-0802 |
+| 107 | [ORLA-1303 Personalized social feed](epics/E13-home-notifications.md) | E13 | P1 | 8 d | 3 d | 500 d | ORLA-1301 |
+| 108 | [ORLA-1706 Declarative remote work and cap](epics/E17-time-off-remote-work.md) | E17 | P1 | 3 d | 1.5 d | 503 d | ORLA-1703 |
+| 109 | [ORLA-1707 Attachments and sick leave](epics/E17-time-off-remote-work.md) | E17 | P1 | 3 d | 1.5 d | 506 d | ORLA-1703, ORLA-0805 |
+| 110 | [ORLA-1803 Orla check before each export](epics/E18-payroll-export.md) | E18 | P1 | 4 d | 3 d | 510 d | ORLA-1801, ORLA-1101 |
+| 111 | [ORLA-3101 Plans and entitlements](epics/E31-free-plan-anti-abuse-ip.md) | E31 | P1 | 4 d | 3 d | 514 d | ORLA-0201, ORLA-3001 |
+| 112 | [ORLA-3102 One free account per real company](epics/E31-free-plan-anti-abuse-ip.md) | E31 | P1 | 5 d | 4 d | 519 d | ORLA-3101 |
+| 113 | [ORLA-0206 Acting on behalf of someone else (proxy)](epics/E02-identity-multi-tenant.md) | E02 | P2 | 4 d | 3 d | 523 d | ORLA-0402 |
+| 114 | [ORLA-1004 Delegation during time off](epics/E10-workflows-action-items.md) | E10 | P2 | 3 d | 1 d | 526 d | ORLA-1001, ORLA-1703 |
+| 115 | [ORLA-1304 Birthdays and useful links](epics/E13-home-notifications.md) | E13 | P2 | 2 d | 1 d | 528 d | ORLA-1301 |
+| 116 | [ORLA-1604 Branding per entity](epics/E14-E16-search-imports-settings.md) | E16 | P2 | 2 d | 1 d | 530 d | ORLA-0102 |
+| 117 | [ORLA-3008 Early preview of screen redesigns](epics/E30-continuous-delivery.md) | E30 | P2 | 3 d | 1.5 d | 533 d | ORLA-3001, ORLA-3006 |
+| 118 | [ORLA-3105 Brand and legal protection](epics/E31-free-plan-anti-abuse-ip.md) | E31 | P2 | 2 d | 1.5 d | 535 d | none |
 
 ### R3 Recruiting and onboarding
 
 | Rank | Story | Epic | Priority | Estimate | With AI | Cumulative | Depends on |
 |---|---|---|---|---|---|---|---|
-| 119 | [VELA-1901 Hiring request from a position](epics/E19-recruiting.md) | E19 | P0 | 3 d | 1 d | 538 d | VELA-0702 |
-| 120 | [VELA-0604 Job description written with Vela](epics/E06-organization-jobs.md) | E06 | P2 | 3 d | 1 d | 541 d | VELA-0603, VELA-1101 |
-| 121 | [VELA-1902 Job ad written with Vela, one ad for several positions](epics/E19-recruiting.md) | E19 | P0 | 5 d | 2 d | 546 d | VELA-1901, VELA-0604 |
-| 122 | [VELA-1904 Candidate tracking](epics/E19-recruiting.md) | E19 | P0 | 8 d | 3 d | 554 d | VELA-1901 |
-| 123 | [VELA-1905 Interviews: time slots and dictated scorecard](epics/E19-recruiting.md) | E19 | P0 | 6 d | 2.5 d | 560 d | VELA-1904, VELA-1201 |
-| 124 | [VELA-1907 Hiring and bulk rejections](epics/E19-recruiting.md) | E19 | P0 | 5 d | 2 d | 565 d | VELA-1904, VELA-0801 |
-| 125 | [VELA-1909 Candidate GDPR](epics/E19-recruiting.md) | E19 | P0 | 2 d | 1 d | 567 d | VELA-1904, VELA-0503 |
-| 126 | [VELA-2001 Journeys relative to a pivot date](epics/E20-onboarding-offboarding.md) | E20 | P0 | 6 d | 2.5 d | 573 d | VELA-1002, VELA-0801 |
-| 127 | [VELA-2002 Preboarding and information collection](epics/E20-onboarding-offboarding.md) | E20 | P0 | 5 d | 2 d | 578 d | VELA-2001, VELA-0804 |
-| 128 | [VELA-0506 AI Act compliance for HR use cases](epics/E05-gdpr-security-audit.md) | E05 | P1 | 4 d | 3 d | 582 d | VELA-1101 |
-| 129 | [VELA-1903 Multiposting](epics/E19-recruiting.md) | E19 | P1 | 6 d | 2.5 d | 588 d | VELA-1902 |
-| 130 | [VELA-1906 Update for the hiring manager](epics/E19-recruiting.md) | E19 | P1 | 3 d | 1 d | 591 d | VELA-1905 |
-| 131 | [VELA-2003 Tracking late steps](epics/E20-onboarding-offboarding.md) | E20 | P1 | 3 d | 1 d | 594 d | VELA-2001 |
-| 132 | [VELA-2004 Offboarding and exit survey](epics/E20-onboarding-offboarding.md) | E20 | P1 | 4 d | 1.5 d | 598 d | VELA-0903, VELA-2001 |
-| 133 | [VELA-2005 Electronic signature](epics/E20-onboarding-offboarding.md) | E20 | P1 | 4 d | 1.5 d | 602 d | VELA-0805 |
-| 134 | [VELA-1908 Talent pool and internal mobility](epics/E19-recruiting.md) | E19 | P2 | 6 d | 2.5 d | 608 d | VELA-1904, VELA-1401 |
+| 119 | [ORLA-1901 Hiring request from a position](epics/E19-recruiting.md) | E19 | P0 | 3 d | 1 d | 538 d | ORLA-0702 |
+| 120 | [ORLA-0604 Job description written with Orla](epics/E06-organization-jobs.md) | E06 | P2 | 3 d | 1 d | 541 d | ORLA-0603, ORLA-1101 |
+| 121 | [ORLA-1902 Job ad written with Orla, one ad for several positions](epics/E19-recruiting.md) | E19 | P0 | 5 d | 2 d | 546 d | ORLA-1901, ORLA-0604 |
+| 122 | [ORLA-1904 Candidate tracking](epics/E19-recruiting.md) | E19 | P0 | 8 d | 3 d | 554 d | ORLA-1901 |
+| 123 | [ORLA-1905 Interviews: time slots and dictated scorecard](epics/E19-recruiting.md) | E19 | P0 | 6 d | 2.5 d | 560 d | ORLA-1904, ORLA-1201 |
+| 124 | [ORLA-1907 Hiring and bulk rejections](epics/E19-recruiting.md) | E19 | P0 | 5 d | 2 d | 565 d | ORLA-1904, ORLA-0801 |
+| 125 | [ORLA-1909 Candidate GDPR](epics/E19-recruiting.md) | E19 | P0 | 2 d | 1 d | 567 d | ORLA-1904, ORLA-0503 |
+| 126 | [ORLA-2001 Journeys relative to a pivot date](epics/E20-onboarding-offboarding.md) | E20 | P0 | 6 d | 2.5 d | 573 d | ORLA-1002, ORLA-0801 |
+| 127 | [ORLA-2002 Preboarding and information collection](epics/E20-onboarding-offboarding.md) | E20 | P0 | 5 d | 2 d | 578 d | ORLA-2001, ORLA-0804 |
+| 128 | [ORLA-0506 AI Act compliance for HR use cases](epics/E05-gdpr-security-audit.md) | E05 | P1 | 4 d | 3 d | 582 d | ORLA-1101 |
+| 129 | [ORLA-1903 Multiposting](epics/E19-recruiting.md) | E19 | P1 | 6 d | 2.5 d | 588 d | ORLA-1902 |
+| 130 | [ORLA-1906 Update for the hiring manager](epics/E19-recruiting.md) | E19 | P1 | 3 d | 1 d | 591 d | ORLA-1905 |
+| 131 | [ORLA-2003 Tracking late steps](epics/E20-onboarding-offboarding.md) | E20 | P1 | 3 d | 1 d | 594 d | ORLA-2001 |
+| 132 | [ORLA-2004 Offboarding and exit survey](epics/E20-onboarding-offboarding.md) | E20 | P1 | 4 d | 1.5 d | 598 d | ORLA-0903, ORLA-2001 |
+| 133 | [ORLA-2005 Electronic signature](epics/E20-onboarding-offboarding.md) | E20 | P1 | 4 d | 1.5 d | 602 d | ORLA-0805 |
+| 134 | [ORLA-1908 Talent pool and internal mobility](epics/E19-recruiting.md) | E19 | P2 | 6 d | 2.5 d | 608 d | ORLA-1904, ORLA-1401 |
 
 ### R4 Performance and talent
 
 | Rank | Story | Epic | Priority | Estimate | With AI | Cumulative | Depends on |
 |---|---|---|---|---|---|---|---|
-| 135 | [VELA-2101 Individual objectives, progress gauge and comments](epics/E21-E22-objectives-forms.md) | E21 | P0 | 6 d | 2.5 d | 614 d | VELA-0802 |
-| 136 | [VELA-2201 Form builder](epics/E21-E22-objectives-forms.md) | E22 | P0 | 8 d | 3 d | 622 d | VELA-0102 |
-| 137 | [VELA-2202 Campaigns and workflows](epics/E21-E22-objectives-forms.md) | E22 | P0 | 8 d | 3 d | 630 d | VELA-2201, VELA-1001 |
-| 138 | [VELA-2301 Question bank and anonymous surveys](epics/E23-E24-engagement-learning.md) | E23 | P0 | 6 d | 2.5 d | 636 d | VELA-2201 |
-| 139 | [VELA-2302 Anonymity threshold and results](epics/E23-E24-engagement-learning.md) | E23 | P0 | 3 d | 1 d | 639 d | VELA-2301 |
-| 140 | [VELA-2401 Catalog and enrollments](epics/E23-E24-engagement-learning.md) | E24 | P0 | 6 d | 2.5 d | 645 d | VELA-1001 |
-| 141 | [VELA-2404 Pushed mandatory training](epics/E23-E24-engagement-learning.md) | E24 | P0 | 3 d | 1 d | 648 d | VELA-2401, VELA-2001 |
-| 142 | [VELA-1202 Fill in a form by voice](epics/E12-voice.md) | E12 | P1 | 5 d | 3 d | 653 d | VELA-1201, VELA-2201 |
-| 143 | [VELA-2102 Cascading team objectives](epics/E21-E22-objectives-forms.md) | E21 | P1 | 5 d | 2 d | 658 d | VELA-2101 |
-| 144 | [VELA-2103 SMART check by Vela](epics/E21-E22-objectives-forms.md) | E21 | P1 | 2 d | 1 d | 660 d | VELA-2101, VELA-1101 |
-| 145 | [VELA-2203 Fill in with Vela](epics/E21-E22-objectives-forms.md) | E22 | P1 | 5 d | 2 d | 665 d | VELA-2202, VELA-1202 |
-| 146 | [VELA-2204 HRBP and CHRO campaign view](epics/E21-E22-objectives-forms.md) | E22 | P1 | 5 d | 2 d | 670 d | VELA-2202 |
-| 147 | [VELA-2206 Professional pathway interview (France)](epics/E21-E22-objectives-forms.md) | E22 | P1 | 3 d | 1 d | 673 d | VELA-2202 |
-| 148 | [VELA-2303 Event-driven surveys](epics/E23-E24-engagement-learning.md) | E23 | P1 | 3 d | 1 d | 676 d | VELA-2301, VELA-2001 |
-| 149 | [VELA-2402 Classroom sessions and waitlist](epics/E23-E24-engagement-learning.md) | E24 | P1 | 4 d | 1.5 d | 680 d | VELA-2401 |
-| 150 | [VELA-2403 SCORM and xAPI e-learning](epics/E23-E24-engagement-learning.md) | E24 | P1 | 8 d | 3 d | 688 d | VELA-2401 |
-| 151 | [VELA-0514 Vulnerability disclosure and bug bounty](epics/E05-gdpr-security-audit.md) | E05 | P2 | 2 d | 1.5 d | 690 d | VELA-0511 |
-| 152 | [VELA-0806 Public profile](epics/E08-people-employee-file.md) | E08 | P2 | 4 d | 1.5 d | 694 d | VELA-0802 |
-| 153 | [VELA-1205 Hands-free conversation](epics/E12-voice.md) | E12 | P2 | 8 d | 4.5 d | 702 d | VELA-1201, VELA-1202 |
-| 154 | [VELA-2205 Calibration](epics/E21-E22-objectives-forms.md) | E22 | P2 | 6 d | 2.5 d | 708 d | VELA-2204 |
-| 155 | [VELA-2207 Continuous feedback](epics/E21-E22-objectives-forms.md) | E22 | P2 | 4 d | 1.5 d | 712 d | VELA-2101 |
-| 156 | [VELA-2405 Immediate and follow-up training surveys](epics/E23-E24-engagement-learning.md) | E24 | P2 | 2 d | 1 d | 714 d | VELA-2401, VELA-2303 |
+| 135 | [ORLA-2101 Individual objectives, progress gauge and comments](epics/E21-E22-objectives-forms.md) | E21 | P0 | 6 d | 2.5 d | 614 d | ORLA-0802 |
+| 136 | [ORLA-2201 Form builder](epics/E21-E22-objectives-forms.md) | E22 | P0 | 8 d | 3 d | 622 d | ORLA-0102 |
+| 137 | [ORLA-2202 Campaigns and workflows](epics/E21-E22-objectives-forms.md) | E22 | P0 | 8 d | 3 d | 630 d | ORLA-2201, ORLA-1001 |
+| 138 | [ORLA-2301 Question bank and anonymous surveys](epics/E23-E24-engagement-learning.md) | E23 | P0 | 6 d | 2.5 d | 636 d | ORLA-2201 |
+| 139 | [ORLA-2302 Anonymity threshold and results](epics/E23-E24-engagement-learning.md) | E23 | P0 | 3 d | 1 d | 639 d | ORLA-2301 |
+| 140 | [ORLA-2401 Catalog and enrollments](epics/E23-E24-engagement-learning.md) | E24 | P0 | 6 d | 2.5 d | 645 d | ORLA-1001 |
+| 141 | [ORLA-2404 Pushed mandatory training](epics/E23-E24-engagement-learning.md) | E24 | P0 | 3 d | 1 d | 648 d | ORLA-2401, ORLA-2001 |
+| 142 | [ORLA-1202 Fill in a form by voice](epics/E12-voice.md) | E12 | P1 | 5 d | 3 d | 653 d | ORLA-1201, ORLA-2201 |
+| 143 | [ORLA-2102 Cascading team objectives](epics/E21-E22-objectives-forms.md) | E21 | P1 | 5 d | 2 d | 658 d | ORLA-2101 |
+| 144 | [ORLA-2103 SMART check by Orla](epics/E21-E22-objectives-forms.md) | E21 | P1 | 2 d | 1 d | 660 d | ORLA-2101, ORLA-1101 |
+| 145 | [ORLA-2203 Fill in with Orla](epics/E21-E22-objectives-forms.md) | E22 | P1 | 5 d | 2 d | 665 d | ORLA-2202, ORLA-1202 |
+| 146 | [ORLA-2204 HRBP and CHRO campaign view](epics/E21-E22-objectives-forms.md) | E22 | P1 | 5 d | 2 d | 670 d | ORLA-2202 |
+| 147 | [ORLA-2206 Professional pathway interview (France)](epics/E21-E22-objectives-forms.md) | E22 | P1 | 3 d | 1 d | 673 d | ORLA-2202 |
+| 148 | [ORLA-2303 Event-driven surveys](epics/E23-E24-engagement-learning.md) | E23 | P1 | 3 d | 1 d | 676 d | ORLA-2301, ORLA-2001 |
+| 149 | [ORLA-2402 Classroom sessions and waitlist](epics/E23-E24-engagement-learning.md) | E24 | P1 | 4 d | 1.5 d | 680 d | ORLA-2401 |
+| 150 | [ORLA-2403 SCORM and xAPI e-learning](epics/E23-E24-engagement-learning.md) | E24 | P1 | 8 d | 3 d | 688 d | ORLA-2401 |
+| 151 | [ORLA-0514 Vulnerability disclosure and bug bounty](epics/E05-gdpr-security-audit.md) | E05 | P2 | 2 d | 1.5 d | 690 d | ORLA-0511 |
+| 152 | [ORLA-0806 Public profile](epics/E08-people-employee-file.md) | E08 | P2 | 4 d | 1.5 d | 694 d | ORLA-0802 |
+| 153 | [ORLA-1205 Hands-free conversation](epics/E12-voice.md) | E12 | P2 | 8 d | 4.5 d | 702 d | ORLA-1201, ORLA-1202 |
+| 154 | [ORLA-2205 Calibration](epics/E21-E22-objectives-forms.md) | E22 | P2 | 6 d | 2.5 d | 708 d | ORLA-2204 |
+| 155 | [ORLA-2207 Continuous feedback](epics/E21-E22-objectives-forms.md) | E22 | P2 | 4 d | 1.5 d | 712 d | ORLA-2101 |
+| 156 | [ORLA-2405 Immediate and follow-up training surveys](epics/E23-E24-engagement-learning.md) | E24 | P2 | 2 d | 1 d | 714 d | ORLA-2401, ORLA-2303 |
 
 ### R5 Compensation
 
 | Rank | Story | Epic | Priority | Estimate | With AI | Cumulative | Depends on |
 |---|---|---|---|---|---|---|---|
-| 157 | [VELA-2501 Compensation review: budget and merit matrix](epics/E25-E26-compensation-benchmark.md) | E25 | P0 | 10 d | 5.5 d | 724 d | VELA-0603, VELA-2202 |
-| 158 | [VELA-2502 Approval and raise letters](epics/E25-E26-compensation-benchmark.md) | E25 | P0 | 5 d | 3 d | 729 d | VELA-2501, VELA-1001 |
-| 159 | [VELA-2503 Prorated bonuses](epics/E25-E26-compensation-benchmark.md) | E25 | P0 | 4 d | 2 d | 733 d | VELA-0905, VELA-2501 |
-| 160 | [VELA-2504 Gender equality: French index and UK gender pay gap](epics/E25-E26-compensation-benchmark.md) | E25 | P1 | 5 d | 3 d | 738 d | VELA-2501 |
-| 161 | [VELA-2601 Collecting candidate compensation](epics/E25-E26-compensation-benchmark.md) | E26 | P1 | 3 d | 1.5 d | 741 d | VELA-1905 |
-| 162 | [VELA-2602 AI monitoring of published salaries](epics/E25-E26-compensation-benchmark.md) | E26 | P1 | 6 d | 3.5 d | 747 d | VELA-2601, VELA-1101 |
-| 163 | [VELA-2603 Positioning by job and grade](epics/E25-E26-compensation-benchmark.md) | E26 | P1 | 4 d | 2 d | 751 d | VELA-2602, VELA-0603 |
-| 164 | [VELA-2803 Compensation and equality gaps](epics/E27-E28-reporting-proactivity.md) | E28 | P1 | 3 d | 1.5 d | 754 d | VELA-2801, VELA-2504 |
+| 157 | [ORLA-2501 Compensation review: budget and merit matrix](epics/E25-E26-compensation-benchmark.md) | E25 | P0 | 10 d | 5.5 d | 724 d | ORLA-0603, ORLA-2202 |
+| 158 | [ORLA-2502 Approval and raise letters](epics/E25-E26-compensation-benchmark.md) | E25 | P0 | 5 d | 3 d | 729 d | ORLA-2501, ORLA-1001 |
+| 159 | [ORLA-2503 Prorated bonuses](epics/E25-E26-compensation-benchmark.md) | E25 | P0 | 4 d | 2 d | 733 d | ORLA-0905, ORLA-2501 |
+| 160 | [ORLA-2504 Gender equality: French index and UK gender pay gap](epics/E25-E26-compensation-benchmark.md) | E25 | P1 | 5 d | 3 d | 738 d | ORLA-2501 |
+| 161 | [ORLA-2601 Collecting candidate compensation](epics/E25-E26-compensation-benchmark.md) | E26 | P1 | 3 d | 1.5 d | 741 d | ORLA-1905 |
+| 162 | [ORLA-2602 AI monitoring of published salaries](epics/E25-E26-compensation-benchmark.md) | E26 | P1 | 6 d | 3.5 d | 747 d | ORLA-2601, ORLA-1101 |
+| 163 | [ORLA-2603 Positioning by job and grade](epics/E25-E26-compensation-benchmark.md) | E26 | P1 | 4 d | 2 d | 751 d | ORLA-2602, ORLA-0603 |
+| 164 | [ORLA-2803 Compensation and equality gaps](epics/E27-E28-reporting-proactivity.md) | E28 | P1 | 3 d | 1.5 d | 754 d | ORLA-2801, ORLA-2504 |
 
 ### R6 Analytics and proactivity
 
 | Rank | Story | Epic | Priority | Estimate | With AI | Cumulative | Depends on |
 |---|---|---|---|---|---|---|---|
-| 165 | [VELA-2702 Formulas editable by the HRIS Admin](epics/E27-E28-reporting-proactivity.md) | E27 | P1 | 6 d | 2.5 d | 760 d | VELA-2701 |
-| 166 | [VELA-2704 CEO dashboard and key messages](epics/E27-E28-reporting-proactivity.md) | E27 | P1 | 4 d | 1.5 d | 764 d | VELA-2701, VELA-1101 |
-| 167 | [VELA-2705 Excel and PowerPoint exports](epics/E27-E28-reporting-proactivity.md) | E27 | P1 | 4 d | 1.5 d | 768 d | VELA-2701 |
-| 168 | [VELA-2706 Natural language questions on the data](epics/E27-E28-reporting-proactivity.md) | E27 | P1 | 5 d | 2 d | 773 d | VELA-2701, VELA-1102 |
-| 169 | [VELA-2708 Anonymized contributions and peer calculation](epics/E27-E28-reporting-proactivity.md) | E27 | P1 | 6 d | 2.5 d | 779 d | VELA-2707, VELA-2701, VELA-0007 |
-| 170 | [VELA-2709 Compare KPIs with peers at the finest available level](epics/E27-E28-reporting-proactivity.md) | E27 | P1 | 5 d | 2 d | 784 d | VELA-2708, VELA-2703 |
-| 171 | [VELA-2710 Legal framework for the benchmark](epics/E27-E28-reporting-proactivity.md) | E27 | P1 | 2 d | 1 d | 786 d | VELA-2708 |
-| 172 | [VELA-2805 Next action ready to approve](epics/E27-E28-reporting-proactivity.md) | E28 | P1 | 3 d | 1.5 d | 789 d | VELA-2801, VELA-1102 |
-| 173 | [VELA-0407 Scope performance](epics/E04-roles-permissions-scopes.md) | E04 | P2 | 5 d | 3 d | 794 d | VELA-0403 |
-| 174 | [VELA-2804 Attrition risk](epics/E27-E28-reporting-proactivity.md) | E28 | P2 | 6 d | 3.5 d | 800 d | VELA-2801, VELA-2701 |
-| 175 | [VELA-1203 Spoken answers](epics/E12-voice.md) | E12 | P3 | 3 d | 1.5 d | 803 d | VELA-1201 |
+| 165 | [ORLA-2702 Formulas editable by the HRIS Admin](epics/E27-E28-reporting-proactivity.md) | E27 | P1 | 6 d | 2.5 d | 760 d | ORLA-2701 |
+| 166 | [ORLA-2704 CEO dashboard and key messages](epics/E27-E28-reporting-proactivity.md) | E27 | P1 | 4 d | 1.5 d | 764 d | ORLA-2701, ORLA-1101 |
+| 167 | [ORLA-2705 Excel and PowerPoint exports](epics/E27-E28-reporting-proactivity.md) | E27 | P1 | 4 d | 1.5 d | 768 d | ORLA-2701 |
+| 168 | [ORLA-2706 Natural language questions on the data](epics/E27-E28-reporting-proactivity.md) | E27 | P1 | 5 d | 2 d | 773 d | ORLA-2701, ORLA-1102 |
+| 169 | [ORLA-2708 Anonymized contributions and peer calculation](epics/E27-E28-reporting-proactivity.md) | E27 | P1 | 6 d | 2.5 d | 779 d | ORLA-2707, ORLA-2701, ORLA-0007 |
+| 170 | [ORLA-2709 Compare KPIs with peers at the finest available level](epics/E27-E28-reporting-proactivity.md) | E27 | P1 | 5 d | 2 d | 784 d | ORLA-2708, ORLA-2703 |
+| 171 | [ORLA-2710 Legal framework for the benchmark](epics/E27-E28-reporting-proactivity.md) | E27 | P1 | 2 d | 1 d | 786 d | ORLA-2708 |
+| 172 | [ORLA-2805 Next action ready to approve](epics/E27-E28-reporting-proactivity.md) | E28 | P1 | 3 d | 1.5 d | 789 d | ORLA-2801, ORLA-1102 |
+| 173 | [ORLA-0407 Scope performance](epics/E04-roles-permissions-scopes.md) | E04 | P2 | 5 d | 3 d | 794 d | ORLA-0403 |
+| 174 | [ORLA-2804 Attrition risk](epics/E27-E28-reporting-proactivity.md) | E28 | P2 | 6 d | 3.5 d | 800 d | ORLA-2801, ORLA-2701 |
+| 175 | [ORLA-1203 Spoken answers](epics/E12-voice.md) | E12 | P3 | 3 d | 1.5 d | 803 d | ORLA-1201 |
 
 ### R7 Enterprise
 
 | Rank | Story | Epic | Priority | Estimate | With AI | Cumulative | Depends on |
 |---|---|---|---|---|---|---|---|
-| 176 | [VELA-2901 SCIM provisioning](epics/E29-enterprise.md) | E29 | P1 | 5 d | 4 d | 808 d | VELA-0204 |
-| 177 | [VELA-2902 Dedicated database per tenant](epics/E29-enterprise.md) | E29 | P1 | 5 d | 4 d | 813 d | VELA-0201 |
-| 178 | [VELA-2903 SecNumCloud-qualified environment and hosted AI](epics/E29-enterprise.md) | E29 | P1 | 20 d | 15 d | 833 d | VELA-0003, VELA-1105, VELA-2902 |
-| 179 | [VELA-2905 ISO 27001 certification](epics/E29-enterprise.md) | E29 | P1 | 10 d | 7.5 d | 843 d | VELA-0507, VELA-0006 |
-| 180 | [VELA-0513 Customer-managed encryption keys](epics/E05-gdpr-security-audit.md) | E05 | P2 | 6 d | 4.5 d | 849 d | VELA-0502, VELA-2902 |
-| 181 | [VELA-1206 Self-hosted sovereign voice](epics/E12-voice.md) | E12 | P2 | 5 d | 3 d | 854 d | VELA-1204, VELA-2903 |
-| 182 | [VELA-2904 Customer sandbox](epics/E29-enterprise.md) | E29 | P2 | 6 d | 4.5 d | 860 d | VELA-2902 |
-| 183 | [VELA-2906 Additional countries](epics/E29-enterprise.md) | E29 | P2 | 5 d | 4 d | 865 d | VELA-1601 |
-| 184 | [VELA-2907 Export to a data warehouse](epics/E29-enterprise.md) | E29 | P2 | 5 d | 4 d | 870 d | VELA-0304, VELA-2701 |
+| 176 | [ORLA-2901 SCIM provisioning](epics/E29-enterprise.md) | E29 | P1 | 5 d | 4 d | 808 d | ORLA-0204 |
+| 177 | [ORLA-2902 Dedicated database per tenant](epics/E29-enterprise.md) | E29 | P1 | 5 d | 4 d | 813 d | ORLA-0201 |
+| 178 | [ORLA-2903 SecNumCloud-qualified environment and hosted AI](epics/E29-enterprise.md) | E29 | P1 | 20 d | 15 d | 833 d | ORLA-0003, ORLA-1105, ORLA-2902 |
+| 179 | [ORLA-2905 ISO 27001 certification](epics/E29-enterprise.md) | E29 | P1 | 10 d | 7.5 d | 843 d | ORLA-0507, ORLA-0006 |
+| 180 | [ORLA-0513 Customer-managed encryption keys](epics/E05-gdpr-security-audit.md) | E05 | P2 | 6 d | 4.5 d | 849 d | ORLA-0502, ORLA-2902 |
+| 181 | [ORLA-1206 Self-hosted sovereign voice](epics/E12-voice.md) | E12 | P2 | 5 d | 3 d | 854 d | ORLA-1204, ORLA-2903 |
+| 182 | [ORLA-2904 Customer sandbox](epics/E29-enterprise.md) | E29 | P2 | 6 d | 4.5 d | 860 d | ORLA-2902 |
+| 183 | [ORLA-2906 Additional countries](epics/E29-enterprise.md) | E29 | P2 | 5 d | 4 d | 865 d | ORLA-1601 |
+| 184 | [ORLA-2907 Export to a data warehouse](epics/E29-enterprise.md) | E29 | P2 | 5 d | 4 d | 870 d | ORLA-0304, ORLA-2701 |
 

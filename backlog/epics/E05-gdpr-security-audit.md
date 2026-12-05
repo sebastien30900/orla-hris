@@ -2,8 +2,8 @@
 
 Release: R0 then R1. Goal: pass a CIO's security questionnaire and a CHRO's GDPR audit with no surprises.
 
-### VELA-0501 Searchable audit log
-Priority: P0 · Release: R0 · Estimate: 4 d · Depends on: VELA-0203
+### ORLA-0501 Searchable audit log
+Priority: P0 · Release: R0 · Estimate: 4 d · Depends on: ORLA-0203
 
 As a CHRO, I want to know who changed a piece of data, when, through which channel (screen, API, assistant) and what the previous value was.
 
@@ -14,16 +14,16 @@ Acceptance criteria
 
 Starter code
 ```sql
-revoke update, delete on vela.audit_log from vela_app;
+revoke update, delete on orla.audit_log from orla_app;
 select at, actor->>'type' as channel, action, before->'title' as title_before, after->'title' as title_after
-from vela.audit_log where entity = 'position_version' and after->>'position_id' = :id order by at;
+from orla.audit_log where entity = 'position_version' and after->>'position_id' = :id order by at;
 ```
 
 Dev tips
 - Partition audit_log by month as volume grows; configurable retention period.
 
-### VELA-0502 Encryption of sensitive data
-Priority: P0 · Release: R1 · Estimate: 4 d · Depends on: VELA-0003
+### ORLA-0502 Encryption of sensitive data
+Priority: P0 · Release: R1 · Estimate: 4 d · Depends on: ORLA-0003
 
 As an employee, I want my IBAN and my social security number to be unreadable even to a database administrator.
 
@@ -44,8 +44,8 @@ export function seal(plain: string, dataKey: Buffer) {
 Dev tips
 - Key rotation without mass rewriting: key_id stored with each value.
 
-### VELA-0503 Retention periods and purge
-Priority: P1 · Release: R2 · Estimate: 5 d · Depends on: VELA-0501
+### ORLA-0503 Retention periods and purge
+Priority: P1 · Release: R2 · Estimate: 5 d · Depends on: ORLA-0501
 
 As the tenant's DPO (Data Protection Officer), I want retention periods per category (rejected candidates 2 years, payroll documents, data after departure) applied automatically.
 
@@ -62,13 +62,13 @@ await boss.schedule('retention.apply', '0 3 * * *');
 Dev tips
 - Anonymize rather than delete when aggregated history (past headcount) must stay accurate.
 
-### VELA-0504 Data subject rights: access, export, rectification
-Priority: P1 · Release: R2 · Estimate: 4 d · Depends on: VELA-0802
+### ORLA-0504 Data subject rights: access, export, rectification
+Priority: P1 · Release: R2 · Estimate: 4 d · Depends on: ORLA-0802
 
 As an employee, I want to download all my data and request a rectification.
 
 Acceptance criteria
-- JSON and PDF export of all the person's data, including history and conversations with Vela.
+- JSON and PDF export of all the person's data, including history and conversations with Orla.
 - A rectification request creates an action item for HR.
 
 Starter code
@@ -79,7 +79,7 @@ app.get('/v1/me/export', { schema: { operationId: 'exportMyData' } }, async (req
 Dev tips
 - Generate the export as a background job and send a temporary link.
 
-### VELA-0505 Records of processing, subprocessors and contracts
+### ORLA-0505 Records of processing, subprocessors and contracts
 Priority: P1 · Release: R1 · Estimate: 2 d · Depends on: none
 
 As a tenant DPO, I want the record of processing activities, the list of subprocessors (host, AI providers, email) and a template DPA.
@@ -95,8 +95,8 @@ docs/trust/subprocessors.md: name, purpose, country of processing, safeguards (D
 Dev tips
 - More a legal and product task than a dev one; dev provides the exact list of data flows.
 
-### VELA-0506 AI Act compliance for HR use cases
-Priority: P1 · Release: R3 · Estimate: 4 d · Depends on: VELA-1101
+### ORLA-0506 AI Act compliance for HR use cases
+Priority: P1 · Release: R3 · Estimate: 4 d · Depends on: ORLA-1101
 
 As a CHRO, I want to comply with the European AI regulation, which classifies recruiting and performance review as high-risk uses.
 
@@ -106,15 +106,15 @@ Acceptance criteria
 
 Starter code
 ```sql
-alter table vela.ai_usage add column decision_support boolean not null default false;
+alter table orla.ai_usage add column decision_support boolean not null default false;
 -- every proposal used for an HR decision is flagged and linked to the human decision
 ```
 
 Dev tips
 - Check the timeline for when the obligations apply at development time, it has changed.
 
-### VELA-0507 Penetration testing and hardening
-Priority: P1 · Release: R2 · Estimate: 5 d · Depends on: VELA-0305
+### ORLA-0507 Penetration testing and hardening
+Priority: P1 · Release: R2 · Estimate: 5 d · Depends on: ORLA-0305
 
 As a CIO, I want the report of a recent penetration test by a third party.
 
@@ -134,10 +134,10 @@ Dev tips
 
 The goal is to answer a CIO security questionnaire (CAIQ, SIG Lite, ANSSI hygiene guide, client-specific grids) in days, not weeks, with evidence rather than promises.
 
-### VELA-0508 Secure development lifecycle
-Priority: P0 · Release: R0 · Estimate: 3 d · Depends on: VELA-0002
+### ORLA-0508 Secure development lifecycle
+Priority: P0 · Release: R0 · Estimate: 3 d · Depends on: ORLA-0002
 
-As a CIO, I want proof that every change to Vela goes through automated security checks.
+As a CIO, I want proof that every change to Orla goes through automated security checks.
 
 Acceptance criteria
 - On every pull request: static analysis (Semgrep), dependency scan with blocking on high severity (osv-scanner), secret scanning (gitleaks), container image scan (Trivy).
@@ -154,8 +154,8 @@ Starter code
 Dev tips
 - Keep the pipeline under 10 minutes or people will route around it. Run heavy scans nightly, light ones on every PR.
 
-### VELA-0509 Strong authentication and session policies
-Priority: P0 · Release: R1 · Estimate: 3 d · Depends on: VELA-0202
+### ORLA-0509 Strong authentication and session policies
+Priority: P0 · Release: R1 · Estimate: 3 d · Depends on: ORLA-0202
 
 As an HRIS Admin, I want to enforce MFA, session length and IP restrictions per tenant.
 
@@ -165,12 +165,12 @@ Acceptance criteria
 - Optional IP allowlist for admin roles; login anomaly alerts (new country, impossible travel).
 
 Dev tips
-- Delegate to the identity provider (Keycloak or Zitadel) rather than coding MFA yourself; Vela only reads the acr claim and refuses sensitive routes without MFA.
+- Delegate to the identity provider (Keycloak or Zitadel) rather than coding MFA yourself; Orla only reads the acr claim and refuses sensitive routes without MFA.
 
-### VELA-0510 Security log export to the customer SIEM
-Priority: P1 · Release: R2 · Estimate: 3 d · Depends on: VELA-0501
+### ORLA-0510 Security log export to the customer SIEM
+Priority: P1 · Release: R2 · Estimate: 3 d · Depends on: ORLA-0501
 
-As a CIO, I want Vela security events in my SIEM.
+As a CIO, I want Orla security events in my SIEM.
 
 Acceptance criteria
 - Sign-ins, permission changes, exports, API client usage and admin actions streamed in near real time (syslog over TLS, HTTPS push, or pull API), JSON format with stable schema.
@@ -178,27 +178,27 @@ Acceptance criteria
 
 Starter code
 ```sql
-alter table vela.audit_log add column prev_hash bytea, add column row_hash bytea;
+alter table orla.audit_log add column prev_hash bytea, add column row_hash bytea;
 -- row_hash = sha256(prev_hash || canonical json of the row), computed by the audit trigger
 ```
 
-### VELA-0511 Security trust center and questionnaire pack
-Priority: P1 · Release: R2 · Estimate: 4 d · Depends on: VELA-0505, VELA-0507
+### ORLA-0511 Security trust center and questionnaire pack
+Priority: P1 · Release: R2 · Estimate: 4 d · Depends on: ORLA-0505, ORLA-0507
 
 As a salesperson, I want to send a CIO a complete security pack the same day.
 
 Acceptance criteria
 - Public trust page: hosting and subprocessors, certifications in progress, last pentest date, uptime history, security contact, vulnerability disclosure policy (security.txt).
 - Private pack under NDA: architecture diagram, data flows, DPA, pre-filled CAIQ and SIG Lite, ANSSI hygiene self-assessment, business continuity summary, pentest executive summary.
-- Vela itself drafts answers to a new questionnaire from the pack (with a human check before sending).
+- Orla itself drafts answers to a new questionnaire from the pack (with a human check before sending).
 
 Dev tips
 - Treat the pack like code: markdown in the repository, versioned, reviewed at each release.
 
-### VELA-0512 Reversibility plan and full data export
-Priority: P0 · Release: R2 · Estimate: 4 d · Depends on: VELA-0302, VELA-0504
+### ORLA-0512 Reversibility plan and full data export
+Priority: P0 · Release: R2 · Estimate: 4 d · Depends on: ORLA-0302, ORLA-0504
 
-As a CIO, I want to be sure I can leave Vela with all my data, history included.
+As a CIO, I want to be sure I can leave Orla with all my data, history included.
 
 Acceptance criteria
 - Full tenant export on demand: every table with effective-dated history, documents, audit log, in open formats (CSV plus JSON, documented schema), delivered on SFTP or signed download link.
@@ -210,11 +210,11 @@ Starter code
 -- every table carrying tenant_id must appear in the export manifest; CI fails otherwise
 select c.table_schema, c.table_name from information_schema.columns c
 where c.column_name = 'tenant_id'
-  and (c.table_schema || '.' || c.table_name) not in (select table_ref from vela.export_manifest);
+  and (c.table_schema || '.' || c.table_name) not in (select table_ref from orla.export_manifest);
 ```
 
-### VELA-0513 Customer-managed encryption keys
-Priority: P2 · Release: R7 · Estimate: 6 d · Depends on: VELA-0502, VELA-2902
+### ORLA-0513 Customer-managed encryption keys
+Priority: P2 · Release: R7 · Estimate: 6 d · Depends on: ORLA-0502, ORLA-2902
 
 As a CIO of a large account, I want sensitive data encrypted with a key I control and can revoke.
 
@@ -222,8 +222,8 @@ Acceptance criteria
 - Envelope encryption: a data key per tenant, wrapped by a key in the customer KMS (or an HSM at the hosting provider).
 - Revoking the key makes the tenant data unreadable within 15 minutes; documented and tested.
 
-### VELA-0514 Vulnerability disclosure and bug bounty
-Priority: P2 · Release: R4 · Estimate: 2 d · Depends on: VELA-0511
+### ORLA-0514 Vulnerability disclosure and bug bounty
+Priority: P2 · Release: R4 · Estimate: 2 d · Depends on: ORLA-0511
 
 As a CIO, I want to know that outside researchers can report flaws and are rewarded for it.
 

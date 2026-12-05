@@ -2,8 +2,8 @@
 
 Release: R2. The first business module after the foundations, and the one everyone uses every month. It must be flawless on French and UK rules and fully usable by voice.
 
-### VELA-1701 Time off types by country
-Priority: P0 · Release: R2 · Estimate: 4 d · Depends on: VELA-1601
+### ORLA-1701 Time off types by country
+Priority: P0 · Release: R2 · Estimate: 4 d · Depends on: ORLA-1601
 
 As an HRIS Admin, I want time off types by country (paid leave, RTT (French reduction of working time days), sick leave, sick child leave, family events, UK holiday), with a unit, with or without a balance, approval or information only, attachment and visibility.
 
@@ -14,7 +14,7 @@ Acceptance criteria
 Starter code
 ```sql
 create table absence.absence_type (
-  id uuid primary key default gen_random_uuid(), tenant_id uuid not null default vela.current_tenant(),
+  id uuid primary key default gen_random_uuid(), tenant_id uuid not null default orla.current_tenant(),
   country_code char(2) not null, code text not null, label jsonb not null,
   unit text not null check (unit in ('day','half_day','hour')), has_balance boolean not null,
   approval text not null check (approval in ('manager','none')),
@@ -24,10 +24,10 @@ create table absence.absence_type (
 ```
 
 Dev tips
-- One PostgreSQL schema per module (absence, recruiting...) with the same RLS; vela.secure_tables() should be generalized to schemas.
+- One PostgreSQL schema per module (absence, recruiting...) with the same RLS; orla.secure_tables() should be generalized to schemas.
 
-### VELA-1702 Balances and accruals
-Priority: P0 · Release: R2 · Estimate: 10 d · Depends on: VELA-1701, VELA-0905
+### ORLA-1702 Balances and accruals
+Priority: P0 · Release: R2 · Estimate: 10 d · Depends on: ORLA-1701, ORLA-0905
 
 As an employee, I want accurate balances: paid leave accrued every month in France (2.08 days, reference period June to May or calendar year), RTT according to the collective agreement, prorated holiday in the United Kingdom, with carry-over and expiry.
 
@@ -40,7 +40,7 @@ Acceptance criteria
 Starter code
 ```sql
 create table absence.balance_movement (
-  id bigint generated always as identity primary key, tenant_id uuid not null default vela.current_tenant(),
+  id bigint generated always as identity primary key, tenant_id uuid not null default orla.current_tenant(),
   employment_id uuid not null, absence_type_id uuid not null, period text not null,  -- e.g. CP-2026
   kind text not null check (kind in ('accrual','taken','adjustment','carry_over','expiry')),
   amount numeric(6,2) not null, effective_date date not null, source_id uuid);
@@ -52,8 +52,8 @@ Dev tips
 - This is the riskiest item in the release: start with it, have it validated by a payroll administrator, and keep the rules as data (country template) rather than code.
 - Accruals computed by an idempotent monthly job (one accrual per period and contract).
 
-### VELA-1703 Request, approve, cancel
-Priority: P0 · Release: R2 · Estimate: 6 d · Depends on: VELA-1702, VELA-1001
+### ORLA-1703 Request, approve, cancel
+Priority: P0 · Release: R2 · Estimate: 6 d · Depends on: ORLA-1702, ORLA-1001
 
 As an employee, I book time off in three taps or one sentence; my manager approves it from their to-dos; I can cancel.
 
@@ -75,8 +75,8 @@ app.post('/v1/absences', { schema: { operationId: 'requestAbsence', tags: ['Abse
 Dev tips
 - The dryRun returns the number of days counted and the balance afterwards: that is the voice confirmation card ("3 days, you will have 12 left").
 
-### VELA-1704 Public holidays and work calendars
-Priority: P0 · Release: R2 · Estimate: 3 d · Depends on: VELA-0601
+### ORLA-1704 Public holidays and work calendars
+Priority: P0 · Release: R2 · Estimate: 3 d · Depends on: ORLA-0601
 
 As an HRIS Admin, I want public holidays by country and region (Alsace-Moselle, Scotland) and work calendars (part time, non-working days).
 
@@ -96,10 +96,10 @@ export function easter(y: number) { const a = y % 19, b = Math.floor(y / 100), c
 Dev tips
 - Test bridge days and UK holidays falling on a weekend (substitute day).
 
-### VELA-1705 Team calendar and schedule
-Priority: P0 · Release: R2 · Estimate: 5 d · Depends on: VELA-1703, VELA-0403
+### ORLA-1705 Team calendar and schedule
+Priority: P0 · Release: R2 · Estimate: 5 d · Depends on: ORLA-1703, ORLA-0403
 
-As a manager, I see who is off or working remotely in my team, over a week or a month, and Vela flags critical overlaps.
+As a manager, I see who is off or working remotely in my team, over a week or a month, and Orla flags critical overlaps.
 
 Acceptance criteria
 - Week view on mobile, month view on desktop; the reason is only visible if permissions allow it (sick leave shown as "away" only).
@@ -109,16 +109,16 @@ Starter code
 ```sql
 select a.person_id, a.start_date, a.end_date, case when t.visible_to = 'hr' and not :is_hr then 'ABSENT' else t.code end
 from absence.absence a join absence.absence_type t on t.id = a.type_id
-where a.person_id in (select person_id from vela.visible_people(:me, 'absences.read', :from)) and daterange(a.start_date, a.end_date, '[]') && daterange(:from, :to, '[]');
+where a.person_id in (select person_id from orla.visible_people(:me, 'absences.read', :from)) and daterange(a.start_date, a.end_date, '[]') && daterange(:from, :to, '[]');
 ```
 
 Dev tips
 - Reuse the team calendar from the mockup (src/pages/Absences.tsx).
 
-### VELA-1706 Declarative remote work and cap
-Priority: P1 · Release: R2 · Estimate: 3 d · Depends on: VELA-1703
+### ORLA-1706 Declarative remote work and cap
+Priority: P1 · Release: R2 · Estimate: 3 d · Depends on: ORLA-1703
 
-As an employee, I declare my remote work days; Vela checks my country's weekly cap (3 by default, set by the HRIS Admin).
+As an employee, I declare my remote work days; Orla checks my country's weekly cap (3 by default, set by the HRIS Admin).
 
 Acceptance criteria
 - Cap checked in the form and by voice, with a clear message when it is exceeded.
@@ -130,10 +130,10 @@ where t.code = 'TELEWORK' and a.person_id = :me and date_trunc('week', a.start_d
 ```
 
 Dev tips
-- The cap is a country setting exposed to the assistant through VELA-1602.
+- The cap is a country setting exposed to the assistant through ORLA-1602.
 
-### VELA-1707 Attachments and sick leave
-Priority: P1 · Release: R2 · Estimate: 3 d · Depends on: VELA-1703, VELA-0805
+### ORLA-1707 Attachments and sick leave
+Priority: P1 · Release: R2 · Estimate: 3 d · Depends on: ORLA-1703, ORLA-0805
 
 As an employee, I attach a supporting document; for sick leave in France it is required and visible to HR only.
 
@@ -148,10 +148,10 @@ if (type.attachment === 'required' && !req.body.attachmentId) throw new Problem(
 Dev tips
 - Health category: the strictest retention period and permissions.
 
-### VELA-1708 Time off by voice
-Priority: P0 · Release: R2 · Estimate: 3 d · Depends on: VELA-1703, VELA-1201
+### ORLA-1708 Time off by voice
+Priority: P0 · Release: R2 · Estimate: 3 d · Depends on: ORLA-1703, ORLA-1201
 
-As an employee, I say "Book me off next Friday and Monday"; Vela interprets the relative dates, shows me the day count and remaining balance, then submits after I say yes.
+As an employee, I say "Book me off next Friday and Monday"; Orla interprets the relative dates, shows me the day count and remaining balance, then submits after I say yes.
 
 Acceptance criteria
 - Relative dates resolved in the time zone of the person's site; ambiguities turned into a question.

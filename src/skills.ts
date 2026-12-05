@@ -10,6 +10,7 @@ import { hash } from './team';
 import { orgPeople } from './OrgChart';
 import { norm, addDays, diffDays, nextBusinessDay, weekday } from './util';
 import { LANG, tr } from './i18n';
+import { badgesOf } from './gamification';
 
 export type Level = 1 | 2 | 3;
 export const LEVELS = ['', 'Débutant', 'Avancé', 'Expert'] as const;
@@ -116,7 +117,7 @@ export function skillsOf(s: State, who: string): SkillE[] {
   return base.slice(0, 3).map(([name, l], i) => ({ name, level: Math.max(1, Math.min(3, l + (((r * 10 + i) | 0) % 3 === 0 ? 1 : 0))) as Level, added: '2025-06-02', src: 'moi' }));
 }
 
-export type Proof = { endorse: Endorse[]; mgr?: Endorse; test?: { course: string; title: string; score: number; date: string }; review?: string };
+export type Proof = { endorse: Endorse[]; mgr?: Endorse; test?: { course: string; title: string; score: number; date: string }; badge?: { id: string; label: string; ico: string; date: string; until?: string }; review?: string };
 /** Ce qui rend une compétence crédible : recommandations, recommandation du manager, test réussi, point fort en revue. */
 export function proofOf(s: State, who: string, skill: string, opts: { review?: boolean } = {}): Proof {
   const endorse = s.talent.endorse.filter(e => e.who === who && same(e.skill, skill) && e.date <= s.today);
@@ -125,10 +126,26 @@ export function proofOf(s: State, who: string, skill: string, opts: { review?: b
   const test = s.talent.cfg.fromTraining ? testsOf(s, who).find(t => same(t.skill, skill)) : undefined;
   const review = opts.review ? s.forms.find(f => f.person === who && f.tpl === 'revue' && String(f.ans?.['sk:top'] ?? '').split('|').some(x => same(x, skill))) : undefined;
   const revJ = opts.review && who === 'journeh' && s.journey.done.strengths?.some(x => same(x, skill));
-  return { endorse, mgr, test: test && { course: test.course, title: test.title, score: test.score, date: test.date }, review: review ? (review.label ?? 'Revue annuelle 2026') : revJ ? 'Revue annuelle 2027' : undefined };
+  const bd = badgeProof(s, who, skill);
+  return { endorse, mgr, test: test && { course: test.course, title: test.title, score: test.score, date: test.date }, badge: bd, review: review ? (review.label ?? 'Revue annuelle 2026') : revJ ? 'Revue annuelle 2027' : undefined };
 }
 /** Poids d'une compétence pour trier et pour la correspondance avec une offre. */
-export const weight = (sk: SkillE, p: Proof) => sk.level + Math.min(3, p.endorse.length) * 0.4 + (p.mgr ? 0.8 : 0) + (p.test ? 1 : 0);
+export const weight = (sk: SkillE, p: Proof) => sk.level + Math.min(3, p.endorse.length) * 0.4 + (p.mgr ? 0.8 : 0) + (p.test ? 1 : p.badge ? 0.6 : 0);
+
+/** Badge obtenu par une formation qui développe cette compétence : il devient une preuve sur la compétence. */
+export function badgeProof(s: State, who: string, skill: string): Proof['badge'] {
+  for (const b of badgesOf(s, who)) {
+    if (b.def.rule.kind !== 'course') continue;
+    const course = s.learning.courses.find(c => c.id === (b.def.rule as { course: string }).course);
+    if (course?.skills?.some(k => same(k.name, skill))) return { id: b.def.id, label: b.def.label, ico: b.def.ico, date: b.date, until: b.until };
+  }
+  return undefined;
+}
+/** Badges qui ne prouvent aucune compétence du profil : certifications, formations obligatoires, accompagnement. */
+export function otherBadges(s: State, who: string) {
+  const used = new Set(skillsOf(s, who).map(k => badgeProof(s, who, k.name)?.id).filter(Boolean));
+  return badgesOf(s, who).filter(b => !used.has(b.def.id));
+}
 
 /** Formations terminées avec un test réussi, et les compétences qu'elles valident. */
 export function testsOf(s: State, who: string) {
@@ -168,6 +185,7 @@ export function proofLine(p: Proof) {
   const n = p.endorse.length;
   const EN = LANG === 'en';
   const parts = [n ? (EN ? `${n} endorsement${n > 1 ? 's' : ''}` : `${n} recommandation${n > 1 ? 's' : ''}`) : '', p.mgr ? (EN ? 'manager included' : 'dont le manager') : '', p.test ? (EN ? `test passed (${p.test.score}%)` : `test réussi (${p.test.score} %)`) : ''];
+  if (p.badge && !p.test) parts.push(EN ? `badge ${tr(p.badge.label) ?? p.badge.label}` : `badge ${p.badge.label}`);
   return parts.filter(Boolean).join(', ') || (EN ? 'Self-declared' : 'Déclarée');
 }
 

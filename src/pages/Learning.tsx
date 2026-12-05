@@ -199,7 +199,7 @@ function SkillOutcome({ course }: { course: string }) {
 function UpLevel({ name, l }: { name: string; l: Level }) { const { s, act } = useStore(); useEffect(() => { act.setSkill(meId(s), name, l, 'formation'); }, []); return null; }
 
 // ---------- Lecteur e-learning : présentation, vidéo, quiz, avis ----------
-function Player({ id, onClose }: { id: string; onClose: () => void }) {
+export function Player({ id, onClose }: { id: string; onClose: () => void }) {
   const { s, act } = useStore();
   const c = courseOf(s, id)!;
   const me = meId(s);

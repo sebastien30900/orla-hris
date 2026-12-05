@@ -3,6 +3,7 @@ import { TRGridSettings, TRVisibility } from './SettingsTalentReview';
 import { RepPeers } from './SettingsPeers';
 import { HomeSettings } from './SettingsHome';
 import { ApiOpen } from './SettingsApi';
+import { EnvList, EnvCopy, AuditLog } from './SettingsEnv';
 import { GamifKudos, GamifBadges, GamifRhythm, GamifNotifs } from './Recognition';
 import { JourneyPlans, ActorChecklists } from './SettingsJourney';
 import { PolicyDocs, PolicyGaps, PolicyQuestions, PolicyNote, PolicyAssistant } from './SettingsPolicies';
@@ -59,6 +60,11 @@ export const MODULES: Mod[] = [
     { id: 'confid', label: 'Confidentialité', keys: 'seuil anonymat confidentialité' }, { id: 'exports', label: 'Exports planifiés', keys: 'export excel planifié' }] },
   { id: 'integrations', label: 'Intégrations', ico: '⇄', desc: 'API ouverte, export complet, paie, SSO, agendas, signature, job boards, export SFTP', secs: [
     { id: 'liste', label: 'API et intégrations', keys: 'paie sftp export csv sso entra yousign slack api clé key webhook ouverte données export complet power bi snowflake' }] },
+  { id: 'environnements', label: 'Environnements', ico: '◫', desc: 'Production, préproduction et test, rafraîchissement, copie du paramétrage en production avec Orla', secs: [
+    { id: 'liste', label: 'Environnements', keys: 'environnement production préproduction preprod test sandbox bac à sable rafraîchir rafraîchissement copie données fictives' },
+    { id: 'copie', label: 'Copier en production', keys: 'copier copie paramétrage préprod prod production migration conflit interface restauration' }] },
+  { id: 'audit', label: 'Journal d’audit', ico: '☰', desc: 'Qui a fait quoi, quand, avant et après : écritures, suppressions, paramétrage, exports, actions d’Orla', secs: [
+    { id: 'journal', label: 'Journal d’audit', keys: 'journal audit log logs trace historique qui a modifié supprimé suppression écriture modification orla api traçabilité' }] },
   { id: 'acces', label: 'Rôles et accès', ico: '⛨', desc: 'Rôles, périmètres et exceptions par personne', secs: [] },
 ];
 
@@ -87,9 +93,9 @@ const FAMILIES: { t: string; ids: string[] }[] = [
   { t: 'Organisation et accès', ids: ['core', 'acces', 'flux', 'general'] },
   { t: 'Temps et politiques', ids: ['absences', 'politiques', 'actions'] },
   { t: 'Talent', ids: ['recrutement', 'onboarding', 'formation', 'formulaires', 'talentreview', 'compensation', 'reconnaissance'] },
-  { t: 'Données et système', ids: ['reporting', 'integrations'] },
+  { t: 'Données et système', ids: ['reporting', 'integrations', 'environnements', 'audit'] },
 ];
-const MOD_ICO: Record<string, IconName> = { talentreview: 'target', general: 'gear', politiques: 'book', flux: 'flow', actions: 'check', core: 'org', absences: 'cal', formation: 'grad', reconnaissance: 'star', recrutement: 'brief', onboarding: 'arrive', formulaires: 'file', compensation: 'euro', reporting: 'chart', integrations: 'plug', acces: 'shield' };
+const MOD_ICO: Record<string, IconName> = { talentreview: 'target', general: 'gear', politiques: 'book', flux: 'flow', actions: 'check', core: 'org', absences: 'cal', formation: 'grad', reconnaissance: 'star', recrutement: 'brief', onboarding: 'arrive', formulaires: 'file', compensation: 'euro', reporting: 'chart', integrations: 'plug', acces: 'shield', environnements: 'layers', audit: 'list' };
 const ADMIN_CHIPS = ['Le télétravail doit être validé par le manager', 'Vérifie que le paramétrage respecte les politiques RH', 'Envoie l’enquête à froid à 2 mois', 'Passe Orféo UK en palette Forêt'];
 
 function AdminHome() {
@@ -124,7 +130,7 @@ function AdminHome() {
         <div className="adm-hchips">{ADMIN_CHIPS.map(c => <button key={c} type="button" onClick={() => send(c)}>{c}</button>)}</div>
       </section>
       <section className="card adm-recent">
-        <div className="card-h"><h3>Modifié récemment</h3><span className="faint">Tout est tracé</span></div>
+        <div className="card-h"><h3>Modifié récemment</h3><button className="btn sm ghost" onClick={() => act.go('parametrage', 'audit/journal')} data-testid="adm-audit">Tout est tracé : journal d’audit</button></div>
         {shown.map((r, i) => (
           <div key={i} className="adm-rr"><span className="adm-rico"><Icon n="spark" s={15} /></span><div><b>{r.t}</b><small className="faint">{r.by ? `${r.by} avec Orla · ${r.when}` : r.when}</small></div>{r.go && <button className="btn sm ghost" onClick={() => act.go('parametrage', r.go!)}>Voir</button>}</div>
         ))}
@@ -204,6 +210,9 @@ function Section({ mod, sec }: { mod: string; sec: string }) {
     case 'reporting/peers': return <RepPeers />;
     case 'reporting/confid': return <Confid />;
     case 'reporting/exports': return <Exports />;
+    case 'environnements/liste': return <EnvList />;
+    case 'environnements/copie': return <EnvCopy />;
+    case 'audit/journal': return <AuditLog />;
     case 'integrations/liste': return <><ApiOpen /><Integrations /></>;
     default: return null;
   }

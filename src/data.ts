@@ -277,6 +277,8 @@ export const suggestionsFor = (jobId: string) => SUGGESTIONS[jobId] ?? SUGGESTIO
 
 export const DEFAULT_CONFIG = {
   ceoGradeThreshold: 'G10',
+  /** Repère sur les champs du dossier modifiés depuis moins de N jours (0 : désactivé). */
+  fieldMarkDays: 90,
   /** Reconnaissance : kudos, badges de compétence, rythme d'apprentissage, notifications (voir gamifConfig.ts). */
   gamif: JSON.parse(JSON.stringify(DEFAULT_GAMIF)) as GamifCfg,
   /** Page d'accueil : liens utiles et anniversaires affichés par rôle (Administration > Général > Page d'accueil). */

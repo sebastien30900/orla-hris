@@ -1,3 +1,5 @@
+import { seedEnvs, EnvState, CfgChange } from './envs';
+import type { AuditEntry, EnvId } from './audit';
 import type { Done } from './journey';
 import type { RepConfig, Ind, RepRole } from './reporting/catalog';
 import { DEFAULT_PEER, PeerCfg } from './reporting/peers';
@@ -73,6 +75,10 @@ export interface State {
   kudos: Kudo[]; badgeGrants: BadgeGrant[]; prefs: Record<string, Prefs>;
   /** Talent review : grille performance / potentiel, séances, positions datées, successeurs, risque de départ. */
   talentReview: TRState;
+  /** Environnements du client (prod, préprod, test) et copie de paramétrage. */
+  envs: EnvState;
+  /** Journal d'audit des actions faites pendant la session (le reste vient de l'historique d'Orféo). */
+  audit: AuditEntry[]; auditQ?: { q?: string; kind?: string; via?: string; env?: string };
 }
 
 /** Libre-service collaborateur : demandes faites via Orla pendant la démo. */
@@ -97,6 +103,7 @@ const initial = (): State => ({
   learning: { courses: COURSES.map(c => ({ ...c, sessions: c.sessions?.map(x => ({ ...x })) })), enroll: SEED_ENROLL.map(e => ({ ...e })) },
   kudos: SEED_KUDOS.map(k => ({ ...k })), badgeGrants: SEED_GRANTS.map(g => ({ ...g })), prefs: {},
   talentReview: seedTalentReview(),
+  envs: seedEnvs(), audit: [],
 });
 
 export type Campaign = { id: string; label: string; scope: string; by: Role; launchedAt: string; open: string; selfDue: string; mgrDue: string; calib: string; people: number; managers: number; joiners: number; upward: boolean };
@@ -245,6 +252,29 @@ function makeActions(set: (u: Updater) => void, get: () => State) {
     markAllRead: (notifIds: string[], mailIds: string[]) => set(s => ({ ...s, notifs: s.notifs.map(n => notifIds.includes(n.id) ? { ...n, read: true } : n), seenMails: [...(s.seenMails ?? []), ...mailIds] })),
     setDate: (d: string) => set(s => automate({ ...s, today: d })),
     reset: () => set(() => initial()),
+    envOpen: (id: EnvId) => set(s => ({ ...s, envs: { ...s.envs, current: id } })),
+    envSet: (id: EnvId, patch: Partial<EnvState['info']['prod']>) => set(s => ({ ...s, envs: { ...s.envs, info: { ...s.envs.info, [id]: { ...s.envs.info[id], ...patch } } } })),
+    envRefresh: (id: EnvId, mask?: boolean) => {
+      set(s => ({ ...s, envs: { ...s.envs, info: { ...s.envs.info, [id]: { ...s.envs.info[id], refreshing: 1, mask: mask ?? s.envs.info[id].mask } } } }));
+      setTimeout(() => {
+        set(s => ({ ...s, envs: { ...s.envs, pending: id === 'preprod' ? [] : s.envs.pending, info: { ...s.envs.info, [id]: { ...s.envs.info[id], refreshing: undefined, refreshedAt: s.today } } },
+          notifs: [...s.notifs, { id: uid('n'), date: s.today, role: 'rh', text: id === 'preprod' ? 'La préproduction est prête : données et paramétrage de production du jour.' : 'L’environnement de test est prêt : paramétrage de production, données fictives.', page: 'parametrage' }] }));
+        toast(id === 'preprod' ? 'Préproduction rafraîchie' : 'Environnement de test rafraîchi');
+      }, 2200);
+    },
+    envCopy: (items: { id: string; choice?: string; choiceL?: [string, string] }[]) => set(s => {
+      const take = items.filter(i => i.choice !== 'skip' && i.choice !== 'prod');
+      const ids = new Set(items.filter(i => i.choice !== 'skip').map(i => i.id));
+      const restore: CfgChange[] = s.envs.pending.filter(p => ids.has(p.id));
+      const rec = { id: uid('cp'), date: s.today, by: ROLE_PERSON[s.role], items: restore.map(p => ({ label: p.label, choice: items.find(i => i.id === p.id)?.choiceL })), restore };
+      void take;
+      return { ...s, envs: { ...s.envs, pending: s.envs.pending.filter(p => !ids.has(p.id)), copies: [rec, ...s.envs.copies] } };
+    }),
+    envUndo: (copyId: string) => set(s => {
+      const c = s.envs.copies.find(x => x.id === copyId); if (!c || c.undone) return s;
+      return { ...s, envs: { ...s.envs, pending: [...c.restore, ...s.envs.pending], copies: s.envs.copies.map(x => x.id === copyId ? { ...x, undone: true } : x) } };
+    }),
+    auditFilter: (q: State['auditQ']) => set(s => ({ ...s, auditQ: q })),
     setConfig: (patch: Partial<Config>) => set(s => ({ ...s, config: { ...s.config, ...patch } })),
 
     createPositions: (data: Partial<Position> & { title: string }, count: number, submit: boolean | 'approved' = true) => {
@@ -531,13 +561,18 @@ function makeActions(set: (u: Updater) => void, get: () => State) {
   return a;
 }
 
+type Act0 = ReturnType<typeof makeActions>;
+let wrapper: ((a: Act0, get: () => State, set: (u: Updater) => void) => Act0) | null = null;
+/** Le journal d'audit enveloppe les actions du store (voir audit.ts). */
+export const setActionWrapper = (w: typeof wrapper) => { wrapper = w; };
+
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [s, setS] = useState<State>(initial);
   const ref = useRef(s); ref.current = s;
   const set = useCallback((u: Updater) => setS(prev => { const n = u(prev); ref.current = n; return n; }), []);
   const get = useCallback(() => ref.current, []);
   const actRef = useRef<ReturnType<typeof makeActions>>();
-  if (!actRef.current) actRef.current = makeActions(set, get);
+  if (!actRef.current) { const a = makeActions(set, get); actRef.current = wrapper ? wrapper(a, get, set) : a; }
   useEffect(() => { window.scrollTo?.(0, 0); }, [s.page]);
   return <StoreCtx.Provider value={{ s, set, get, act: actRef.current }}>{children}</StoreCtx.Provider>;
 }

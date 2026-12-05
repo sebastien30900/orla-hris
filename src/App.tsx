@@ -1,3 +1,4 @@
+import { EnvBanner } from './pages/SettingsEnv';
 import { KudoHost } from './pages/Recognition';
 import { Bell, Settings as SettingsMenu, ProxyBanner } from './TopMenus';
 import React, { useEffect, useState } from 'react';
@@ -38,6 +39,7 @@ import { BrandHost } from './Hosts';
 import { Icon, IconName } from './icons';
 import { TalentTabs, HelpHeaders, useNarrow, DemoPersona } from './simplify';
 import './simplify.css';
+import './envAudit.css';
 
 type NavItem = { id: string; label: string; ico: IconName; soon?: boolean; count?: number; bottom?: boolean; talent?: boolean };
 
@@ -242,7 +244,7 @@ export function App() {
           {narrow && <DemoPersona compact />}
           <span className="top-icons"><Bell /><SettingsMenu /></span>
         </header>
-        <ProxyBanner /><KudoHost />
+        <ProxyBanner /><EnvBanner /><KudoHost />
         <main className="content">{(s.role === 'hrbp' || s.role === 'drh') && TALENT_PAGES.includes(s.page) && <TalentTabs />}{page}</main><HelpHeaders />
       </div>
 

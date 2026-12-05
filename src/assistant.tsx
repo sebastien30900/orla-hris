@@ -1,3 +1,4 @@
+import { runAsOrla } from './audit';
 import { SEEDED_JOBS } from './data';
 import { LANG, trText, t as tx } from './i18n';
 import React, { useEffect, useRef, useState } from 'react';
@@ -432,7 +433,7 @@ export function Assistant({ onClose }: { onClose: () => void }) {
   const doConfirm = (id: string, ok: boolean) => {
     setMsgs(x => x.map(m => {
       if (m.id !== id || m.kind !== 'confirm' || m.state !== 'pending') return m;
-      if (ok) { const r = trText(m.run(m.file)); setTimeout(() => { push({ id: mid(), kind: 'sys', text: '✓ ' + r }); if (voiceOut) speak(r); }, 0); act.log(m.title); }
+      if (ok) { const r = trText(runAsOrla(m.title, get(), () => m.run(m.file))); setTimeout(() => { push({ id: mid(), kind: 'sys', text: '✓ ' + r }); if (voiceOut) speak(r); }, 0); act.log(m.title); }
       return { ...m, state: ok ? 'done' : 'cancelled' };
     }));
   };

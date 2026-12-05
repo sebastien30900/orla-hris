@@ -20,6 +20,7 @@ import { policyGaps, polTitle, ruleText } from './policies';
 import { reportAdmin } from './reportVoice';
 import { peerVoice } from './peerVoice';
 import { homeVoice, apiVoice } from './homeVoice';
+import { envVoice } from './envVoice';
 import { objVoice } from './objVoice';
 import { addDays } from './util';
 import { fmtDate, norm, uid } from './util';
@@ -775,6 +776,7 @@ export function v15Voice(text: string, c: VCtx): VReply | null {
   const g = gamifVoice(text, c); if (g) return g;
   if (c.s.role === 'journeh') return null;
   const tv = talentReviewVoice(text, c); if (tv) return tv;
+  const ev = envVoice(text, c); if (ev) return ev;
   const hv = homeVoice(text, c) ?? apiVoice(text, c); if (hv) return hv;
   const t0 = norm(text);
   const eng = looksEnglish(t0);

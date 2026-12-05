@@ -1,4 +1,6 @@
 import { DEFAULT_GAMIF, GamifCfg } from './gamifConfig';
+import { DEFAULT_HOME, HomeCfg } from './homeConfig';
+import { DEFAULT_API, ApiCfg } from './apiConfig';
 // Données fictives de l'entreprise Orféo (340 salariés) et du scénario Leïla.
 
 export type Role = 'rh' | 'hrbp' | 'recruteur' | 'drh' | 'ceo' | 'manager' | 'collab' | 'journeh';
@@ -279,6 +281,10 @@ export const DEFAULT_CONFIG = {
   ceoGradeThreshold: 'G10',
   /** Reconnaissance : kudos, badges de compétence, rythme d'apprentissage, notifications (voir gamifConfig.ts). */
   gamif: JSON.parse(JSON.stringify(DEFAULT_GAMIF)) as GamifCfg,
+  /** Page d'accueil : liens utiles et anniversaires affichés par rôle (Administration > Général > Page d'accueil). */
+  home: JSON.parse(JSON.stringify(DEFAULT_HOME)) as HomeCfg,
+  /** Plateforme ouverte : clés d'API et webhooks (Administration > Intégrations). */
+  api: JSON.parse(JSON.stringify(DEFAULT_API)) as ApiCfg,
   /** Relance des validations en attente depuis plus de N jours (option de l'administration). */
   staleApprovals: { on: true, days: 5 },
   /** Objectifs individuels reliés aux priorités de l'entreprise (option de l'administration). */

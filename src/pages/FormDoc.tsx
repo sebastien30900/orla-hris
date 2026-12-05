@@ -1,6 +1,7 @@
 // Formulaire complet, façon suites SIRH : en-tête collaborateur, workflow, sections du modèle.
 // Trois modèles détaillés : revue annuelle (objectifs, compétences, notes calculées), entretien de parcours professionnel, bien-être.
 // Affiché en fenêtre ou en page (page « formulaire », à côté d’Orla qui peut le remplir en discutant).
+import { riskOf, RISK_L, Risk } from '../talentReview';
 import { KudosRecap } from './Recognition';
 import { StrengthsPick } from './Skills';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -241,6 +242,7 @@ export function FormDoc({ f, mode, onClose, onProfile, inline }: { f: FormInst; 
               {typeof a.global === 'number' && <p className="fd-def"><b>{PERF_L[clamp(Number(a.global))]}</b> : {PERF_D[clamp(Number(a.global))]}</p>}
               {typeof a.global === 'number' && f.selfPerf && Math.abs(f.selfPerf - Number(a.global)) >= 2 && <div className="fm-alert">Écart de {Math.round(Math.abs(f.selfPerf - Number(a.global)))} points avec l’auto-évaluation de {fn} ({f.selfPerf}/5). À préparer pour l’entretien et la calibration.</div>}
               <TextAI label="Commentaire global (obligatoire)" value={String(a.comment ?? '')} onChange={v => set('comment', v)} demo={`${fn} a très bien piloté le lancement du module de suivi, il a su embarquer les Sales et le support. Il peut déléguer davantage et formaliser plus tôt les arbitrages avec la tech.`} disabled={!canMgr} />
+              {!f.past && s.talentReview.cfg.riskInForm && p && <RiskAsk pid={p.id} edit={canMgr} />}
             </>}
             {selfDone && a.selfComment ? <div className="fd-quote"><small className="faint">{`Bilan ${deN(fn)}`}</small><p>{String(a.selfComment)}</p></div> : null}
           </section>
@@ -375,4 +377,16 @@ export function finalPatch(s: S, f: FormInst, mode: 'self' | 'mgr', a: Ans, wb?:
   if (!String(a['p:actions'] ?? '').trim()) return { err: 'Indique les actions décidées avant de clore l’entretien.' };
   const patch: Partial<FormInst> = { ans: a, mgrStatus: 'termine' };
   return { patch, toast: `Formulaire envoyé. Étape suivante : ${next(patch)}` };
+}
+
+/** Risque de départ demandé au manager dans la revue (option de l'Admin HRIS), enregistré tout de suite dans la talent review. */
+function RiskAsk({ pid, edit }: { pid: string; edit: boolean }) {
+  const { s, act } = useStore();
+  const rk = riskOf(s.talentReview, pid);
+  return (
+    <div className="field" data-testid="form-risk"><label>Risque de départ <small className="faint">visible par les RH et la talent review, jamais par le collaborateur</small></label>
+      <div className="seg" role="group" aria-label="Risque de départ">{([1, 2, 3] as Risk[]).map(k => <button key={k} type="button" disabled={!edit} className={rk?.level === k ? 'on' : ''} onClick={() => { act.trSetRisk(pid, k, 'Revue annuelle 2026'); act.toast(`Risque de départ ${RISK_L[k].toLowerCase()} enregistré`); }}>{RISK_L[k]}</button>)}</div>
+      {rk && <small className="faint">{`Dernière évaluation le ${fmtDate(rk.date, { short: true })} (${rk.src.toLowerCase()})`}</small>}
+    </div>
+  );
 }

@@ -35,7 +35,7 @@ const WORDS: Record<string, number> = { un: 1, une: 1, deux: 2, trois: 3, quatre
 
 const SUGGESTIONS: Record<Role, string[]> = {
   rh: ['Où sommes-nous sous le marché en rémunération ?', 'Quelle est l’attrition du département Tech ?', 'Crée deux positions de product project manager sous Marc', 'Génère l’annonce et diffuse-la', 'Passe Leïla en entretien', 'Refuse poliment tous les autres candidats', 'Où en est l’arrivée de Leïla ?'],
-  hrbp: ['Quels événements RH sur mon périmètre ce mois-ci ?', 'Quelle est l’attrition du département Tech ?', 'Quelle fourchette de marché pour un product manager G9 ?'],
+  hrbp: ['Lance une talent review sur le département Produit', 'Quels événements RH sur mon périmètre ce mois-ci ?', 'Quelle est l’attrition du département Tech ?', 'Quelle fourchette de marché pour un product manager G9 ?'],
   recruteur: ['Quelle fourchette de marché pour un product manager G9 ?', 'Quels sont les meilleurs candidats ?', 'Passe Paul Mercier en entretien'],
   drh: ['Quel est l’absentéisme à Nantes ?', 'Où sommes-nous sous le marché en rémunération ?', 'Valide les positions en attente', 'Qu’est-ce qui attend ma validation ?'],
   ceo: ['Quelle est l’attrition du département Tech ?', 'Combien de salariés à Londres ?', 'Valide les positions de product project manager', 'Combien coûtent ces deux postes ?'],
@@ -54,6 +54,7 @@ const PAGE_CHIPS: Record<string, Partial<Record<Role, string[]>>> = {
     manager: ['Valide la formation d’Élise', 'Inscris-moi à la formation feedback'], hrbp: ['Où en est le module phishing ?', 'Assigne la formation négociation à Hugo et Sami', 'Crée une formation Pitcher son produit en présentiel le 15 février à Lyon, 12 places, validation manager'],
     drh: ['Où en est le module phishing ?'], collab: ['Quelles formations sont obligatoires ?', 'Lance l’e-learning phishing', 'Inscris-moi à la formation prise de parole'], recruteur: ['Quelles formations sont obligatoires ?'], ceo: ['Quelles formations sont obligatoires ?'],
   },
+  talentreview: { hrbp: ['Lance une talent review sur le département Produit', 'Démarre la séance', 'Qui sont les successeurs de Marc ?'], drh: ['Lance une talent review sur l’équipe de Thomas', 'Démarre la séance', 'Qui sont les successeurs de Claire ?'] },
   parametrage: { rh: ['Passe Orféo UK en palette Forêt', 'Le télétravail doit être validé par le manager', 'Envoie l’enquête à froid à 2 mois'], drh: ['Passe Orféo UK en palette Forêt'] },
 };
 const pageChips = (st: State) => PAGE_CHIPS[st.page]?.[st.role] ?? [];

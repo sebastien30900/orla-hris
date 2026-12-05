@@ -28,6 +28,7 @@ import type { ConfirmAttach } from './selfservice';
 import { LANG, t as tx } from './i18n';
 import { veilleVoice } from './veilleVoice';
 import { gamifVoice } from './gamifVoice';
+import { talentReviewVoice } from './talentReviewVoice';
 
 type Act = ReturnType<typeof useStore>['act'];
 export type VCtx = { s: State; act: Act; confirm: (title: string, rows: [string, string][], run: (file?: AbsFile) => string, label?: string, attach?: ConfirmAttach) => void };
@@ -772,6 +773,7 @@ const toFr = (t: string) => EN_FR.reduce((x, [re, to]) => x.replace(re, to), t.r
 export function v15Voice(text: string, c: VCtx): VReply | null {
   const g = gamifVoice(text, c); if (g) return g;
   if (c.s.role === 'journeh') return null;
+  const tv = talentReviewVoice(text, c); if (tv) return tv;
   const t0 = norm(text);
   const eng = looksEnglish(t0);
   const t = eng ? norm(toFr(t0)) : t0;

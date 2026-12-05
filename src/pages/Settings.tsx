@@ -1,4 +1,5 @@
 // Centre d'administration : une entrée par module, une recherche transverse, des rubriques par module.
+import { TRGridSettings, TRVisibility } from './SettingsTalentReview';
 import { RepPeers } from './SettingsPeers';
 import { GamifKudos, GamifBadges, GamifRhythm, GamifNotifs } from './Recognition';
 import { JourneyPlans, ActorChecklists } from './SettingsJourney';
@@ -45,6 +46,8 @@ export const MODULES: Mod[] = [
     { id: 'delais', label: 'Étapes automatiques', keys: 'délai bienvenue promesse informations it questionnaire' }, { id: 'checklists', label: 'Checklists par acteur', keys: 'checklist manager rh it hrbp buddy collaborateur matériel accès rapport d’étonnement' }, { id: 'survey', label: 'Questionnaire à 3 mois', keys: 'enquête nouveaux embauchés' }] },
   { id: 'formulaires', label: 'Formulaires et performance', ico: '▭', desc: 'Modèles de formulaires, périodes d’objectifs', secs: [
     { id: 'modeles', label: 'Modèles de formulaires', keys: 'revue annuelle entretien de parcours professionnel essai feedback' }, { id: 'periodes', label: 'Périodes d’objectifs', keys: 'objectif période semestre smart' }, { id: 'liens', label: 'Objectifs d’entreprise', keys: 'objectif priorité entreprise relier okr alignement pays groupe' }, { id: 'cascade', label: 'Objectifs d’équipe et visibilité', keys: 'objectif équipe cascade public privé profil organigramme' }] },
+  { id: 'talentreview', label: 'Talent review', ico: '▣', desc: 'Grille 9 ou 12 cases, axes, visibilité des successeurs par rôle, risque de départ', secs: [
+    { id: 'grille', label: 'Grille et axes', keys: 'talent review 9 box nine box 12 cases grille performance potentiel axe matrice succession horizon' }, { id: 'visibilite', label: 'Visibilité et risque de départ', keys: 'successeur succession visibilité rôle profil privé risque de départ rétention manager' }] },
   { id: 'compensation', label: 'Compensation', ico: '€', desc: 'Grades et bandes de salaire, règles du benchmark', secs: [
     { id: 'bandes', label: 'Grades et bandes', keys: 'grade bande salaire minimum maximum' }, { id: 'bench', label: 'Benchmark', keys: 'marché compa-ratio veille' }] },
   { id: 'reporting', label: 'Reporting', ico: '▤', desc: 'Indicateurs et formules, affichage par rôle, benchmark entre entreprises, confidentialité, exports planifiés', secs: [
@@ -81,10 +84,10 @@ export function Settings() {
 const FAMILIES: { t: string; ids: string[] }[] = [
   { t: 'Organisation et accès', ids: ['core', 'acces', 'flux', 'general'] },
   { t: 'Temps et politiques', ids: ['absences', 'politiques', 'actions'] },
-  { t: 'Talent', ids: ['recrutement', 'onboarding', 'formation', 'formulaires', 'compensation', 'reconnaissance'] },
+  { t: 'Talent', ids: ['recrutement', 'onboarding', 'formation', 'formulaires', 'talentreview', 'compensation', 'reconnaissance'] },
   { t: 'Données et système', ids: ['reporting', 'integrations'] },
 ];
-const MOD_ICO: Record<string, IconName> = { general: 'gear', politiques: 'book', flux: 'flow', actions: 'check', core: 'org', absences: 'cal', formation: 'grad', reconnaissance: 'star', recrutement: 'brief', onboarding: 'arrive', formulaires: 'file', compensation: 'euro', reporting: 'chart', integrations: 'plug', acces: 'shield' };
+const MOD_ICO: Record<string, IconName> = { talentreview: 'target', general: 'gear', politiques: 'book', flux: 'flow', actions: 'check', core: 'org', absences: 'cal', formation: 'grad', reconnaissance: 'star', recrutement: 'brief', onboarding: 'arrive', formulaires: 'file', compensation: 'euro', reporting: 'chart', integrations: 'plug', acces: 'shield' };
 const ADMIN_CHIPS = ['Le télétravail doit être validé par le manager', 'Vérifie que le paramétrage respecte les politiques RH', 'Envoie l’enquête à froid à 2 mois', 'Passe Orféo UK en palette Forêt'];
 
 function AdminHome() {
@@ -189,6 +192,8 @@ function Section({ mod, sec }: { mod: string; sec: string }) {
     case 'formulaires/liens': return <ObjLinkSettings />;
     case 'formulaires/cascade': return <ObjCascadeSettings />;
     case 'flux/relances': return <StaleSettings />;
+    case 'talentreview/grille': return <TRGridSettings />;
+    case 'talentreview/visibilite': return <TRVisibility />;
     case 'compensation/bandes': return <Bands />;
     case 'compensation/bench': return <BenchRules />;
     case 'reporting/indicateurs': return <RepIndicators />;

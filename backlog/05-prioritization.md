@@ -70,6 +70,7 @@ The Scenario columns give the cumulative end date of each release, in months fro
 | E30 | Continuous delivery and release notes | 13 | 59 d | 33.5 d |
 | E31 | Free plan, anti-abuse and product protection | 5 | 18 d | 13.5 d |
 | E32 | Skills and internal mobility | 9 | 31 d | 12 d |
+| E33 | Multi-entity configuration and harmonisation | 5 | 24 d | 11 d |
 
 ## Full backlog in delivery order
 

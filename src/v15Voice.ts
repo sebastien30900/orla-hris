@@ -21,6 +21,7 @@ import { reportAdmin } from './reportVoice';
 import { peerVoice } from './peerVoice';
 import { homeVoice, apiVoice } from './homeVoice';
 import { envVoice } from './envVoice';
+import { groupVoice } from './groupVoice';
 import { objVoice } from './objVoice';
 import { addDays } from './util';
 import { fmtDate, norm, uid } from './util';
@@ -778,6 +779,7 @@ export function v15Voice(text: string, c: VCtx): VReply | null {
   const k = skillsVoice(text, c); if (k) return k;
   if (c.s.role === 'journeh') return null;
   const tv = talentReviewVoice(text, c); if (tv) return tv;
+  const gv = groupVoice(text, c); if (gv) return gv;
   const ev = envVoice(text, c); if (ev) return ev;
   const hv = homeVoice(text, c) ?? apiVoice(text, c); if (hv) return hv;
   const t0 = norm(text);

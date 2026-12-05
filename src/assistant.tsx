@@ -1,3 +1,4 @@
+import { groupVoice } from './groupVoice';
 import { runAsOrla } from './audit';
 import { SEEDED_JOBS } from './data';
 import { LANG, trText, t as tx } from './i18n';
@@ -344,6 +345,7 @@ export function Assistant({ onClose }: { onClose: () => void }) {
     if (pending.current?.intent.startsWith('f|') && (isFormIntent(text, s0) || isPubIntent(text)) && text.length > 12) pending.current = null;
     if (pending.current?.intent.startsWith('f|')) { const r = formVoice(text, fCtx(), pending.current.intent); if (r) { formReply(r); return true; } pending.current = null; }
     if (pending.current?.intent.startsWith('j:')) { const k = pending.current.intent.slice(2); pending.current = null; const r = journeyVoice(text, jCtx(), k); if (r) { if (r.pending) pending.current = { intent: 'j:' + r.pending, slots: {} }; bot(r.text); return; } }
+    { const r = (get().role === 'rh' || get().role === 'drh') ? groupVoice(text, { s: get(), act, confirm }) : null; if (r) { pending.current = null; bot(r.text, true, r.links); return true; } }
     { const r = nudgeVoice(text, { s: get(), act, confirm }) ?? toneVoice(text, { s: get(), act, confirm }) ?? flowVoice(text, { s: get(), act, confirm }) ?? accessVoice(text, { s: get(), act, confirm }) ?? privacyVoice(text, { s: get(), act, confirm }) ?? movesVoice(text, { s: get(), act, confirm }) ?? mktVoice(text, { s: get(), act, confirm }); if (r) { pending.current = null; bot(r.text, true, r.links); return true; } }
     { const r = candVoice(text, { s: get(), act, confirm }); if (r) { pending.current = null; bot(r.text, true, r.links); return true; } }
     { const r = isSupportIntent(text) || isCompIntent(text) ? null : skillsVoice(text, { s: get(), act, confirm }); if (r) { pending.current = null; bot(r.text, true, r.links); return true; } }

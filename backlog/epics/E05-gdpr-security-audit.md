@@ -9,6 +9,8 @@ As a CHRO, I want to know who changed a piece of data, when, through which chann
 
 Acceptance criteria
 - Generic audit trigger on all business tables (already in place), actor and AI conversation filled in.
+- Every write, delete, settings change and data export is logged, in every customer environment (production, pre-production, test), with the environment stored on each row.
+- The actor says who really acted: a person by hand, a person with Orla (the person who asked and approved the confirmation card, plus the conversation id), Orla on its own (proactive rule, reminder), an API key, or a scheduled job.
 - History tab on the profile and the position; export for an auditor.
 - The log cannot be modified by the application (insert only).
 
@@ -21,6 +23,53 @@ from orla.audit_log where entity = 'position_version' and after->>'position_id' 
 
 Dev tips
 - Partition audit_log by month as volume grows; configurable retention period.
+
+### ORLA-0515 Audit log console for the HRIS admin
+Priority: P0 · Release: R1 · Estimate: 4 d · Depends on: ORLA-0501, ORLA-1102
+
+As an HRIS Admin, I want to search the audit log myself, without asking support, and ask Orla "who changed the G9 band?" or "what did Orla do this week?".
+
+Acceptance criteria
+- Administration > Audit log: one line per action (type, object, author, with Orla or not, date and time, environment), details on demand with values before and after, the source (desktop, mobile, voice, API key, import) and the sub-actions of an Orla action.
+- Filters: free text (person, field, setting), action type (create, update, delete, settings, export), author (people, Orla, API and jobs), environment, period. CSV export, which is itself logged.
+- Readable by the HRIS Admin and the CHRO only; a value the reader is not allowed to see (salary, health) is masked in the log too.
+- Orla tools audit.search and audit.explain answer in plain words, open the console already filtered, and never return more than the reader's rights allow.
+- Mockup: Administration > Audit log, test/envaudit.js.
+
+Starter code
+```sql
+create view orla.audit_feed as
+select a.id, a.at, a.actor->>'type' as via, a.actor->>'person_id' as author, a.actor->>'conversation_id' as conversation,
+       a.env, a.action, a.entity, a.entity_id, orla.mask_for_reader(a.entity, a.before) as before, orla.mask_for_reader(a.entity, a.after) as after
+from orla.audit_log a
+where orla.has_permission('audit.read');
+```
+
+Dev tips
+- Translate table names and JSON keys into business labels with the same field dictionary as the OpenAPI docs, so that the console and the API speak the same language.
+- Keyset pagination on (at, id): the log grows fast and offset pagination becomes slow.
+
+### ORLA-0516 Tamper-evident audit log and long retention
+Priority: P1 · Release: R2 · Estimate: 3 d · Depends on: ORLA-0501, ORLA-0503
+
+As a CIO, I want proof that nobody, not even an Orla administrator, can change or erase a line of the audit log without it being visible.
+
+Acceptance criteria
+- Each line carries the hash of the previous line of the same tenant (hash chain); a daily job checks the chain and alerts on any break.
+- The daily chain head is copied to write-once storage (object lock) outside the main database.
+- Retention period set per tenant (10 years by default for HR records, shorter for exports and reads), purge through ORLA-0503 that keeps the chain verifiable.
+- A verification endpoint gives an auditor the proof for a period.
+
+Starter code
+```sql
+alter table orla.audit_log add column prev_hash bytea, add column row_hash bytea;
+-- in the trigger, under an advisory lock per tenant:
+new.row_hash := digest(coalesce(prev.row_hash, '') || convert_to(new.at::text || new.actor::text || coalesce(new.before::text, '') || coalesce(new.after::text, ''), 'utf8'), 'sha256');
+```
+
+Dev tips
+- Hash in the same transaction as the write, with a per tenant advisory lock, to keep the chain ordered without a global bottleneck.
+- Do not put the hash computation in the application: the database trigger is the only path that cannot be bypassed.
 
 ### ORLA-0502 Encryption of sensitive data
 Priority: P0 · Release: R1 · Estimate: 4 d · Depends on: ORLA-0003

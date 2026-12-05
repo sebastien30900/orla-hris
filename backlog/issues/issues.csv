@@ -35,6 +35,9 @@ ORLA-0404,Exceptions per person and per module,"E04 Roles, permissions and scope
 ORLA-0405,Field filtering based on permissions,"E04 Roles, permissions and scopes",R1,P0,5.0,3.0,ORLA-0403,epics/E04-roles-permissions-scopes.md
 ORLA-0502,Encryption of sensitive data,"E05 GDPR, security and audit",R1,P0,4.0,3.0,ORLA-0003,epics/E05-gdpr-security-audit.md
 ORLA-0509,Strong authentication and session policies,"E05 GDPR, security and audit",R1,P0,3.0,2.0,ORLA-0202,epics/E05-gdpr-security-audit.md
+ORLA-1101,"AI gateway: tiers, metering and budget",E11 Orla assistant and AI,R1,P0,5.0,3.0,ORLA-0007,epics/E11-orla-assistant-ai.md
+ORLA-1102,Tools generated from the API and confirmation cards,E11 Orla assistant and AI,R1,P0,6.0,3.5,ORLA-1101 ORLA-0301,epics/E11-orla-assistant-ai.md
+ORLA-0515,Audit log console for the HRIS admin,"E05 GDPR, security and audit",R1,P0,4.0,3.0,ORLA-0501 ORLA-1102,epics/E05-gdpr-security-audit.md
 ORLA-0602,Effective-dated organization tree,E06 Organization and jobs,R1,P0,5.0,2.0,ORLA-0601 ORLA-0303,epics/E06-organization-jobs.md
 ORLA-1001,Approval flow engine,E10 Workflows and action items,R1,P0,8.0,3.0,ORLA-0403,epics/E10-workflows-action-items.md
 ORLA-0702,CHRO then CEO approval above a grade,E07 Positions and org chart,R1,P0,4.0,1.5,ORLA-0701 ORLA-1001,epics/E07-positions-org-chart.md
@@ -47,8 +50,6 @@ ORLA-0804,Self-service: address and bank details,E08 People and employee file,R1
 ORLA-0902,Effective-dated internal move and promotion,E09 HR events,R1,P0,5.0,2.0,ORLA-0901 ORLA-0303,epics/E09-hr-events.md
 ORLA-0903,"Termination and rehire, including in another country",E09 HR events,R1,P0,6.0,2.5,ORLA-0902,epics/E09-hr-events.md
 ORLA-1002,Unified action items inbox,E10 Workflows and action items,R1,P0,5.0,2.0,ORLA-1001,epics/E10-workflows-action-items.md
-ORLA-1101,"AI gateway: tiers, metering and budget",E11 Orla assistant and AI,R1,P0,5.0,3.0,ORLA-0007,epics/E11-orla-assistant-ai.md
-ORLA-1102,Tools generated from the API and confirmation cards,E11 Orla assistant and AI,R1,P0,6.0,3.5,ORLA-1101 ORLA-0301,epics/E11-orla-assistant-ai.md
 ORLA-1103,Conversation interface,E11 Orla assistant and AI,R1,P0,6.0,3.5,ORLA-1102 ORLA-0102,epics/E11-orla-assistant-ai.md
 ORLA-1107,Assistant evaluation suite,E11 Orla assistant and AI,R1,P0,4.0,2.0,ORLA-1102,epics/E11-orla-assistant-ai.md
 ORLA-1201,Dictation and voice commands,E12 Voice,R1,P0,6.0,3.5,ORLA-1103 ORLA-1101,epics/E12-voice.md
@@ -69,6 +70,7 @@ ORLA-0705,Guided reorganization and department merger,E07 Positions and org char
 ORLA-0706,Leadership position flag,E07 Positions and org chart,R1,P1,1.0,0.5,ORLA-0701,epics/E07-positions-org-chart.md
 ORLA-0803,Career timeline,E08 People and employee file,R1,P1,4.0,1.5,ORLA-0802 ORLA-0901,epics/E08-people-employee-file.md
 ORLA-0807,High potential and key people flags,E08 People and employee file,R1,P1,2.0,1.0,ORLA-0802,epics/E08-people-employee-file.md
+ORLA-0808,Changed field markers and field history on the profile,E08 People and employee file,R1,P1,3.0,1.0,ORLA-0802 ORLA-0501,epics/E08-people-employee-file.md
 ORLA-0904,Scheduled changes and future conflicts,E09 HR events,R1,P1,4.0,1.5,ORLA-0303,epics/E09-hr-events.md
 ORLA-0905,Prorating and date-based calculations,E09 HR events,R1,P1,3.0,1.0,ORLA-0302,epics/E09-hr-events.md
 ORLA-1003,Reminders and escalation of stuck approvals,E10 Workflows and action items,R1,P1,3.0,1.0,ORLA-1002,epics/E10-workflows-action-items.md
@@ -100,15 +102,21 @@ ORLA-2701,KPI engine and catalog,E27 Reporting,R2,P0,8.0,3.0,ORLA-0403 ORLA-0302
 ORLA-2703,Display by role and confidentiality thresholds,E27 Reporting,R2,P0,3.0,1.0,ORLA-2701,epics/E27-E28-reporting-proactivity.md
 ORLA-2801,Alert engine,E28 Proactivity,R2,P0,5.0,3.0,ORLA-1002 ORLA-0007,epics/E27-E28-reporting-proactivity.md
 ORLA-2802,"Deadlines: probation period, end of fixed-term contract, medical visits, reviews",E28 Proactivity,R2,P0,2.0,1.0,ORLA-2801,epics/E27-E28-reporting-proactivity.md
+ORLA-3009,"Customer environments: production, pre-production and test",E30 Continuous delivery and release notes,R2,P1,6.0,3.5,ORLA-0201 ORLA-3002,epics/E30-continuous-delivery.md
+ORLA-3013,No real email or interface outside production,E30 Continuous delivery and release notes,R2,P0,2.0,1.0,ORLA-3009 ORLA-0305 ORLA-1802,epics/E30-continuous-delivery.md
 ORLA-0503,Retention periods and purge,"E05 GDPR, security and audit",R2,P1,5.0,4.0,ORLA-0501,epics/E05-gdpr-security-audit.md
 ORLA-0507,Penetration testing and hardening,"E05 GDPR, security and audit",R2,P1,5.0,4.0,ORLA-0305,epics/E05-gdpr-security-audit.md
 ORLA-0510,Security log export to the customer SIEM,"E05 GDPR, security and audit",R2,P1,3.0,2.0,ORLA-0501,epics/E05-gdpr-security-audit.md
 ORLA-0511,Security trust center and questionnaire pack,"E05 GDPR, security and audit",R2,P1,4.0,3.0,ORLA-0505 ORLA-0507,epics/E05-gdpr-security-audit.md
+ORLA-0516,Tamper-evident audit log and long retention,"E05 GDPR, security and audit",R2,P1,3.0,2.0,ORLA-0501 ORLA-0503,epics/E05-gdpr-security-audit.md
 ORLA-0805,Employee documents,E08 People and employee file,R2,P1,5.0,2.0,ORLA-0802,epics/E08-people-employee-file.md
 ORLA-1303,Personalized social feed,E13 Home and notifications,R2,P1,8.0,3.0,ORLA-1301,epics/E13-home-notifications.md
 ORLA-1706,Declarative remote work and cap,E17 Time off and remote work,R2,P1,3.0,1.5,ORLA-1703,epics/E17-time-off-remote-work.md
 ORLA-1707,Attachments and sick leave,E17 Time off and remote work,R2,P1,3.0,1.5,ORLA-1703 ORLA-0805,epics/E17-time-off-remote-work.md
 ORLA-1803,Orla check before each export,E18 Payroll export,R2,P1,4.0,3.0,ORLA-1801 ORLA-1101,epics/E18-payroll-export.md
+ORLA-3010,On-demand refresh of pre-production and test,E30 Continuous delivery and release notes,R2,P1,5.0,3.0,ORLA-3009 ORLA-0502,epics/E30-continuous-delivery.md
+ORLA-3011,Fictitious data generator for the test environment,E30 Continuous delivery and release notes,R2,P1,5.0,3.0,ORLA-3010 ORLA-1101,epics/E30-continuous-delivery.md
+ORLA-3012,Copy settings from pre-production to production with Orla,E30 Continuous delivery and release notes,R2,P1,8.0,4.5,ORLA-3010 ORLA-1102 ORLA-1801 ORLA-0305,epics/E30-continuous-delivery.md
 ORLA-3101,Plans and entitlements,"E31 Free plan, anti-abuse and product protection",R2,P1,4.0,3.0,ORLA-0201 ORLA-3001,epics/E31-free-plan-anti-abuse-ip.md
 ORLA-3102,One free account per real company,"E31 Free plan, anti-abuse and product protection",R2,P1,5.0,4.0,ORLA-3101,epics/E31-free-plan-anti-abuse-ip.md
 ORLA-0206,Acting on behalf of someone else (proxy),"E02 Identity, SSO and multi-tenancy",R2,P2,4.0,3.0,ORLA-0402,epics/E02-identity-multi-tenant.md
@@ -180,6 +188,6 @@ ORLA-2903,SecNumCloud-qualified environment and hosted AI,E29 Enterprise,R7,P1,2
 ORLA-2905,ISO 27001 certification,E29 Enterprise,R7,P1,10.0,7.5,ORLA-0507 ORLA-0006,epics/E29-enterprise.md
 ORLA-0513,Customer-managed encryption keys,"E05 GDPR, security and audit",R7,P2,6.0,4.5,ORLA-0502 ORLA-2902,epics/E05-gdpr-security-audit.md
 ORLA-1206,Self-hosted sovereign voice,E12 Voice,R7,P2,5.0,3.0,ORLA-1204 ORLA-2903,epics/E12-voice.md
-ORLA-2904,Customer sandbox,E29 Enterprise,R7,P2,6.0,4.5,ORLA-2902,epics/E29-enterprise.md
+ORLA-2904,Additional sandboxes and advanced masking,E29 Enterprise,R7,P2,6.0,4.5,ORLA-3009 ORLA-3010,epics/E29-enterprise.md
 ORLA-2906,Additional countries,E29 Enterprise,R7,P2,5.0,4.0,ORLA-1601,epics/E29-enterprise.md
 ORLA-2907,Export to a data warehouse,E29 Enterprise,R7,P2,5.0,4.0,ORLA-0304 ORLA-2701,epics/E29-enterprise.md

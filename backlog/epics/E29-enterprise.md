@@ -54,13 +54,14 @@ Dev tips
 - Check the list of qualified offerings published by ANSSI (French national cybersecurity agency) and which managed services they actually provide (database, Kubernetes, GPU).
 - Price this tier separately: it must be sold at a price that funds it.
 
-### ORLA-2904 Customer sandbox
-Priority: P2 · Release: R7 · Estimate: 6 d · Depends on: ORLA-2902
+### ORLA-2904 Additional sandboxes and advanced masking
+Priority: P2 · Release: R7 · Estimate: 6 d · Depends on: ORLA-3009, ORLA-3010
 
-As the HRIS Admin of an enterprise account, I want an anonymized copy of my production to test a configuration or an integration.
+As the HRIS Admin of an enterprise account, I want more environments than the standard three (one per project or integrator) and masking rules that I define myself.
 
 Acceptance criteria
-- Copy on demand, anonymization of names, addresses, IBANs and salaries (with added noise), separate access.
+- Up to 5 extra sandboxes, each refreshed from production settings and either synthetic data (ORLA-3011) or masked production data.
+- Masking rules per field chosen by the customer (names, addresses, IBANs, salaries with added noise), separate access.
 
 Starter code
 ```sql
@@ -69,6 +70,7 @@ update orla.person set given_name = fake_first(id), family_name = fake_last(id),
 
 Dev tips
 - Deterministic anonymization to keep consistency across tables.
+- The standard production, pre-production and test trio is in E30 (ORLA-3009) and included in every plan.
 
 ### ORLA-2905 ISO 27001 certification
 Priority: P1 · Release: R7 · Estimate: 10 d · Depends on: ORLA-0507, ORLA-0006

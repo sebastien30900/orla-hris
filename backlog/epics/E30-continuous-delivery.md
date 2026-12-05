@@ -28,6 +28,8 @@ Priority: P0 · Release: R0 · Estimate: 6 d · Depends on: ORLA-0003, ORLA-0004
 
 As a product owner, I want a demo URL for every pull request, and a pre-production environment that rehearses every release to production on an anonymized copy.
 
+These are the Orla team's own environments, where code is tested. Customer environments, where an HRIS Admin tests settings, are in ORLA-3009 to ORLA-3013.
+
 Acceptance criteria
 - Each PR deploys a disposable version (API, front end, database with the Orféo seed), destroyed on merge.
 - Pre-production receives an anonymized copy of production every night; migrations run there before any release to production.
@@ -164,3 +166,120 @@ insert into orla.tenant_feature(feature_code, enabled, role_ids) values ('orgcha
 
 Dev tips
 - No preview longer than 4 weeks: the goal remains a single version for everyone.
+
+### ORLA-3009 Customer environments: production, pre-production and test
+Priority: P1 · Release: R2 · Estimate: 6 d · Depends on: ORLA-0201, ORLA-3002
+
+As an HRIS Admin, I want three environments for my company, included in every plan: production, a pre-production that is a copy of production (data and settings), and a test environment with production settings and fictitious data. As a CIO, I want to know that a configuration is never tried out on live employees.
+
+Leaders: Workday sells sandbox and implementation tenants refreshed on a fixed weekly schedule, SuccessFactors has preview and test instances with Instance Refresh and Instance Sync run by a partner, HiBob sells a sandbox copied from production and refreshed every 60 days. Orla includes the three environments, refreshes them on demand and lets the admin move settings with the assistant, without an integrator.
+
+Acceptance criteria
+- Each customer environment is a separate tenant linked to the production tenant (tenant.env = prod, preprod or test, tenant.parent_id), with its own URL (company.orla.app, company-preprod.orla.app, company-test.orla.app), its own RLS scope and its own API keys.
+- Access outside production limited to the HRIS Admin and named testers (pre-production), or HRIS Admin, trainers and invited integrators (test).
+- A banner shows the environment on every screen outside production; Administration > Environments shows the three environments, the last refresh, who has access and what is pending to copy.
+- Same code version everywhere: environments differ by data and settings, never by release (single version principle of this epic).
+- Mockup: Administration > Environments, test/envaudit.js.
+
+Starter code
+```sql
+alter table orla.tenant add column env text not null default 'prod' check (env in ('prod', 'preprod', 'test')),
+                        add column parent_id uuid references orla.tenant(id);
+create unique index on orla.tenant(parent_id, env) where parent_id is not null;
+```
+
+Dev tips
+- One database cluster per region, one tenant per environment: no extra infrastructure per customer, and RLS already isolates the three.
+- Count environments outside production in the hosting cost model (doc 06): about 30 % more storage, almost no compute when idle.
+
+### ORLA-3010 On-demand refresh of pre-production and test
+Priority: P1 · Release: R2 · Estimate: 5 d · Depends on: ORLA-3009, ORLA-0502
+
+As an HRIS Admin, I want to refresh pre-production with today's production data and settings, and the test environment with production settings only, whenever I want, by a button or by asking Orla.
+
+Acceptance criteria
+- Refresh by button or by voice ("Refresh pre-production"), with a confirmation card that lists what will be lost: pre-production changes not yet copied to production are named, with a link to copy them first.
+- Optional automatic refresh (monthly, quarterly); option to pseudonymize sensitive fields (pay, bank details, health) in pre-production for testers.
+- A copy of 341 people takes under 20 minutes; the admin is notified when it is ready; the refresh is logged in the audit log of both environments.
+- Pre-production keeps a snapshot of the production settings at refresh time, used as the common base for conflict detection (ORLA-3012).
+
+Starter code
+```sql
+-- copy one tenant into another inside a single transaction, table by table, in dependency order
+select orla.clone_tenant(source => :prod_tenant, target => :preprod_tenant, with_data => true, mask => :mask);
+insert into orla.settings_snapshot(tenant_id, taken_at, settings) select :preprod_tenant, now(), orla.export_settings(:prod_tenant);
+```
+
+Dev tips
+- Generate clone_tenant from the catalog (tables carrying tenant_id, foreign keys for the order) instead of maintaining a hand-written list.
+- Run the refresh as a background job on the outbox, never in the HTTP request.
+
+### ORLA-3011 Fictitious data generator for the test environment
+Priority: P1 · Release: R2 · Estimate: 5 d · Depends on: ORLA-3010, ORLA-1101
+
+As an HRIS Admin, I want a test environment that looks like my company (same departments, grades, countries, volumes) but contains no real person, so that I can train people, test an integration with a provider or run a demo without any GDPR question.
+
+Acceptance criteria
+- Generated people match the production structure: headcount per department and site, grade distribution, pay within bands, realistic time off, effective-dated history.
+- Names, photos and addresses are fictitious and consistent with the country; no value is copied from production.
+- Deterministic generation from a seed, so that two refreshes give comparable data for regression tests.
+- The Orféo demo seed is one output of this generator.
+
+Starter code
+```ts
+// apps/api/src/modules/environments/synthetic.ts
+const plan = await stats(prodTenant);            // counts per department, grade, site, contract: no personal data
+const people = generatePeople(plan, { seed, locales: ['fr-FR', 'en-GB'] });
+await insertAll(testTenant, people);             // through the API services, so that business rules apply
+```
+
+Dev tips
+- Read only aggregates from production; the generator never sees a real name.
+- Use the AI gateway only for free text (objectives, review comments), on the cheap tier, with a cache.
+
+### ORLA-3012 Copy settings from pre-production to production with Orla
+Priority: P1 · Release: R2 · Estimate: 8 d · Depends on: ORLA-3010, ORLA-1102, ORLA-1801, ORLA-0305
+
+As an HRIS Admin, I want to pick the settings I changed in pre-production and copy them to production with Orla, which warns me about conflicts before anything is overwritten.
+
+Acceptance criteria
+- Settings are versioned objects (leave types, approval flows, grades and bands, form templates, fields, export formats, roles, home page, options). Pre-production lists what changed since the last refresh, with author and date; the admin picks items, or says "copy the payroll export to production".
+- Before the copy, Orla checks and explains, item by item: changed on both sides since the refresh (three-way comparison with the refresh snapshot, admin picks which value wins); used by an interface (payroll export, SFTP, SSO, webhooks, API keys) with the next run date; in-flight objects that depend on it (pending requests on an approval flow, open forms of a running campaign); a dependency on another setting not selected. Each conflict comes with options and one advised option.
+- One click or one confirmation card copies the selection; a restore point of production settings is saved first and a rollback is one click. Copy, choices and rollback are in the audit log, as Orla actions approved by the admin.
+- Options per item: apply now, apply after a date (for example after the next payroll export), keep in-flight objects on the old version.
+- Mockup: Administration > Environments > Copy to production, and by voice, test/envaudit.js.
+
+Starter code
+```sql
+-- what changed in pre-production since the refresh, and whether production moved too
+select k.key, b.value as base, pp.value as preprod, p.value as prod,
+       case when p.value is distinct from b.value then 'both_sides' end as conflict
+from orla.settings_keys(:preprod) k
+join orla.settings_snapshot_values(:snapshot) b using (key)
+join orla.settings_values(:preprod) pp using (key)
+join orla.settings_values(:prod) p using (key)
+where pp.value is distinct from b.value;
+```
+
+Dev tips
+- Keep the conflict rules in one dependency catalog (setting type, what reads it, how to find in-flight objects), tested on its own; the assistant only explains what the catalog finds.
+- A copy is a single transaction in production; the restore point is the previous settings version, not a database backup.
+
+### ORLA-3013 No real email or interface outside production
+Priority: P0 · Release: R2 · Estimate: 2 d · Depends on: ORLA-3009, ORLA-0305, ORLA-1802
+
+As a CIO, I want the guarantee that pre-production and test never send an email to an employee nor a file to the payroll provider.
+
+Acceptance criteria
+- Outside production, emails go to a test inbox visible in the environment, push notifications are off, payroll deliveries, SFTP and outbound webhooks are off or pointed to a sandbox endpoint chosen by the admin.
+- SSO: pre-production and test accept only the accounts allowed for the environment.
+- An automated test fails the build if a delivery adapter can send for real when tenant.env is not prod.
+
+Starter code
+```ts
+export const deliver = (t: Tenant, msg: Outbound) => t.env === 'prod' ? adapters[msg.kind].send(msg) : sandbox.capture(t, msg);
+```
+
+Dev tips
+- Put the guard in the delivery adapters, not in each module: a new module cannot forget it.
+

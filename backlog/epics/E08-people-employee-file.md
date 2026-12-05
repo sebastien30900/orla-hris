@@ -128,3 +128,28 @@ insert into orla.talent_flag(person_id, flag, valid_from, note) values (:leila, 
 
 Dev tips
 - Never visible to the employee or the manager without an explicit permission.
+
+### ORLA-0808 Changed field markers and field history on the profile
+Priority: P1 · Release: R1 · Estimate: 3 d · Depends on: ORLA-0802, ORLA-0501
+
+As an HR person or a manager, I want to see at a glance which field of a profile changed recently and what it was before, as in SuccessFactors, without making the page heavier.
+
+Acceptance criteria
+- A small dot next to a field changed in the last N days (90 by default, 30 days, 1 year or off, set by the HRIS Admin). Hover on desktop or tap on mobile shows the previous value, the date and the author (with Orla or not), with a link to the field history.
+- A History button on the profile opens the dated history of all fields the reader is allowed to see; a salary or a personal field never shows to someone who cannot see the current value.
+- Orla answers "what changed on Sami's profile?" with the last changes and opens the profile.
+- Mockup: dots on Job and Personal, History button, test/envaudit.js.
+
+Starter code
+```sql
+select f.key as field, a.before->>f.key as before, a.after->>f.key as after, a.at, a.actor
+from orla.audit_log a cross join lateral jsonb_object_keys(a.after) as f(key)
+where a.entity in ('person_version', 'assignment', 'compensation') and a.after->>'person_id' = :id
+  and a.before->>f.key is distinct from a.after->>f.key and orla.can_read_field(f.key)
+order by a.at desc;
+```
+
+Dev tips
+- Compute the markers server side in the profile response (one changedFields array), not with one call per field.
+- Effective-dated fields: show the change by effective date, and the entry date in the details, so that a backdated change is not hidden.
+

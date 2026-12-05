@@ -94,7 +94,7 @@ export function reminderMail(g: LateGroup): { to: { email: string; name: string 
   const email = g.owner === 'it' ? 'it@orfeo.io' : g.owner === 'paie' ? 'paie@orfeo.io' : g.who.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ /g, '.') + (g.owner === 'arrivant' ? '@gmail.com' : '@orfeo.io');
   const n = g.items.length;
   return { to: { email, name: g.who }, subject: `Onboarding : ${n} étape${n > 1 ? 's' : ''} en retard`,
-    body: `Bonjour,\n\nCes étapes de la checklist d’onboarding sont en retard :\n${g.items.map(x => `- ${x.step}, pour ${x.a.name} (arrivée le ${fmtDate(x.a.start, { day: true })}), prévue le ${fmtDate(x.due, { short: true })}`).join('\n')}\n\nTu peux les cocher directement dans Vela.\n\nMerci,\nL’équipe RH` };
+    body: `Bonjour,\n\nCes étapes de la checklist d’onboarding sont en retard :\n${g.items.map(x => `- ${x.step}, pour ${x.a.name} (arrivée le ${fmtDate(x.a.start, { day: true })}), prévue le ${fmtDate(x.due, { short: true })}`).join('\n')}\n\nTu peux les cocher directement dans Orla.\n\nMerci,\nL’équipe RH` };
 }
 /** Arrivées visibles selon le rôle : recruteur pour ses recrutements, HRBP pour Produit et Tech, DRH et Admin SIRH pour tous. */
 export const onbScope = (role: string, a: { dept: string; recruiter: string }) => role === 'recruteur' ? a.recruiter === 'lucie' : role === 'hrbp' ? a.dept === 'Produit' || a.dept === 'Tech' : true;

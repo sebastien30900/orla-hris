@@ -138,7 +138,7 @@ function AddObj({ pid, dept }: { pid: string; dept: string }) {
   return (
     <div className="ob-add">
       <button className="btn sm primary" onClick={() => setOpen('')}>+ Nouvel objectif</button>
-      <div className="row" style={{ gap: 6, flexWrap: 'wrap', marginTop: 8 }}><span className="ai-chip">IA</span><span className="faint" style={{ fontSize: 12 }}>Suggestions de Vela :</span>{sugg.map(x => <button key={x} className="chip" onClick={() => setOpen(x)}>{x}</button>)}</div>
+      <div className="row" style={{ gap: 6, flexWrap: 'wrap', marginTop: 8 }}><span className="ai-chip">IA</span><span className="faint" style={{ fontSize: 12 }}>Suggestions d’Orla :</span>{sugg.map(x => <button key={x} className="chip" onClick={() => setOpen(x)}>{x}</button>)}</div>
       {open !== null && <ObjEditor pid={pid} init={open} onClose={() => setOpen(null)} />}
     </div>
   );
@@ -188,7 +188,7 @@ function ObjEditor({ pid, o, init = '', onClose }: { pid: string; o?: Obj; init?
       footer={<><button className="btn ghost" onClick={onClose}>Annuler</button><button className="btn primary" disabled={!t.trim() || !due} onClick={() => (ok ? save() : setAlert(true))}>{o ? 'Enregistrer' : 'Ajouter'}</button></>}>
       <div className="col" style={{ gap: 12 }}>
         <label className="fld"><span>Intitulé</span><textarea className="input" rows={3} value={t} onChange={e => setT(e.target.value)} placeholder="Ex. Augmenter de 15 % l’adoption du module de planification" /></label>
-        <button type="button" className="link sm" style={{ alignSelf: 'flex-start' }} onClick={() => setHelp(!help)}>{help ? 'Masquer l’aide' : '✦ M’aider à formuler avec Vela'}</button>
+        <button type="button" className="link sm" style={{ alignSelf: 'flex-start' }} onClick={() => setHelp(!help)}>{help ? 'Masquer l’aide' : '✦ M’aider à formuler avec Orla'}</button>
         {help && (
           <div className="ob-help">
             <label className="fld"><span>Quel résultat attends-tu ?</span><input className="input" value={h.res} onChange={e => setH({ ...h, res: e.target.value })} placeholder="Ex. Augmenter l’adoption du module de planification" /></label>
@@ -204,7 +204,7 @@ function ObjEditor({ pid, o, init = '', onClose }: { pid: string; o?: Obj; init?
         </div>
         {linkOn && <label className="fld"><span>{cfg.on ? 'Contribue à' : 'Contribue à la priorité d’Orféo'}</span>
           <select className="input" value={curParent ?? ''} onChange={e => { setParentTouched(true); setParent(e.target.value || undefined); }} data-testid="obj-parent"><option value="">{cfg.on ? 'Aucun objectif parent' : 'Aucune priorité'}</option>{[...new Set(opts.map(x => x.group))].map(g => <optgroup key={g} label={g}>{opts.filter(x => x.group === g).map(x => <option key={x.id} value={x.id}>{x.title}</option>)}</optgroup>)}</select>
-          {!parentTouched && sugParent && curParent === sugParent && <small className="faint"><span className="ai-chip">IA</span> Proposé par Vela d’après l’intitulé</small>}</label>}
+          {!parentTouched && sugParent && curParent === sugParent && <small className="faint"><span className="ai-chip">IA</span> Proposé par Orla d’après l’intitulé</small>}</label>}
         {cfg.publicAllowed && <label className="fld"><span>Visibilité</span><select className="input" value={vis} onChange={e => setVis(e.target.value as Vis)} data-testid="obj-vis"><option value="prive">Privé : la personne et son manager</option><option value="public">Public : toute l’entreprise</option></select></label>}
         <small className={'faint' + (total > 100 ? ' warn-t' : '')}>Total des poids sur la période : {total} %{total !== 100 ? (total > 100 ? ', au-dessus de 100 %' : ', il reste ' + (100 - total) + ' %') : ''}.</small>
         <ul className="smart-l" aria-label="Contrôle SMART">{checks.map(([k, v, d]) => <li key={k} className={v ? 'ok' : 'ko'}><span aria-hidden="true">{v ? '✓' : '!'}</span><span><b>{k}</b> <small className="faint">{d}</small></span></li>)}</ul>
@@ -216,7 +216,7 @@ function ObjEditor({ pid, o, init = '', onClose }: { pid: string; o?: Obj; init?
               <h3>Cet objectif n’est pas encore SMART</h3>
               <p className="faint">Un objectif bien fixé est Spécifique, Mesurable, Atteignable, Réaliste et Temporel : on sait exactement quoi faire, comment vérifier qu’il est atteint, et pour quand. C’est ce qui permettra de l’évaluer sans débat lors de la {per.review.toLowerCase()}.</p>
               <ul className="smart-l">{checks.filter(c => !c[1]).map(([k, , d]) => <li key={k} className="ko"><span aria-hidden="true">!</span><span><b>{k}</b> <small className="faint">{d}</small></span></li>)}</ul>
-              {fix !== t && <button className="fm-alt" onClick={() => { setT(fix); setAlert(false); }}><small className="faint">Proposition de Vela, touche pour l’utiliser</small>{fix}</button>}
+              {fix !== t && <button className="fm-alt" onClick={() => { setT(fix); setAlert(false); }}><small className="faint">Proposition d’Orla, touche pour l’utiliser</small>{fix}</button>}
               <div className="row" style={{ gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                 <button className="btn ghost" onClick={() => { setAlert(false); setHelp(true); }}>M’aider à formuler</button>
                 <button className="btn" onClick={() => save()}>Enregistrer quand même</button>
@@ -241,7 +241,7 @@ function FeedbackModal({ people, onClose, onPick }: { people: Mini[]; onClose: (
   );
 }
 
-/** Pastille de la priorité d'entreprise à laquelle contribue l'objectif, avec proposition de Vela s'il n'est relié à rien. */
+/** Pastille de la priorité d'entreprise à laquelle contribue l'objectif, avec proposition d’Orla s'il n'est relié à rien. */
 function GoalChip({ pid, o, canEdit }: { pid: string; o: Obj; canEdit: boolean }) {
   const { s, act } = useStore();
   if (o.parent && (o.parent.startsWith('t-') || s.config.objLink.goals.some(x => x.id === o.parent))) return <ParentChip id={o.parent} />;
@@ -263,7 +263,7 @@ export function GoalContribution({ people, title = 'Contribution aux priorités 
   const root = (o: Obj) => rootGoal(o.parent, s.teamObjs);
   const unlinked = objs.filter(x => !root(x.o) || !s.config.objLink.goals.some(g => g.id === root(x.o)));
   const linkable = unlinked.filter(x => suggestGoal(x.o.title));
-  const linkAll = () => { linkable.forEach(x => act.updateObj(x.p.id, x.o.id, { parent: suggestGoal(x.o.title) })); act.toast(`${linkable.length} objectif${linkable.length > 1 ? 's' : ''} relié${linkable.length > 1 ? 's' : ''} par Vela, chaque manager peut corriger`); };
+  const linkAll = () => { linkable.forEach(x => act.updateObj(x.p.id, x.o.id, { parent: suggestGoal(x.o.title) })); act.toast(`${linkable.length} objectif${linkable.length > 1 ? 's' : ''} relié${linkable.length > 1 ? 's' : ''} par Orla, chaque manager peut corriger`); };
   return (
     <section className="card goal-contrib" data-testid="goal-contrib">
       <div className="card-h"><h3>{title}</h3><span className="faint">{`${objs.length - unlinked.length} objectifs reliés sur ${objs.length}`}</span></div>
@@ -280,7 +280,7 @@ export function GoalContribution({ people, title = 'Contribution aux priorités 
       })}</div>
       {unlinked.length > 0 && <div className="row" style={{ marginTop: 10, justifyContent: 'space-between', flexWrap: 'wrap' }}>
         <span className="faint">{unlinked.length > 1 ? `${unlinked.length} objectifs reliés à aucune priorité.` : 'Un objectif relié à aucune priorité.'}</span>
-        {linkable.length > 0 && <button className="btn sm" onClick={linkAll}><span className="ai-chip">IA</span>Relier avec Vela</button>}
+        {linkable.length > 0 && <button className="btn sm" onClick={linkAll}><span className="ai-chip">IA</span>Relier avec Orla</button>}
       </div>}
     </section>
   );

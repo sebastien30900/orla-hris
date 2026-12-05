@@ -45,7 +45,7 @@ export function PubCard({ p, editable }: { p: Mini; editable: boolean }) {
       <div><h4>Compétences</h4><div className="chips">{pub.skills.map(x => <span key={x} className="chip on">{x}</span>)}</div></div>
       <div className="pub-kv"><span><small className="faint">Langues</small>{pub.languages}</span><span><small className="faint">Centres d’intérêt</small>{pub.interests}</span></div>
       <p className="faint" style={{ margin: 0 }}>{pub.help}</p>
-      {editable && <div><button className="btn sm" onClick={() => setD(pub)}>✎ Modifier mon profil public</button> <span className="faint">Visible par toute l’entreprise. Tu peux aussi le dicter à Vela.</span></div>}
+      {editable && <div><button className="btn sm" onClick={() => setD(pub)}>✎ Modifier mon profil public</button> <span className="faint">Visible par toute l’entreprise. Tu peux aussi le dicter à Orla.</span></div>}
     </div>
   );
 }

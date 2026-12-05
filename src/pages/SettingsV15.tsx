@@ -22,7 +22,7 @@ export function Appearance() {
     <div className="col" style={{ gap: 16 }}>
       <div className="card col">
         <div className="card-h"><h3>Apparence par entité</h3><div className="seg" role="group" aria-label="Entité">{ENTITIES.map(e => <button key={e} className={ent === e ? 'on' : ''} onClick={() => setEnt(e)}>{e}</button>)}</div></div>
-        <p className="muted">Chaque entité peut avoir ses couleurs et son image d’accueil. Les collaborateurs voient celles de leur entité, sur ordinateur et sur mobile. Tu peux aussi dire à Vela « passe Orféo UK en palette Forêt ».</p>
+        <p className="muted">Chaque entité peut avoir ses couleurs et son image d’accueil. Les collaborateurs voient celles de leur entité, sur ordinateur et sur mobile. Tu peux aussi dire à Orla « passe Orféo UK en palette Forêt ».</p>
         <b>Palette de couleurs</b>
         <div className="pal-grid">{PALETTES.map(p => (
           <button key={p.id} className={'pal' + (b.palette === p.id ? ' on' : '')} onClick={() => { set({ palette: p.id }); act.toast(`Palette ${p.label} appliquée à ${ent}`); }} aria-pressed={b.palette === p.id}>
@@ -120,7 +120,7 @@ export function TrainingSources() {
       <h3>Catalogue et contenus</h3>
       <div className="adm-row"><span>LinkedIn Learning</span><span className="pill good">Connecté, progression synchronisée chaque nuit</span></div>
       <div className="adm-row"><span>Packages SCORM</span><b>SCORM 1.2 et 2004, 500 Mo maximum</b></div>
-      <div className="adm-row"><span>Vidéos</span><b>MP4 hébergées dans Vela, sous-titres générés</b></div>
+      <div className="adm-row"><span>Vidéos</span><b>MP4 hébergées dans Orla, sous-titres générés</b></div>
       <div className="adm-row"><span>Thèmes du catalogue</span><b>{THEMES.join(', ')}</b></div>
       <div className="adm-row"><span>Rôle Admin learning</span><b>Inès Haddad, en plus de son rôle HRBP</b></div>
       <p className="faint">Le rôle Admin learning crée, publie et anime les formations. Il se donne dans Rôles et accès.</p>

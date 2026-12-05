@@ -24,11 +24,11 @@ type Mod = { id: string; label: string; ico: string; desc: string; secs: Sec[] }
 export const MODULES: Mod[] = [
   { id: 'general', label: 'Général', ico: '◎', desc: 'Entreprise, langues, apparence par entité, agenda connecté, notifications', secs: [
     { id: 'entreprise', label: 'Entreprise et langues', keys: 'société pays devise langue fuseau' }, { id: 'apparence', label: 'Apparence par entité', keys: 'couleur palette thème image fond accueil logo marque entité' }, { id: 'agenda', label: 'Agenda et messagerie', keys: 'outlook gmail google calendrier invitation' }, { id: 'notif', label: 'Notifications', keys: 'anniversaire rappel' }] },
-  { id: 'politiques', label: 'Politiques RH', ico: '§', desc: 'Documents lus par Vela pour répondre aux collaborateurs et vérifier le paramétrage', secs: [
-    { id: 'docs', label: 'Documents', keys: 'politique charte accord handbook règlement document pdf télétravail congés frais mutuelle ia vela source' }, { id: 'assistant', label: 'Comment Vela répond', keys: 'assistant chatbot ia garde-fou guardrail architecture contexte annuaire couverture thème mobilité offres' }, { id: 'ecarts', label: 'Écarts de paramétrage', keys: 'écart conformité aligner règle politique paramétrage' }, { id: 'questions', label: 'Questions sans réponse', keys: 'question faq réponse collaborateur sans réponse' }] },
+  { id: 'politiques', label: 'Politiques RH', ico: '§', desc: 'Documents lus par Orla pour répondre aux collaborateurs et vérifier le paramétrage', secs: [
+    { id: 'docs', label: 'Documents', keys: 'politique charte accord handbook règlement document pdf télétravail congés frais mutuelle ia vela source' }, { id: 'assistant', label: 'Comment Orla répond', keys: 'assistant chatbot ia garde-fou guardrail architecture contexte annuaire couverture thème mobilité offres' }, { id: 'ecarts', label: 'Écarts de paramétrage', keys: 'écart conformité aligner règle politique paramétrage' }, { id: 'questions', label: 'Questions sans réponse', keys: 'question faq réponse collaborateur sans réponse' }] },
   { id: 'flux', label: 'Flux de validation', ico: '⇢', desc: 'Circuits d’approbation : positions, offres, absences, augmentations', secs: [
     { id: 'flows', label: 'Circuits', keys: 'validation approbation workflow position offre absence augmentation ceo drh seuil grade' }, { id: 'relances', label: 'Relance des validations bloquées', keys: 'relance bloquée attente délai jours n+2 délégation' }] },
-  { id: 'actions', label: 'Actions RH', ico: '✓', desc: 'Ce qui remonte dans « À traiter », mails et invitations proposés par Vela', secs: [
+  { id: 'actions', label: 'Actions RH', ico: '✓', desc: 'Ce qui remonte dans « À traiter », mails et invitations proposés par Orla', secs: [
     { id: 'hra', label: 'Actions et modèles', keys: 'à traiter tâche hrbp mail réunion invitation modèle entretien de sortie période d’essai cdd' }] },
   { id: 'core', label: 'Core HR et organisation', ico: '▦', desc: 'Champs par pays, départements, motifs d’événements', secs: [
     { id: 'pays', label: 'Champs par pays', keys: 'champ personnalisé pays france royaume-uni sécurité sociale national insurance' }, { id: 'orga', label: 'Structure', keys: 'département organisation' }, { id: 'motifs', label: 'Motifs d’événements', keys: 'sous-motif hire mobilité départ' }] },
@@ -110,10 +110,10 @@ function AdminHome() {
       <div className="page-h"><div><h1>Administration</h1></div></div>
       <section className="adm-hero">
         <h2>Que veux-tu changer ?</h2>
-        <p>Décris le besoin : Vela propose la configuration, montre l’impact et attend ta validation.</p>
+        <p>Décris le besoin : Orla propose la configuration, montre l’impact et attend ta validation.</p>
         <form className="adm-hin" onSubmit={e => { e.preventDefault(); send(ask); }}>
           <input value={ask} onChange={e => setAsk(e.target.value)} placeholder="Ex. : le télétravail doit être validé par le manager" aria-label="Décris ce que tu veux changer" />
-          <button type="button" className="adm-mic" aria-label="Parler à Vela" onClick={() => send(ask || 'Que puis-je paramétrer ?')}><Icon n="mic" s={16} /></button>
+          <button type="button" className="adm-mic" aria-label="Parler à Orla" onClick={() => send(ask || 'Que puis-je paramétrer ?')}><Icon n="mic" s={16} /></button>
           <button type="submit" className="adm-send" aria-label="Envoyer"><Icon n="send" s={15} /></button>
         </form>
         <div className="adm-hchips">{ADMIN_CHIPS.map(c => <button key={c} type="button" onClick={() => send(c)}>{c}</button>)}</div>
@@ -121,7 +121,7 @@ function AdminHome() {
       <section className="card adm-recent">
         <div className="card-h"><h3>Modifié récemment</h3><span className="faint">Tout est tracé</span></div>
         {shown.map((r, i) => (
-          <div key={i} className="adm-rr"><span className="adm-rico"><Icon n="spark" s={15} /></span><div><b>{r.t}</b><small className="faint">{r.by ? `${r.by} avec Vela · ${r.when}` : r.when}</small></div>{r.go && <button className="btn sm ghost" onClick={() => act.go('parametrage', r.go!)}>Voir</button>}</div>
+          <div key={i} className="adm-rr"><span className="adm-rico"><Icon n="spark" s={15} /></span><div><b>{r.t}</b><small className="faint">{r.by ? `${r.by} avec Orla · ${r.when}` : r.when}</small></div>{r.go && <button className="btn sm ghost" onClick={() => act.go('parametrage', r.go!)}>Voir</button>}</div>
         ))}
       </section>
       <div className="adm-allh"><h3>Tous les réglages</h3>
@@ -224,7 +224,7 @@ function Agenda() {
   return (
     <div className="card col">
       <h3>Agenda connecté</h3>
-      <p className="muted">Utilisé pour proposer des créneaux d’entretien et préparer les réunions suggérées par Vela (entretien de sortie, fin de période d’essai…).</p>
+      <p className="muted">Utilisé pour proposer des créneaux d’entretien et préparer les réunions suggérées par Orla (entretien de sortie, fin de période d’essai…).</p>
       <div className="seg" role="group" aria-label="Agenda">{(['outlook', 'google'] as const).map(c => <button key={c} className={s.config.calendar === c ? 'on' : ''} onClick={() => act.setConfig({ calendar: c })}>{c === 'outlook' ? 'Outlook et Microsoft 365' : 'Google Agenda et Gmail'}</button>)}</div>
     </div>
   );
@@ -288,7 +288,7 @@ function HrActions() {
   return (
     <div className="card col">
       <h3>Actions proposées aux RH</h3>
-      <p className="muted">Choisis les événements qui remontent dans « À traiter » des HRBP et ce que Vela prépare quand on clique : invitation dans l’agenda, mail, ou suivi de la checklist du manager. Variables : {'{personne}'}, {'{prenom}'}, {'{manager}'}, {'{prenom_manager}'}, {'{date}'}, {'{signataire}'}.</p>
+      <p className="muted">Choisis les événements qui remontent dans « À traiter » des HRBP et ce qu’Orla prépare quand on clique : invitation dans l’agenda, mail, ou suivi de la checklist du manager. Variables : {'{personne}'}, {'{prenom}'}, {'{manager}'}, {'{prenom_manager}'}, {'{date}'}, {'{signataire}'}.</p>
       {l.map(x => (
         <div key={x.kind} className="hra">
           <div className="hra-h">
@@ -299,12 +299,12 @@ function HrActions() {
             <div className="col" style={{ gap: 8 }}>
               <div className="grid2">
                 <Field label="Libellé dans « À traiter »"><input className="input" value={x.label} onChange={e => set(x.kind, { label: e.target.value })} /></Field>
-                <Field label="Ce que Vela prépare"><select className="input" value={x.type} onChange={e => set(x.kind, { type: e.target.value as any })}>{Object.entries(TYPE_L).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></Field>
+                <Field label="Ce qu’Orla prépare"><select className="input" value={x.type} onChange={e => set(x.kind, { type: e.target.value as any })}>{Object.entries(TYPE_L).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></Field>
                 <Field label="Destinataire"><select className="input" value={x.with} onChange={e => set(x.kind, { with: e.target.value as any })}><option value="manager">Le manager</option><option value="person">Le collaborateur</option></select></Field>
                 <Field label="Proposé combien de jours avant"><input className="input num" type="number" min={0} value={x.before} onChange={e => set(x.kind, { before: Number(e.target.value) })} /></Field>
               </div>
               <Field label="Titre de la réunion ou objet du mail"><input className="input" value={x.title} onChange={e => set(x.kind, { title: e.target.value })} /></Field>
-              <Field label="Message proposé par défaut" hint="Rédigé par Vela, modifiable ici pour tous et au moment de l’envoi."><textarea className="input" rows={6} value={x.body} onChange={e => set(x.kind, { body: e.target.value })} /></Field>
+              <Field label="Message proposé par défaut" hint="Rédigé par Orla, modifiable ici pour tous et au moment de l’envoi."><textarea className="input" rows={6} value={x.body} onChange={e => set(x.kind, { body: e.target.value })} /></Field>
             </div>
           )}
         </div>

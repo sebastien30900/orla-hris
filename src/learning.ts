@@ -1,4 +1,4 @@
-// Formation : règles partagées entre la page, Vela et les tableaux de bord.
+// Formation : règles partagées entre la page, Orla et les tableaux de bord.
 import type { State } from './store';
 import { ROLE_PERSON } from './store';
 import { Course, Enroll, EnrollStatus } from './catalog';
@@ -30,7 +30,7 @@ export const doneCount = (s: State, who: string) => s.learning.enroll.filter(e =
 export const sessionOf = (c: Course, id?: string) => c.sessions?.find(x => x.id === id);
 export const seatsLeft = (c: Course, id?: string) => { const x = sessionOf(c, id); return x ? Math.max(0, x.seats - x.taken) : Infinity; };
 
-/** Trouve une formation par mots du titre, pour Vela. */
+/** Trouve une formation par mots du titre, pour Orla. */
 export function findCourse(s: State, text: string): Course | undefined {
   const t = text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   const keys: [RegExp, string][] = [[/phishing|fraude|hameconn/, 'phishing'], [/rgpd|donnees perso/, 'rgpd'], [/feedback/, 'feedback'], [/prise de parole|parler en public/, 'parole'], [/ideation/, 'ideation'], [/data|donnees/, 'data'], [/futurs? managers?|parcours manager/, 'manager'], [/nego/, 'nego'], [/sql/, 'sql'], [/temps|priorit/, 'temps'], [/anglais|english/, 'anglais'], [/discovery/, 'discovery']];

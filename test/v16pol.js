@@ -1,4 +1,4 @@
-// Version 16 : politiques RH déposées dans l'administration, lues par Vela (réponses et paramétrage).
+// Version 16 : politiques RH déposées dans l'administration, lues par Orla (réponses et paramétrage).
 const { chromium } = require('playwright');
 const path = require('path');
 const fs = require('fs');
@@ -45,7 +45,7 @@ const fs = require('fs');
   await p.waitForTimeout(300);
   check(await p.locator('[data-testid="policy-gaps"] .pol-gap').count() === 0 && await p.locator('.pol-ok').count() === 1, 'plus aucun écart');
 
-  // 3. Le réglage s'écarte de la politique : Vela le signale
+  // 3. Le réglage s'écarte de la politique : Orla le signale
   r = await say(FR ? 'Limite le télétravail à 3 jours par semaine' : 'Limit remote work to 3 days a week');
   const card = (await p.locator('.ai .confirm').last().textContent()) || '';
   check(/(Charte télétravail|Remote work charter)/.test(r) && /(s’en écarte|departs from it)/.test(card), 'écart signalé avant d’appliquer', r + ' | ' + card);
@@ -63,11 +63,11 @@ const fs = require('fs');
   check(await p.locator('.pill', { hasText: FR ? 'Lecture en cours' : 'Reading' }).count() === 1, 'lecture en cours');
   await p.waitForTimeout(2000);
   const first = (await p.locator('[data-testid="policy-doc"]').first().textContent()) || '';
-  check((FR ? /Politique voyages et notes de frais/ : /Travel and expenses policy/).test(first) && (FR ? /Lu par Vela/ : /Read by Vela/).test(first) && /(25 €|€25)/.test(first), 'document lu, règles repérées', first);
+  check((FR ? /Politique voyages et notes de frais/ : /Travel and expenses policy/).test(first) && (FR ? /Lu par Orla/ : /Read by Orla/).test(first) && /(25 €|€25)/.test(first), 'document lu, règles repérées', first);
   await p.screenshot({ path: path.join(shots, `pol-docs-${lang}.png`) });
 
-  // 4 bis. Comment Vela répond : architecture, garde-fous, couverture (notes de frais couvertes après le dépôt)
-  await p.locator('.adm-nav .adm-l', { hasText: FR ? 'Comment Vela répond' : 'How Vela answers' }).first().click();
+  // 4 bis. Comment Orla répond : architecture, garde-fous, couverture (notes de frais couvertes après le dépôt)
+  await p.locator('.adm-nav .adm-l', { hasText: FR ? 'Comment Orla répond' : 'How Orla answers' }).first().click();
   await p.waitForTimeout(300);
   check(await p.locator('[data-testid="assistant-archi"] .arch-node').count() === 6, 'architecture : 6 blocs');
   const fr = p.locator('[data-testid="assistant-coverage"] tr', { hasText: FR ? 'Notes de frais' : 'Expenses' });
@@ -83,7 +83,7 @@ const fs = require('fs');
   r = await say(FR ? 'Quel est le plafond pour un repas en déplacement ?' : 'What is the cap for a meal when travelling?');
   check(/(25 €|€25)/.test(r) && /(voyages et notes de frais|Travel and expenses)/i.test(r), 'réponse depuis la politique déposée', r);
   r = await say(FR ? 'Combien de jours de télétravail j’ai droit par semaine ?' : 'How many remote days a week am I allowed?');
-  check(/(Je ne trouve pas|I can’t find)/.test(r), 'charte désactivée : Vela ne répond pas', r);
+  check(/(Je ne trouve pas|I can’t find)/.test(r), 'charte désactivée : Orla ne répond pas', r);
   r = await say(FR ? 'Est-ce que je peux amener mon chien au travail ?' : 'Can I bring my dog to work?');
   check(/(Je ne trouve pas|I can’t find)/.test(r), 'question sans politique transmise aux RH', r);
   r = await say(FR ? 'Quels postes sont ouverts en Tech à Lyon ?' : 'Which roles are open in Tech in London?');

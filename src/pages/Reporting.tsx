@@ -195,13 +195,13 @@ export function Reporting() {
       {peerOk && <PeerBar own={ownOf(calc)} show={(key: PeerKey) => peerVisible(key)} manager={locked} />}
 
       {show('msgs') && <section className="card msgs">
-        <div className="card-h"><h3>Messages clés</h3><span className="ai-chip">Rédigés par Vela, modifiables</span></div>
+        <div className="card-h"><h3>Messages clés</h3><span className="ai-chip">Rédigés par Orla, modifiables</span></div>
         <ol>
           {calc.msgs.filter(Boolean).map((m, i) => (
             <li key={i}>
               {editing === i ? (
                 <div className="col"><textarea className="input" rows={4} value={edits[msgKey(i)] ?? m} onChange={ev => setEdits({ ...edits, [msgKey(i)]: ev.target.value })} />
-                  <div className="row"><button className="btn sm primary" onClick={() => setEditing(null)}>Valider</button><button className="btn sm ghost" onClick={() => { const c = { ...edits }; delete c[msgKey(i)]; setEdits(c); setEditing(null); }}>Revenir au texte de Vela</button></div></div>
+                  <div className="row"><button className="btn sm primary" onClick={() => setEditing(null)}>Valider</button><button className="btn sm ghost" onClick={() => { const c = { ...edits }; delete c[msgKey(i)]; setEdits(c); setEditing(null); }}>Revenir au texte d’Orla</button></div></div>
               ) : (
                 <p>{edits[msgKey(i)] ?? m}{canEdit && <button className="link sm" onClick={() => setEditing(i)}>Modifier</button>}{edits[msgKey(i)] && <span className="pill" style={{ marginLeft: 6 }}>Modifié</span>}</p>
               )}
@@ -396,7 +396,7 @@ function PeerBar({ own, show, manager }: { own: Partial<Record<PeerKey, number |
       <div className="peer-h">
         <div className="col" style={{ gap: 2 }}>
           <b>Comparaison avec les autres entreprises</b>
-          <small className="faint">{EN ? 'Vela benchmark: anonymous indicators from other customers, shown from 5 companies. Only ratios and percentages are compared.' : 'Benchmark Vela : indicateurs anonymes d’autres clients, affichés à partir de 5 entreprises. Seuls les ratios et pourcentages sont comparés.'}</small>
+          <small className="faint">{EN ? 'Orla benchmark: anonymous indicators from other customers, shown from 5 companies. Only ratios and percentages are compared.' : 'Benchmark Orla : indicateurs anonymes d’autres clients, affichés à partir de 5 entreprises. Seuls les ratios et pourcentages sont comparés.'}</small>
         </div>
       </div>
       <p className="peer-g"><span className="pill accent">{groupLabel('both')}</span><span className="faint">{EN ? `${groupOf('both').length} companies in this group${manager ? ', compared with your reporting line' : ''}${nFb ? `. ${nFb} indicators use a wider group, shown next to them` : ''}` : `${groupOf('both').length} entreprises dans ce groupe${manager ? ', comparées à ta ligne hiérarchique' : ''}${nFb ? `. ${nFb} indicateurs utilisent un groupe plus large, précisé à côté` : ''}`}</span></p>
@@ -424,7 +424,7 @@ function PeerBar({ own, show, manager }: { own: Partial<Record<PeerKey, number |
             </tbody>
           </table>
         </div>
-        <p className="faint rep-note">{EN ? 'Wider group: not enough companies of the same sector and size for that indicator, so Vela compares with a wider group. ' : 'Groupe élargi : pas assez d’entreprises de même secteur et de même taille pour cet indicateur, Vela compare donc à un groupe plus large. '}{EN ? 'Values computed with Vela standard definitions, for all companies. Other companies stay anonymous and never see Orféo individual data. Raw numbers (headcount, payroll) are not compared.' : 'Valeurs calculées avec les définitions standard de Vela, pour toutes les entreprises. Les autres entreprises restent anonymes et ne voient jamais les données individuelles d’Orféo. Les nombres bruts (effectif, masse salariale) ne sont pas comparés.'}</p>
+        <p className="faint rep-note">{EN ? 'Wider group: not enough companies of the same sector and size for that indicator, so Orla compares with a wider group. ' : 'Groupe élargi : pas assez d’entreprises de même secteur et de même taille pour cet indicateur, Orla compare donc à un groupe plus large. '}{EN ? 'Values computed with Orla standard definitions, for all companies. Other companies stay anonymous and never see Orféo individual data. Raw numbers (headcount, payroll) are not compared.' : 'Valeurs calculées avec les définitions standard d’Orla, pour toutes les entreprises. Les autres entreprises restent anonymes et ne voient jamais les données individuelles d’Orféo. Les nombres bruts (effectif, masse salariale) ne sont pas comparés.'}</p>
       </details>
     </section>
   );

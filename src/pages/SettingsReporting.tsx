@@ -134,7 +134,7 @@ function IndEditor({ ind, onClose }: { ind: Ind | null; onClose: () => void }) {
   ) : null;
 
   return (
-    <Drawer title={ind ? ind.label : 'Nouvel indicateur'} sub={builtin ? 'Indicateur fourni avec Vela : seule la formule se modifie.' : 'Il apparaît dans le reporting des rôles choisis, dans la section choisie.'} onClose={onClose}
+    <Drawer title={ind ? ind.label : 'Nouvel indicateur'} sub={builtin ? 'Indicateur fourni avec Orla : seule la formule se modifie.' : 'Il apparaît dans le reporting des rôles choisis, dans la section choisie.'} onClose={onClose}
       footer={<>
         {builtin && rep.formulas[ind!.id] && <button className="btn ghost" onClick={() => { act.setRepFormula(ind!.id, null); act.toast('Formule d’origine rétablie'); onClose(); }}>Revenir à la formule d’origine</button>}
         {ind?.custom && <button className="btn ghost danger" onClick={() => { act.removeRepInd(ind.id); act.toast(`« ${ind.label} » retiré du reporting`); onClose(); }}>Supprimer</button>}

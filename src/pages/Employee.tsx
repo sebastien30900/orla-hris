@@ -143,7 +143,7 @@ function JourneyProfile() {
 
       {tab === 'cv' && (
         <div className="card col">
-          <div className="card-h"><h3>Repris du CV</h3><span className="ai-chip">Extrait par Vela</span></div>
+          <div className="card-h"><h3>Repris du CV</h3><span className="ai-chip">Extrait par Orla</span></div>
           <dl className="kv"><dt>Formation</dt><dd>{JOURNEH_PROFILE.education}</dd><dt>Expériences</dt><dd>{JOURNEH_PROFILE.experience.map(x => <div key={x}>{x}</div>)}</dd><dt>Compétences</dt><dd className="row" style={{ gap: 6 }}>{JOURNEH_PROFILE.skills.map(x => <span key={x} className="pill">{x}</span>)}</dd></dl>
         </div>
       )}

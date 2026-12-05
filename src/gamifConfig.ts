@@ -9,7 +9,7 @@ export const DEFAULT_GAMIF = {
     on: true,
     /** Valeurs de l'entreprise auxquelles un kudo peut être rattaché. */
     values: ['Le client d’abord', 'Oser simple', 'Jouer collectif', 'Tenir parole'],
-    /** Aide de Vela pour rendre le message précis. */
+    /** Aide d’Orla pour rendre le message précis. */
     ai: true,
     /** Kudos reçus proposés au manager pendant l'évaluation annuelle. */
     inReview: true,

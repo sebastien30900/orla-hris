@@ -40,7 +40,7 @@ export function kudosNudge(s: State): { id: string; name: string; days: number |
   }).filter(x => x.days === null || x.days > c.nudgeDays);
 }
 
-/** Aide de Vela : un kudo utile dit ce qui a fait la différence et ce que ça a changé. */
+/** Aide d’Orla : un kudo utile dit ce qui a fait la différence et ce que ça a changé. */
 export function improveKudo(s: State, to: string, text: string, value?: string): { specific: boolean; tip: string; suggestion: string } {
   const t = norm(text);
   const specific = text.trim().length >= 70 && (/\d/.test(t) || /grace|parce|ce qui|resultat|client|a permis|change|gagne|moins|plus de/.test(t));

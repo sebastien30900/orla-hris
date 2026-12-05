@@ -49,7 +49,7 @@ export const Drawer = ({ title, sub, onClose, children, footer }: { title: React
 );
 
 const CV_RE = /(https:\/\/vela\.orfeo\.io\/cv\/[\w-]+)/g;
-/** Mail affiché dans Vela : les liens de CV ouvrent la fiche du candidat, et on peut répondre quand c'est prévu. */
+/** Mail affiché dans Orla : les liens de CV ouvrent la fiche du candidat, et on peut répondre quand c'est prévu. */
 export const MailView = ({ m, onCta, onReply, replyDraft }: { m: Mail; onCta?: () => void; onReply?: (text: string) => void; replyDraft?: string }) => {
   const [rep, setRep] = React.useState<string | null>(null);
   return (

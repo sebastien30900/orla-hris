@@ -60,7 +60,7 @@ export function parseOffer(t: string, base: Omit<Offer, 'sentAt' | 'status' | 'l
   return o;
 }
 
-/** Lien vers le CV d'un candidat, cliquable dans les mails de Vela. */
+/** Lien vers le CV d'un candidat, cliquable dans les mails d’Orla. */
 export const cvLink = (c: Candidate) => `https://vela.orfeo.io/cv/${c.id}`;
 const SCHOOLS = ['Master, IAE Lyon', 'Diplôme d’ingénieur, INSA Lyon', 'Master, école de commerce (Grenoble EM)', 'Licence professionnelle, Université de Nantes', 'Master, Sorbonne Université'];
 const PREV = ['Chargé de projet', 'Consultant', 'Analyste', 'Chef de projet junior', 'Assistant chef de produit'];
@@ -85,7 +85,7 @@ export function CvSheet({ c, onClose }: { c: Candidate; onClose: () => void }) {
     <Modal wide title={`CV de ${c.name}`} sub={c.pool?.kind === 'interne' ? `${c.current} chez ${c.company} · ${c.location} · collaborateur Orféo` : `${c.current} chez ${c.company} · ${c.location} · candidature via ${c.source}`} onClose={onClose} footer={<button className="btn primary" onClick={onClose}>Fermer</button>}>
       <div className="row" style={{ gap: 12 }} data-testid="cv-sheet"><Avatar name={c.name} hue={c.hue} size="lg" /><div className="col" style={{ gap: 2 }}><b>{c.name}</b><Stars n={c.stars} /><span className="faint">{c.match} % de correspondance avec l’annonce</span></div></div>
       {c.pool && <div className="callout"><span className="ico">{c.pool.kind === 'interne' ? '⇄' : '◎'}</span><div>{c.pool.kind === 'interne'
-        ? `Mobilité interne : ${c.pool.job} depuis le ${fmtDate(c.pool.date)}, ${c.pool.outcome}. Parcours lu dans son dossier Vela.`
+        ? `Mobilité interne : ${c.pool.job} depuis le ${fmtDate(c.pool.date)}, ${c.pool.outcome}. Parcours lu dans son dossier Orla.`
         : `Dans le vivier Orféo : candidature au poste ${c.pool.job} le ${fmtDate(c.pool.date)}, ${c.pool.outcome}. Accord pour être recontacté jusqu’au ${fmtDate(c.pool.until!)}.`}</div></div>}
       <div className="card flat col" style={{ gap: 6 }}><h4>Parcours</h4>{cvOf(c).map(l => <span key={l}>{l}</span>)}</div>
       {(f || (c.notes ?? []).length > 0) && <div className="card flat col" style={{ gap: 8 }}><h4>Comptes rendus d’entretien</h4>
@@ -146,7 +146,7 @@ function RecruitHome() {
   return (
     <>
       <div className="page-h">
-        <div><div className="eyebrow">Talent</div><h1>Recrutement</h1><p className="muted">Les positions validées arrivent ici, affectées à leur recruteur. Vela transforme une position en offre à partir du modèle d’annonce Orféo.</p></div>
+        <div><div className="eyebrow">Talent</div><h1>Recrutement</h1><p className="muted">Les positions validées arrivent ici, affectées à leur recruteur. Orla transforme une position en offre à partir du modèle d’annonce Orféo.</p></div>
         {me && <div className="seg" role="group" aria-label="Filtre"><button className={mine ? 'on' : ''} onClick={() => setMine(true)}>Affectées à moi</button><button className={!mine ? 'on' : ''} onClick={() => setMine(false)}>Toutes</button></div>}
       </div>
       <section className="card">
@@ -161,7 +161,7 @@ function RecruitHome() {
                 <td data-label="Grade et site">{p.grade} · {p.location} · {p.contract}</td>
                 <td data-label="Recruteur">{r ? r.name : <span className="pill warn">À affecter</span>}</td>
                 <td data-label="Ouverte le">{fmtDate(p.createdAt, { short: true })}</td>
-                <td data-label="">{canAct && <button className="btn sm primary" onClick={() => act.createJob(g.map(x => x.id))}><span className="ai-chip">IA</span>Créer l’offre avec Vela</button>}</td>
+                <td data-label="">{canAct && <button className="btn sm primary" onClick={() => act.createJob(g.map(x => x.id))}><span className="ai-chip">IA</span>Créer l’offre avec Orla</button>}</td>
               </tr>
             ); })}</tbody>
           </table></div>
@@ -293,7 +293,7 @@ function AdTab({ job, onPublish, readOnly }: { job: Job; onPublish: () => void; 
       </div>
       <div className="stack">
         <div className="card col">
-          <span className="ai-chip" style={{ alignSelf: 'flex-start' }}>Généré par Vela</span>
+          <span className="ai-chip" style={{ alignSelf: 'flex-start' }}>Généré par Orla</span>
           <p className="muted">L’annonce reprend la fiche de poste de la position et le modèle commun à toutes les offres Orféo (présentation, avantages, processus). Une seule annonce couvre les {job.positionIds.length} positions.</p>
           {!readOnly && <div className="row">
             <button className="btn" onClick={() => setEdit(!edit)}>{edit ? 'Terminer' : 'Modifier'}</button>
@@ -355,7 +355,7 @@ function DiffusionTab({ job, readOnly, onDone }: { job: Job; readOnly: boolean; 
         {!readOnly && job.status === 'brouillon' && <div className="row" style={{ marginTop: 14 }}><button className="btn primary" onClick={() => { act.publishJob(job.id); }}>Diffuser l’annonce</button><span className="faint">Publication immédiate sur les canaux cochés.</span></div>}
       </div>
       <div className="card" data-testid="suggested">
-        <div className="card-h"><div><h3>Profils suggérés</h3><p className="faint">Vela cherche d’abord dans le vivier Orféo (anciens candidats qui ont accepté d’être recontactés) et parmi les collaborateurs, puis sur LinkedIn via l’intégration LinkedIn Recruiter. Clique sur un nom pour ouvrir le CV, ou le profil LinkedIn pour un profil hors de la base.</p></div></div>
+        <div className="card-h"><div><h3>Profils suggérés</h3><p className="faint">Orla cherche d’abord dans le vivier Orféo (anciens candidats qui ont accepté d’être recontactés) et parmi les collaborateurs, puis sur LinkedIn via l’intégration LinkedIn Recruiter. Clique sur un nom pour ouvrir le CV, ou le profil LinkedIn pour un profil hors de la base.</p></div></div>
         <div className="col">
           {sugg.map(l => {
             const sent = s.linkedinSent.includes(l.id);
@@ -405,7 +405,7 @@ function Board({ cands, onOpen, onDrop }: { cands: Candidate[]; onOpen: (id: str
   const unseen = cands.filter(c => !s.seenCands.includes(c.id) && c.stage !== 'refuse').length;
   return (
     <>
-      <p className="faint" style={{ marginBottom: 10 }}>Classement par pertinence : Vela compare chaque CV à la fiche de poste (expériences, compétences, secteur, mobilité) et attribue de 1 à 5 étoiles.{onDrop ? ' Glisse une carte vers une autre colonne pour changer d’étape.' : ''}{unseen ? <> <b className="unseen-n" data-noi18n>{LANG === 'en' ? `${unseen} unseen` : `${unseen} non ${unseen > 1 ? 'vus' : 'vu'}`}</b></> : null}</p>
+      <p className="faint" style={{ marginBottom: 10 }}>Classement par pertinence : Orla compare chaque CV à la fiche de poste (expériences, compétences, secteur, mobilité) et attribue de 1 à 5 étoiles.{onDrop ? ' Glisse une carte vers une autre colonne pour changer d’étape.' : ''}{unseen ? <> <b className="unseen-n" data-noi18n>{LANG === 'en' ? `${unseen} unseen` : `${unseen} non ${unseen > 1 ? 'vus' : 'vu'}`}</b></> : null}</p>
       <div className="board">
         {LANES.map(l => {
           const list = cands.filter(c => c.stage === l.k).sort((a, b) => Number(s.seenCands.includes(a.id)) - Number(s.seenCands.includes(b.id)) || b.match - a.match);
@@ -545,7 +545,7 @@ function InterviewModal({ c, onClose }: { c: Candidate; onClose: () => void }) {
     const r = await structureInterview(text, fields);
     setForm(f => ({ ...f, ...Object.fromEntries(Object.entries(r.values).filter(([, v]) => v)) }));
     setFilled(Object.keys(r.values).filter(k => r.values[k]));
-    setVia(r.via === 'ia' ? 'Rempli par Vela à partir de ta dictée.' : 'Rempli à partir de ta dictée (mode hors ligne).');
+    setVia(r.via === 'ia' ? 'Rempli par Orla à partir de ta dictée.' : 'Rempli à partir de ta dictée (mode hors ligne).');
     setBusy(false);
   };
   return (
@@ -553,11 +553,11 @@ function InterviewModal({ c, onClose }: { c: Candidate; onClose: () => void }) {
       footer={<><button className="btn ghost" onClick={onClose}>Annuler</button><button className="btn primary" onClick={() => { act.saveInterview(c.id, form, tr); onClose(); }}>Enregistrer la fiche</button></>}>
       <div className="card flat col" style={{ background: 'var(--surface-2)' }}>
         <div className="row" style={{ justifyContent: 'space-between' }}>
-          <div><b>Raconte l’entretien à voix haute</b><div className="faint">Vela range ce que tu dis dans les bons champs.</div></div>
+          <div><b>Raconte l’entretien à voix haute</b><div className="faint">Orla range ce que tu dis dans les bons champs.</div></div>
           <MicButton demoText={c.id === 'cand-journeh' ? DEMO_INTERVIEW : undefined} onText={setTr} onDone={t => structure(t)} label="Dicter mon compte rendu" />
         </div>
         <textarea className="input" rows={3} value={tr} onChange={e => setTr(e.target.value)} placeholder="Ou tape tes notes ici…" />
-        <div className="row"><button className="btn sm" disabled={busy || !tr.trim()} onClick={() => structure()}><span className="ai-chip">IA</span>{busy ? 'Vela range tes notes…' : 'Remplir la fiche à partir des notes'}</button>{via && <span className="faint">{via}</span>}</div>
+        <div className="row"><button className="btn sm" disabled={busy || !tr.trim()} onClick={() => structure()}><span className="ai-chip">IA</span>{busy ? 'Orla range tes notes…' : 'Remplir la fiche à partir des notes'}</button>{via && <span className="faint">{via}</span>}</div>
       </div>
       <div className="grid2">
         {fields.map(f => (
@@ -599,7 +599,7 @@ function RejectModal({ job, onClose }: { job: Job; onClose: () => void }) {
   return (
     <Modal wide title="Répondre aux autres candidats" sub={`L’annonce reste ouverte : ${job.positionIds.length - job.filled} poste à pourvoir encore. Décoche ceux que tu veux garder pour le second poste.`} onClose={onClose}
       footer={<><button className="btn ghost" onClick={onClose}>Plus tard</button><button className="btn primary" disabled={sel.length === 0} onClick={() => { act.rejectOthers(job.id, sel, vu, nonVu); onClose(); }}>Envoyer {sel.length} réponse{sel.length > 1 ? 's' : ''}</button></>}>
-      <div className="callout"><span className="ico">🎙</span><div>À la voix : « Vela, refuse poliment tous les autres candidats sauf Paul Mercier ».</div></div>
+      <div className="callout"><span className="ico">🎙</span><div>À la voix : « Orla, refuse poliment tous les autres candidats sauf Paul Mercier ».</div></div>
       <div className="scroll-x" style={{ maxHeight: 220, overflowY: 'auto', border: '1px solid var(--line)', borderRadius: 8 }}>
         <table className="t"><tbody>
           {others.map(c => (
@@ -623,7 +623,7 @@ function UpdateModal({ job, onClose }: { job: Job; onClose: () => void }) {
   const [subject, setSubject] = useState(init.subject);
   const [body, setBody] = useState(init.body);
   return (
-    <Modal wide title="Point d’étape au hiring manager" sub="Rédigé par Vela à partir du pipeline et des fiches d’entretien." onClose={onClose}
+    <Modal wide title="Point d’étape au hiring manager" sub="Rédigé par Orla à partir du pipeline et des fiches d’entretien." onClose={onClose}
       footer={<><button className="btn ghost" onClick={onClose}>Annuler</button><button className="btn primary" onClick={() => { act.sendManagerUpdate(body, subject, init.managerId); onClose(); }}>{`Envoyer à ${personById(init.managerId)?.name}`}</button></>}>
       <Field label="Objet"><input className="input" value={subject} onChange={e => setSubject(e.target.value)} /></Field>
       <Field label="Message"><textarea className="input" rows={16} value={body} onChange={e => setBody(e.target.value)} /></Field>
@@ -665,7 +665,7 @@ function OfferModal({ c, onClose }: { c: Candidate; onClose: () => void }) {
       footer={<><button className="btn ghost" onClick={onClose}>Annuler</button><button className="btn primary" onClick={() => { act.makeOffer(c.id, { ...o, letter }, tx.mail); onClose(); }}>Envoyer l’offre au candidat</button></>}>
       <div className="card flat col" style={{ background: 'var(--surface-2)' }}>
         <div className="row" style={{ justifyContent: 'space-between' }}>
-          <div><b>Dis-le à Vela</b><div className="faint">Par exemple : « 55k, 10 % de bonus, début le 1er mars ».</div></div>
+          <div><b>Dis-le à Orla</b><div className="faint">Par exemple : « 55k, 10 % de bonus, début le 1er mars ».</div></div>
           <MicButton demoText={demo} onText={setSaid} onDone={t => { setSaid(t); setO(parseOffer(norm(t), o)); setEdited(null); }} label="Dicter l’offre" />
         </div>
         {said && <span className="faint">« {said} »</span>}

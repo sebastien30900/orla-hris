@@ -1,6 +1,6 @@
 // Formulaire complet, façon suites SIRH : en-tête collaborateur, workflow, sections du modèle.
 // Trois modèles détaillés : revue annuelle (objectifs, compétences, notes calculées), entretien de parcours professionnel, bien-être.
-// Affiché en fenêtre ou en page (page « formulaire », à côté de Vela qui peut le remplir en discutant).
+// Affiché en fenêtre ou en page (page « formulaire », à côté d’Orla qui peut le remplir en discutant).
 import { KudosRecap } from './Recognition';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useStore, ROLE_PERSON } from '../store';
@@ -140,7 +140,7 @@ export function FormDoc({ f, mode, onClose, onProfile, inline }: { f: FormInst; 
   const [wb, setWb] = useState<number | undefined>(f.wb10);
   const [err, setErr] = useState('');
   const set = (k: string, v: string | number | boolean) => setA(x => ({ ...x, [k]: v }));
-  // Vela remplit le formulaire pendant la discussion : ses réponses arrivent par le store.
+  // Orla remplit le formulaire pendant la discussion : ses réponses arrivent par le store.
   useEffect(() => { if (f.ans) setA(x => ({ ...x, ...f.ans })); }, [f.ans]);
   useEffect(() => { if (f.wb10 !== undefined) setWb(f.wb10); }, [f.wb10]);
   const objs = useMemo(() => formObjectives(s, f.person, f.past), [s.objectives, f.person, f.past]);
@@ -176,8 +176,8 @@ export function FormDoc({ f, mode, onClose, onProfile, inline }: { f: FormInst; 
     <Shell inline={inline} title={`${formLabel(f)}${mode === 'self' ? '' : ' · ' + (p?.name ?? '')}`} sub={f.past ? `Campagne ${f.past} · signé le ${fmtDate(f.signed ?? f.due)}` : `Échéance ${fmtDate(f.due)}${f.tpl === 'revue' ? ' · période évaluée : année 2026' : ''}`} onClose={onClose} footer={footer}>
       {editable && <div className="fd-vela">
         <span className="ai-orb" aria-hidden="true" />
-        <div><b>Remplis ce formulaire en discutant avec Vela</b><small className="faint">Vela te pose les questions une par une, explique comment noter et préremplit tout. Tu relis, puis tu envoies.</small></div>
-        <button type="button" className="btn primary sm" onClick={() => { if (!inline) onClose(); act.go('formulaire', f.id); askVela(velaPhrase(f, mode, p?.name ?? '')); }}>◉ Remplir avec Vela</button>
+        <div><b>Remplis ce formulaire en discutant avec Orla</b><small className="faint">Orla te pose les questions une par une, explique comment noter et préremplit tout. Tu relis, puis tu envoies.</small></div>
+        <button type="button" className="btn primary sm" onClick={() => { if (!inline) onClose(); act.go('formulaire', f.id); askVela(velaPhrase(f, mode, p?.name ?? '')); }}>◉ Remplir avec Orla</button>
       </div>}
       <div className="fd-head">
         {p && (onProfile ? <button className="fm-ph" onClick={() => onProfile(p.id)} title="Ouvrir le profil" aria-label={`Ouvrir le profil de ${p.name}`}><Avatar name={p.name} hue={p.hue} size="lg" /></button> : <Avatar name={p.name} hue={p.hue} size="lg" />)}
@@ -306,7 +306,7 @@ export function FormDoc({ f, mode, onClose, onProfile, inline }: { f: FormInst; 
         <section className="fd-sec">
           <h4>{ptype >= 3 ? 7 : 6}. Conclusions</h4>
           <TextAI label="Actions convenues (obligatoire)" value={String(a['p:actions'] ?? '')} onChange={v => set('p:actions', v)} demo={PRO_DEMO.actions} disabled={!canMgr} />
-          <p className="faint">Après les signatures, Vela dépose le compte rendu dans le coffre-fort numérique de {fn}. Prochain entretien de parcours au plus tard le {fmtDate(nextPro)}.</p>
+          <p className="faint">Après les signatures, Orla dépose le compte rendu dans le coffre-fort numérique de {fn}. Prochain entretien de parcours au plus tard le {fmtDate(nextPro)}.</p>
         </section>
       </>}
 
@@ -325,7 +325,7 @@ export function FormDoc({ f, mode, onClose, onProfile, inline }: { f: FormInst; 
   );
 }
 
-/** Fenêtre (depuis une liste) ou page (à côté de Vela). Défini hors du rendu pour ne pas perdre la saisie en cours. */
+/** Fenêtre (depuis une liste) ou page (à côté d’Orla). Défini hors du rendu pour ne pas perdre la saisie en cours. */
 function Shell({ inline, title, sub, onClose, footer, children }: { inline?: boolean; title: string; sub: string; onClose: () => void; footer: React.ReactNode; children: React.ReactNode }) {
   if (!inline) return <Modal wide title={title} sub={sub} onClose={onClose} footer={footer}>{children}</Modal>;
   return (
@@ -337,7 +337,7 @@ function Shell({ inline, title, sub, onClose, footer, children }: { inline?: boo
   );
 }
 
-/** Phrase envoyée à Vela par le bouton « Remplir avec Vela » (la même marche à la voix). */
+/** Phrase envoyée à Orla par le bouton « Remplir avec Orla » (la même marche à la voix). */
 /** « de Hugo Martin », « d’Élise Morel ». */
 export const deN = (n: string) => (/^[AEIOUYÉÈÊÂÎaeiouyéèêâî]/.test(n) ? 'd’' : 'de ') + n;
 export function velaPhrase(f: FormInst, mode: Mode, name: string) {
@@ -345,7 +345,7 @@ export function velaPhrase(f: FormInst, mode: Mode, name: string) {
   return f.tpl === 'pro' ? `Aide-moi à remplir l’entretien de parcours professionnel ${deN(name)}` : `Aide-moi à remplir la revue annuelle ${deN(name)}`;
 }
 
-/** Contrôles et mise à jour à l'envoi d'un formulaire (bouton Envoyer ou « envoie » dit à Vela). Passe le workflow à l'étape suivante. */
+/** Contrôles et mise à jour à l'envoi d'un formulaire (bouton Envoyer ou « envoie » dit à Orla). Passe le workflow à l'étape suivante. */
 export function finalPatch(s: S, f: FormInst, mode: 'self' | 'mgr', a: Ans, wb?: number): { err: string } | { patch: Partial<FormInst>; toast: string } {
   const people = orgPeople(s);
   const p = people.find(x => x.id === f.person), m = people.find(x => x.id === p?.managerId), hrbp = people.find(x => x.id === ROLE_PERSON.hrbp);

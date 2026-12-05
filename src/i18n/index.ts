@@ -81,7 +81,7 @@ export function tr(raw: string): string | null {
   return out;
 }
 
-/** Message composé de plusieurs phrases (réponses locales de Vela) : traduit en entier si possible, sinon phrase par phrase. */
+/** Message composé de plusieurs phrases (réponses locales d’Orla) : traduit en entier si possible, sinon phrase par phrase. */
 /** Comme tr, mais un modèle « lâche » (sans préfixe) ne s'applique que s'il couvre une bonne part de la phrase. */
 function trPiece(raw: string): string | null {
   const key = raw.replace(/\s+/g, ' ').trim();

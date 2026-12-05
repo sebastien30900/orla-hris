@@ -11,11 +11,11 @@ export function ObjLinkSettings() {
   const set = (patch: Partial<typeof c>) => act.setConfig({ objLink: { ...c, ...patch } });
   return (
     <div className="card col">
-      <div className="card-h"><div><h3>Objectifs d’entreprise</h3><p className="faint" style={{ margin: 0 }}>Les priorités de l’année, pour le groupe ou par pays. En option, chaque objectif peut y être rattaché : Vela propose le rattachement d’après l’intitulé et le CEO voit l’avancement de chaque priorité dans son reporting.</p></div></div>
+      <div className="card-h"><div><h3>Objectifs d’entreprise</h3><p className="faint" style={{ margin: 0 }}>Les priorités de l’année, pour le groupe ou par pays. En option, chaque objectif peut y être rattaché : Orla propose le rattachement d’après l’intitulé et le CEO voit l’avancement de chaque priorité dans son reporting.</p></div></div>
       <label className="check"><input type="checkbox" checked={c.on} onChange={e => { set({ on: e.target.checked }); act.toast(e.target.checked ? 'Objectifs reliés activés' : 'Objectifs reliés désactivés'); }} /><span>Relier les objectifs aux priorités de l’entreprise</span></label>
       <>
         <h4>Priorités de l’année</h4>
-        <p className="faint" style={{ margin: 0 }}>Chaque priorité vaut pour tout le groupe ou pour un pays. Les collaborateurs ne les voient pas par défaut : ils les affichent d’un bouton ou en les demandant à Vela, pour leur pays ou pour le groupe.</p>
+        <p className="faint" style={{ margin: 0 }}>Chaque priorité vaut pour tout le groupe ou pour un pays. Les collaborateurs ne les voient pas par défaut : ils les affichent d’un bouton ou en les demandant à Orla, pour leur pays ou pour le groupe.</p>
         <div className="col" style={{ gap: 6 }}>{c.goals.map((g, i) => (
           <div key={g.id} className="row goal-ed" style={{ gap: 6 }}>
             <input className="input" style={{ flex: 1, minWidth: 180 }} value={g.title} aria-label="Priorité" onChange={e => set({ goals: c.goals.map((x, j) => j === i ? { ...x, title: e.target.value } : x) })} />
@@ -59,7 +59,7 @@ export function StaleSettings() {
   const set = (patch: Partial<typeof c>) => act.setConfig({ staleApprovals: { ...c, ...patch } });
   return (
     <div className="card col">
-      <div className="card-h"><div><h3>Relance des validations bloquées</h3><p className="faint" style={{ margin: 0 }}>Optionnel. Quand une validation (position, absence, formation) attend depuis trop longtemps, Vela la signale aux HRBP et à la DRH dans « À faire » et propose de relancer l’approbateur ou de confier la décision à son N+2.</p></div></div>
+      <div className="card-h"><div><h3>Relance des validations bloquées</h3><p className="faint" style={{ margin: 0 }}>Optionnel. Quand une validation (position, absence, formation) attend depuis trop longtemps, Orla la signale aux HRBP et à la DRH dans « À faire » et propose de relancer l’approbateur ou de confier la décision à son N+2.</p></div></div>
       <label className="check"><input type="checkbox" checked={c.on} onChange={e => { set({ on: e.target.checked }); act.toast(e.target.checked ? 'Relances activées' : 'Relances désactivées'); }} /><span>Signaler les validations bloquées</span></label>
       {c.on && <Field label="Délai avant alerte" hint="Nombre de jours calendaires depuis la demande.">
         <span className="row" style={{ gap: 8 }}><input className="input num" style={{ width: 90 }} type="number" min={1} max={30} value={c.days} onChange={e => set({ days: Math.max(1, Math.min(30, Number(e.target.value) || 1)) })} /><span>jours</span></span>

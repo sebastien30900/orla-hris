@@ -53,7 +53,7 @@ const fs = require('fs');
   r = await say(FR ? 'Je suis en télétravail vendredi' : 'I’m working from home on Friday');
   check(/limité|capped/.test(r), 'télétravail au-delà du plafond refusé', r);
   r = await say(FR ? 'Je suis malade aujourd’hui' : 'I’m sick today');
-  check(/trombone|paperclip/.test(r), 'arrêt maladie : Vela demande la pièce jointe', r);
+  check(/trombone|paperclip/.test(r), 'arrêt maladie : Orla demande la pièce jointe', r);
   const card = p.locator('.ai .confirm').last();
   check(await card.locator('.btn.primary').isDisabled(), 'bouton désactivé sans pièce jointe');
   await card.locator('input[type=file]').setInputFiles(file);

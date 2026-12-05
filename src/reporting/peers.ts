@@ -1,4 +1,4 @@
-// Benchmark entre entreprises : chaque client de Vela (tenant) peut comparer ses indicateurs à ceux d'autres
+// Benchmark entre entreprises : chaque client d’Orla (tenant) peut comparer ses indicateurs à ceux d'autres
 // entreprises du même secteur et/ou de la même tranche d'effectif. Les autres entreprises sont fictives et anonymes.
 // Règles : donnant-donnant (il faut partager ses agrégats pour voir ceux des autres), définitions standard
 // uniquement, aucun résultat sous 5 entreprises, rémunération jamais visible des managers.
@@ -13,7 +13,7 @@ export const MIN_CO = 5;
 
 export const SECTORS = ['Logiciel et SaaS', 'Transport et logistique', 'Industrie', 'Services aux entreprises', 'Commerce et distribution', 'Santé et action sociale'];
 export const SIZES = ['50 à 199 salariés', '200 à 499 salariés', '500 à 999 salariés', '1 000 salariés et plus'];
-/** Fiche du tenant Orféo, telle que la voit le back-office Vela. */
+/** Fiche du tenant Orféo, telle que la voit le back-office Orla. */
 export const TENANT = { id: 'orfeo-7f3a', region: 'Paris (eu-west-3)', sector: 0, naf: '58.29C', size: 1, since: '2026-09-01', lastPush: '2026-12-01', pushTime: '02:10', key: 'Clé de chiffrement propre au tenant (KMS)' };
 
 /** Indicateurs comparables : ceux du catalogue standard et ceux de l'enquête d'engagement. */

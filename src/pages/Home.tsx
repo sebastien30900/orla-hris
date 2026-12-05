@@ -45,7 +45,7 @@ type Post = {
 };
 const BASE_POSTS: Post[] = [
   { id: 'p-transalp', topic: 'comm', author: 'julien', when: 0.1, text: 'Signature de Transalp Logistique, notre plus gros contrat en Italie. Bravo à toute l’équipe Sales et au Customer Success, et merci au Produit pour la démo sur mesure.', img: 'linear-gradient(135deg,#1d3b58,#3f8fb0)', cap: '+ 1,2 M€ d’ARR', likes: 81, comments: [{ who: 'claire', text: 'Énorme, bravo à tous !' }, { who: 'marc', text: 'Fiers de l’équipe 👏' }] },
-  { id: 'p-secu', topic: 'formation', author: 'kevin', when: 0.3, text: 'Nouveau module généré avec Vela à partir de notre politique de sécurité : reconnaître un phishing en 2026. Il est court et se termine par un quiz.', likes: 22, comments: [], boost: 1.5, course: { title: 'Phishing et fraude au président, édition 2026', mins: 10, kind: 'E-learning', why: 'Obligatoire pour tous', mandatory: 'Avant le 31 décembre' } },
+  { id: 'p-secu', topic: 'formation', author: 'kevin', when: 0.3, text: 'Nouveau module généré avec Orla à partir de notre politique de sécurité : reconnaître un phishing en 2026. Il est court et se termine par un quiz.', likes: 22, comments: [], boost: 1.5, course: { title: 'Phishing et fraude au président, édition 2026', mins: 10, kind: 'E-learning', why: 'Obligatoire pour tous', mandatory: 'Avant le 31 décembre' } },
   { id: 'p-feedback', topic: 'formation', author: 'helene', when: 0.6, text: 'Pour les managers : la session « Donner un feedback qui fait progresser » revient en janvier, à distance. Trois heures très concrètes, avec des mises en situation.', aud: { managers: true }, likes: 14, comments: [], course: { title: 'Donner un feedback qui fait progresser', mins: 180, kind: 'Classe virtuelle', why: 'Recommandé pour les managers' } },
   { id: 'p-kudos-lea', topic: 'kudos', author: 'marc', to: 'lea', when: 1.2, text: 'Kudos à Léa pour la refonte du module de planification : 30 % de temps de saisie en moins chez nos clients pilotes.', aud: { dept: 'Produit' }, likes: 36, comments: [{ who: 'sami', text: 'Bien mérité !' }] },
   { id: 'p-lyon', topic: 'comm', author: 'sonia', when: 1.5, text: 'Les nouveaux espaces du 3e étage à Lyon sont prêts. Salle de réunion « Rhône » réservable dès lundi, et le café de spécialité est arrivé.', img: 'linear-gradient(135deg,#3a7d74,#c9b48a)', cap: 'Lyon, 3e étage', aud: { site: 'Lyon' }, likes: 34, comments: [] },
@@ -168,7 +168,7 @@ function Todo({ me }: { me: Mini }) {
     if (toFill) items.push({ id: 'fiche', label: 'Compléter des fiches d’entretien', n: toFill, tag: 'Recrutement', go: () => act.go('recrutement', mineBd ? 'job-bd' : undefined) });
     const offers = s.candidates.filter(c => (mineBd ? c.jobId === 'job-bd' : true) && c.stage === 'offre' && c.offer?.status === 'envoyee');
     if (offers.length) items.push({ id: 'offre', label: `Relancer ${offers.length > 1 ? 'des offres en attente de signature' : `l’offre de ${offers[0].name}, en attente de signature`}`, n: offers.length, tag: 'Recrutement', go: () => act.go('recrutement', offers[0].jobId ?? s.jobs.find(j => j.id !== 'job-bd')?.id) });
-    for (const j of thinJobs(s, mineBd ? 'lucie' : undefined)) items.push({ id: 'vivier-' + j.id, label: `Vivier trop maigre : ${j.title}`, n: 1, tag: 'Recrutement · Vela propose des profils et un message', go: () => act.go('recrutement', j.id) });
+    for (const j of thinJobs(s, mineBd ? 'lucie' : undefined)) items.push({ id: 'vivier-' + j.id, label: `Vivier trop maigre : ${j.title}`, n: 1, tag: 'Recrutement · Orla propose des profils et un message', go: () => act.go('recrutement', j.id) });
     const pend = s.positions.filter(p => p.status === 'approuvee' && !p.jobId).length;
     if (pend && s.role === 'rh') items.push({ id: 'ad', label: 'Publier l’annonce des positions approuvées', n: pend, tag: 'Recrutement', go: () => act.go('positions') });
     if (o?.employeeId && !(o.hr?.salary && o.hr?.policy && o.hr?.subreason) && s.role === 'rh') items.push({ id: 'hr', label: 'Compléter le dossier de Leïla', n: 1, tag: 'Core HR', go: () => act.go('salarie', 'emp-journeh') });
@@ -190,7 +190,7 @@ function Todo({ me }: { me: Mini }) {
   if (s.role === 'collab') for (const f of s.forms.filter(f => f.person === 'louis' && f.selfStatus !== 'termine')) items.push({ id: 'sf-' + f.id, label: f.tpl === 'pro' ? 'Préparer ton entretien de parcours professionnel' : f.tpl === 'bienetre' ? 'Répondre au questionnaire Bien-être 2026' : `Remplir ton auto-évaluation (${TPL_L[f.tpl]})`, n: 1, tag: `Formulaire · avant le ${fmtDate(f.due, { short: true })}`, go: () => setSelfF(f.id) });
   for (const j of journeyTodos(s)) items.push({ id: j.id, label: j.label, n: 1, tag: j.tag, go: () => act.go('parcours', j.arg) });
   if (s.role !== 'journeh' && !ACT.started.has('p-secu')) items.push({ id: 'secu', label: 'E-learning obligatoire : phishing 2026', n: 1, tag: 'Formation', go: () => { ACT.started.add('p-secu'); act.toast('Module ouvert, 10 minutes'); } });
-  if (s.role !== 'journeh') items.push({ id: 'check', label: 'Ton point mensuel avec ton manager', tag: 'Performance', go: () => act.toast('Point préparé par Vela à partir de tes objectifs') });
+  if (s.role !== 'journeh') items.push({ id: 'check', label: 'Ton point mensuel avec ton manager', tag: 'Performance', go: () => act.toast('Point préparé par Orla à partir de tes objectifs') });
   const notifs = s.notifs.filter(n => n.role === s.role).slice(-3).reverse();
   actRef = act;
   const appr = s.role === 'manager' ? approvalsOf(s) : [];
@@ -252,12 +252,12 @@ const TODO_ICO = (id: string): IconName => {
 // ---------- Validations traitées sur place ----------
 type Appr = { id: string; who: string; kind: string; detail: string; ico: IconName; note?: string; warn?: boolean; decide: (ok: boolean) => void };
 
-/** Toutes les demandes qui attendent le manager, avec le contexte utile calculé par Vela. */
+/** Toutes les demandes qui attendent le manager, avec le contexte utile calculé par Orla. */
 function approvalsOf(s: State): Appr[] {
   const team = ALL.filter(p => p.managerId === 'marc');
   const ids = new Set([...team.map(p => p.id), ...(s.onboarding?.employeeId ? ['journeh'] : [])]);
   const out: Appr[] = [];
-  // Présence de l'équipe sur la période : Vela compte qui reste là.
+  // Présence de l'équipe sur la période : Orla compte qui reste là.
   const presence = (who: string, from: string, to: string) => {
     const away = team.filter(p => p.id !== who && entriesOf(s, p.id).some(e => e.status !== 'refusee' && e.status !== 'annulee' && !/t[ée]l[ée]travail/i.test(e.type) && e.from <= to && e.to >= from)).length;
     const present = team.length - 1 - away;
@@ -514,7 +514,7 @@ function Celebrations({ me, onWish }: { me: Mini; onWish: (name: string, what: '
 }
 
 
-/** Ce que Vela a repéré : les alertes proactives sont dans la page, le panneau reste fermé. */
+/** Ce qu’Orla a repéré : les alertes proactives sont dans la page, le panneau reste fermé. */
 function Insights() {
   const { act } = useStore();
   const [hide, setHide] = useState(false);
@@ -526,7 +526,7 @@ function Insights() {
   ];
   return (
     <section className="card insight">
-      <div className="ins-h"><Icon n="spark" s={20} /><b>Vela a repéré 3 points dans ton équipe</b><span className="faint">ce matin</span><button className="btn ghost sm ins-x" aria-label="Masquer" onClick={() => setHide(true)}><Icon n="x" s={15} /></button></div>
+      <div className="ins-h"><Icon n="spark" s={20} /><b>Orla a repéré 3 points dans ton équipe</b><span className="faint">ce matin</span><button className="btn ghost sm ins-x" aria-label="Masquer" onClick={() => setHide(true)}><Icon n="x" s={15} /></button></div>
       {rows.map(r => (
         <div key={r.n} className="ins-r"><span className={'ins-dot ' + r.tone} /><p><b>{r.n}</b>{r.t}</p><button className="btn sm" onClick={r.run}>{r.cta}</button></div>
       ))}

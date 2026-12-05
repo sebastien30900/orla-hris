@@ -1,4 +1,4 @@
-// Alertes proactives de Vela : vivier trop maigre pour le recruteur, validations bloquées pour les RH.
+// Alertes proactives d’Orla : vivier trop maigre pour le recruteur, validations bloquées pour les RH.
 import React, { useState } from 'react';
 import { useStore, State, Job, candsOf } from './store';
 import { personById, SUGGESTIONS } from './data';
@@ -33,11 +33,11 @@ export function ThinPipeline({ job }: { job: Job }) {
   const mgr = personById(s.positions.find(p => p.id === job.positionIds[0])?.managerId ?? '');
   const profiles = sourcingFor(job);
   const msg = `Bonjour {prénom}, je recrute un ou une ${job.title.toLowerCase()} chez Orféo à ${job.location}, au sein de l’équipe de ${mgr?.name ?? 'notre manager'}. Votre parcours m’a fait penser à vous : auriez-vous 20 minutes cette semaine pour en parler ?`;
-  const sendAll = () => { setSent(profiles.map(p => p.name)); act.toast(`${profiles.length} messages envoyés, dont 1 à un collaborateur en mobilité interne. Vela te prévient dès qu’une réponse arrive.`); };
+  const sendAll = () => { setSent(profiles.map(p => p.name)); act.toast(`${profiles.length} messages envoyés, dont 1 à un collaborateur en mobilité interne. Orla te prévient dès qu’une réponse arrive.`); };
   return (
     <section className="card thin-pipe" data-testid="thin-pipeline">
       <div className="card-h"><div><span className="ai-chip">IA</span> <b>Vivier trop maigre</b>
-        <p className="faint" style={{ margin: '4px 0 0' }}>{`En ligne depuis ${h.days} jours : ${h.qualified.length} candidat${h.qualified.length > 1 ? 's' : ''} qualifié${h.qualified.length > 1 ? 's' : ''} (4 étoiles et plus) sur ${h.cands.length}, contre ${PIPE_REF.qualified} en moyenne chez Orféo à 3 semaines. Vela propose 3 actions.`}</p></div>
+        <p className="faint" style={{ margin: '4px 0 0' }}>{`En ligne depuis ${h.days} jours : ${h.qualified.length} candidat${h.qualified.length > 1 ? 's' : ''} qualifié${h.qualified.length > 1 ? 's' : ''} (4 étoiles et plus) sur ${h.cands.length}, contre ${PIPE_REF.qualified} en moyenne chez Orféo à 3 semaines. Orla propose 3 actions.`}</p></div>
         <button className="btn ghost sm" onClick={() => { act.setGuard('vivier-' + job.id, true); act.toast('Alerte masquée pour cette offre'); }}>Ignorer</button></div>
       <h4>Profils à approcher</h4>
       <div className="col" style={{ gap: 6 }}>{profiles.map(p => (
@@ -95,7 +95,7 @@ export function StaleList() {
   const done = (x: Stale, text: string) => { act.setGuard('relance-' + x.id, true); act.toast(text); };
   return (
     <div className="col todo-x">
-      <p className="faint" style={{ margin: 0 }}>{`En attente depuis plus de ${s.config.staleApprovals.days} jours. Vela relance l’approbateur par mail et dans Slack, ou confie la décision à son propre manager.`}</p>
+      <p className="faint" style={{ margin: 0 }}>{`En attente depuis plus de ${s.config.staleApprovals.days} jours. Orla relance l’approbateur par mail et dans Slack, ou confie la décision à son propre manager.`}</p>
       {list.map(x => { const ap = personById(x.approver) ?? byId(x.approver); const n2 = byId(x.approver)?.managerId; const n2p = n2 ? (personById(n2) ?? byId(n2)) : undefined; return (
         <div key={x.id} className="stale-row">
           <span className="row" style={{ gap: 8 }}>{ap && <Avatar name={ap.name} hue={ap.hue} size="sm" />}<span><b>{x.label}</b><small className="faint">{`Chez ${ap?.name ?? x.approver} depuis le ${fmtDate(x.since, { short: true })}, soit ${x.days} jours`}</small></span></span>

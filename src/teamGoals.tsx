@@ -66,7 +66,7 @@ export function goalRollup(s: State, gid: string) {
   return { team: team.length, indiv: indiv.length, prog };
 }
 
-/** Objectifs d'entreprise : masqués par défaut, affichés sur demande (bouton ou Vela), pour le pays de la personne ou le groupe. */
+/** Objectifs d'entreprise : masqués par défaut, affichés sur demande (bouton ou Orla), pour le pays de la personne ou le groupe. */
 export function CompanyGoals() {
   const { s } = useStore();
   const country = myCountry(s);

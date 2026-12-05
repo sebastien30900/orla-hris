@@ -1,4 +1,4 @@
-// Menu « trois points » des sections : exports Excel ou PowerPoint, aussi demandables à Vela à la voix.
+// Menu « trois points » des sections : exports Excel ou PowerPoint, aussi demandables à Orla à la voix.
 import React, { useEffect, useRef, useState } from 'react';
 import { useStore } from './store';
 import { exportXlsx, Sheet } from './office';

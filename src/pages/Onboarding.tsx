@@ -71,7 +71,7 @@ function OnbHome() {
             <div className="sat-q">{Q3M.map((q, i) => (
               <div key={q} className="sat-r"><span>{q}</span><div className="pbar"><span style={{ width: (avgQ[i] / 5) * 100 + '%', background: avgQ[i] < 3.5 ? 'var(--signal)' : undefined }} /></div><b className="num">{avgQ[i].toFixed(1).replace('.', ',')}/5</b></div>
             ))}</div>
-            <div className="sat-v"><h4>Ce qui revient dans les commentaires</h4>{VERBATIMS.map((v, i) => <blockquote key={i}>« {v.t} »<small className="faint">{Q3M[v.q]}</small></blockquote>)}<p className="faint" style={{ fontSize: 12 }}>Vela résume les commentaires, les réponses individuelles ne sont jamais affichées.</p></div>
+            <div className="sat-v"><h4>Ce qui revient dans les commentaires</h4>{VERBATIMS.map((v, i) => <blockquote key={i}>« {v.t} »<small className="faint">{Q3M[v.q]}</small></blockquote>)}<p className="faint" style={{ fontSize: 12 }}>Orla résume les commentaires, les réponses individuelles ne sont jamais affichées.</p></div>
           </div>
         )}
         <div className="scroll-x" style={{ marginTop: 14 }}><table className="t resp">

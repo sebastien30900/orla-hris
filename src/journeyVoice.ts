@@ -1,5 +1,5 @@
-// Actions du parcours de Leïla faisables à la voix avec Vela, pour chaque persona.
-// Si une information manque, Vela pose la question ; chaque action engageante passe par une carte à valider.
+// Actions du parcours de Leïla faisables à la voix avec Orla, pour chaque persona.
+// Si une information manque, Orla pose la question ; chaque action engageante passe par une carte à valider.
 import type { AbsFile } from './catalog';
 import type { ConfirmAttach } from './selfservice';
 import type { State } from './store';

@@ -39,7 +39,7 @@ export function LiLink({ p, jobId }: { p: Suggestion; jobId?: string }) {
   return <button className="link sm li-link" onClick={() => openLi(p.id, jobId)}>Profil LinkedIn</button>;
 }
 
-/** Fiche d'un profil LinkedIn, telle que l'intégration Recruiter System Connect la remonte dans Vela. */
+/** Fiche d'un profil LinkedIn, telle que l'intégration Recruiter System Connect la remonte dans Orla. */
 export function LiSheet({ p, jobId, onClose }: { p: Suggestion; jobId?: string; onClose: () => void }) {
   const { s, act } = useStore();
   const l = p.li!;
@@ -68,9 +68,9 @@ export function LiSheet({ p, jobId, onClose }: { p: Suggestion; jobId?: string; 
         {l.open && <div className="row"><span className="pill good">Ouvert aux opportunités</span></div>}
         <div className="card flat col" style={{ gap: 6 }}><h4>Expérience</h4>{l.exp.map(x => <span key={x}>{x}</span>)}</div>
         <div className="row" style={{ gap: 6 }}>{l.skills.map(x => <span key={x} className="pill">{x}</span>)}</div>
-        <div className="card flat col" style={{ gap: 4 }}><h4>Pourquoi Vela le propose</h4><span>{p.why}</span></div>
-        {inBase && <div className="callout"><span className="ico">✓</span><div>{`${p.name} est dans le pipeline : son nom ouvre désormais son CV dans Vela.`}</div></div>}
-        <p className="faint" style={{ margin: 0 }}>Vela ne copie pas LinkedIn : il affiche ce que LinkedIn Recruiter partage avec ta licence. « Ajouter au pipeline » exporte le profil vers l’annonce, et Vela informe la personne dans le mois, comme le prévoit le RGPD. Dans la démo, les profils sont fictifs et rien ne s’ouvre sur linkedin.com.</p>
+        <div className="card flat col" style={{ gap: 4 }}><h4>Pourquoi Orla le propose</h4><span>{p.why}</span></div>
+        {inBase && <div className="callout"><span className="ico">✓</span><div>{`${p.name} est dans le pipeline : son nom ouvre désormais son CV dans Orla.`}</div></div>}
+        <p className="faint" style={{ margin: 0 }}>Orla ne copie pas LinkedIn : il affiche ce que LinkedIn Recruiter partage avec ta licence. « Ajouter au pipeline » exporte le profil vers l’annonce, et Orla informe la personne dans le mois, comme le prévoit le RGPD. Dans la démo, les profils sont fictifs et rien ne s’ouvre sur linkedin.com.</p>
       </div>
     </Modal>
   );

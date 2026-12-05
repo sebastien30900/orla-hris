@@ -17,7 +17,7 @@ const FRW = /(^|[\s(«“'’])(le|la|les|des|du|une|est|pour|avec|dans|sur|pas|
     await p.goto('file:///home/user/hris/dist/index.html'); await p.waitForTimeout(2500);
     const role = async (r) => { await p.selectOption('.rolepick select', r); await p.waitForTimeout(400); };
     const wide = async () => p.evaluate(() => document.documentElement.scrollWidth);
-    const scan = async (sel) => { if (FR) return; const t = await p.locator(sel).allInnerTexts(); for (const x of t.join('\n').split('\n')) { const s = x.trim(); if (s && FRW.test(s.replace(/\b(Orféo|Vela)\b/g, ''))) left.add(sel + ' | ' + s.slice(0, 140)); } };
+    const scan = async (sel) => { if (FR) return; const t = await p.locator(sel).allInnerTexts(); for (const x of t.join('\n').split('\n')) { const s = x.trim(); if (s && FRW.test(s.replace(/\b(Orféo|Orla)\b/g, ''))) left.add(sel + ' | ' + s.slice(0, 140)); } };
     const go = async (fr, en, ...alt) => {
       const f = (names) => { const l = [...document.querySelectorAll('.nav-item, .bottom-nav button')].filter(x => x.offsetParent); const x = l.find(x => names.some(n => x.textContent.trim().endsWith(n))); if (x) { x.click(); return true; } return false; };
       if (!(await p.evaluate(f, [fr, en, ...alt])) && vp === 'm') { await p.click('.bottom-nav button:last-child').catch(() => {}); await p.waitForTimeout(250); await p.evaluate(f, [fr, en, ...alt]); }

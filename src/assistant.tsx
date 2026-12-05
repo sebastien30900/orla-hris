@@ -58,7 +58,7 @@ const PAGE_CHIPS: Record<string, Partial<Record<Role, string[]>>> = {
 };
 const pageChips = (st: State) => PAGE_CHIPS[st.page]?.[st.role] ?? [];
 
-/** Suggestions liées aux formulaires réellement à remplir : elles ouvrent le formulaire et Vela guide la saisie. */
+/** Suggestions liées aux formulaires réellement à remplir : elles ouvrent le formulaire et Orla guide la saisie. */
 function formChips(st: State): string[] {
   if (st.role === 'journeh') return [];
   const me = ROLE_PERSON[st.role];
@@ -96,7 +96,7 @@ function summary(s: State) {
 
 export function Assistant({ onClose }: { onClose: () => void }) {
   const { s, get, act } = useStore();
-  const [msgs, setMsgs] = useState<Msg[]>([{ id: 'hello', kind: 'bot', text: 'Bonjour, je suis Vela. Dis-moi ce que tu veux faire dans l’outil : je pose les questions utiles, je prépare l’action et tu valides.' }]);
+  const [msgs, setMsgs] = useState<Msg[]>([{ id: 'hello', kind: 'bot', text: 'Bonjour, je suis Orla. Dis-moi ce que tu veux faire dans l’outil : je pose les questions utiles, je prépare l’action et tu valides.' }]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [voiceOut, setVoiceOut] = useState(true);
@@ -138,7 +138,7 @@ export function Assistant({ onClose }: { onClose: () => void }) {
       };
       const n = Number(a.nombre) || 1;
       confirm(`Créer ${n} position${n > 1 ? 's' : ''} « ${d.title} »`, [
-        ['Rattachement', `${mgr.name}, ${mgr.title}`], ['Job family', d.jobFamily], ['Grade', d.grade + (similar ? (d.grade !== similar.grade ? (LANG === 'en' ? ` (one level below ${similar.code}, ${tx(similar.title)})` : ` (un cran sous ${similar.code}, ${similar.title})`) : (LANG === 'en' ? ` (same as ${similar.code})` : ` (comme ${similar.code})`)) : '')], ['Département', d.dept], ['Cost center', d.costCenter], ['Site', d.location], ['HRBP', personById(d.hrbpId)!.name], ['Comp. manager', mgr.name], ['Fiche de poste', d.jobDesc ? 'Rédigée par Vela' : 'À compléter'], ['Circuit', needsCeo(d.grade, get().config) ? 'DRH puis CEO' : `DRH seule (CEO à partir de ${get().config.ceoGradeThreshold})`],
+        ['Rattachement', `${mgr.name}, ${mgr.title}`], ['Job family', d.jobFamily], ['Grade', d.grade + (similar ? (d.grade !== similar.grade ? (LANG === 'en' ? ` (one level below ${similar.code}, ${tx(similar.title)})` : ` (un cran sous ${similar.code}, ${similar.title})`) : (LANG === 'en' ? ` (same as ${similar.code})` : ` (comme ${similar.code})`)) : '')], ['Département', d.dept], ['Cost center', d.costCenter], ['Site', d.location], ['HRBP', personById(d.hrbpId)!.name], ['Comp. manager', mgr.name], ['Fiche de poste', d.jobDesc ? 'Rédigée par Orla' : 'À compléter'], ['Circuit', needsCeo(d.grade, get().config) ? 'DRH puis CEO' : `DRH seule (CEO à partir de ${get().config.ceoGradeThreshold})`],
       ], () => { act.createPositions(d, n, true); act.go('positions'); return `${n} position${n > 1 ? 's créées' : ' créée'} et envoyée${n > 1 ? 's' : ''} en validation à Hélène Marchal (DRH).`; }, 'Créer et envoyer en validation');
       return 'Carte de confirmation affichée à l’utilisateur. Attends sa validation, ne recrée pas les positions.';
     },
@@ -271,7 +271,7 @@ export function Assistant({ onClose }: { onClose: () => void }) {
   const runClaude = async (text: string) => {
     const sample = await cap('sample');
     if (!sample) return false;
-    const system = `Tu es Vela, l'assistant vocal d'un SIRH pour l'entreprise Orféo (340 salariés). Tu agis dans l'outil avec les outils fournis. Règles : réponds en ${LANG === 'en' ? 'anglais (l’interface est en anglais)' : 'français'}, en une à trois phrases courtes et naturelles, sans markdown, sans tiret long, sans astérisques. Si une information obligatoire manque pour une action, pose UNE question précise à la fois, en proposant une valeur par défaut. Les actions engageantes passent par une carte de confirmation : après l'avoir affichée, dis simplement que tu as préparé l'action et qu'elle attend sa validation. Respecte le rôle de l'utilisateur. Avec un manager, sois proactif comme un HRBP : compare ses indicateurs à des équipes similaires et dis si c'est bien ou pas, propose des contenus ou une formation, des candidats du vivier, et signale les alertes (congés à solder, positionnement salarial, écart femmes hommes) en proposant une action concrète. Pour toute question chiffrée sur les indicateurs RH, appelle interroger_donnees ; pour le marché des salaires, benchmark_remuneration. Ne donne jamais de chiffre sur une personne nommée hors de ces outils. Pour toute question du collaborateur sur les politiques RH ou sur sa propre situation (congés, RTT, télétravail, avantages, mutuelle, bonus, intéressement, participation, départ, adresse, RIB, attestation), réponds avec les politiques et ses données ci-dessous, en chiffrant quand c'est possible, puis propose l'action : poser_absence pour poser des jours (vérifie le nombre de jours ouvrés et signale un écart avec ce qu'il annonce), mettre_a_jour_adresse, simuler_depart pour une démission, mes_soldes, et libre_service pour les autres démarches personnelles (mutuelle, RIB, attestation, intéressement, acompte). Ses données personnelles ne concernent que lui.\n\n${policyText(get())}\n\n${selfFacts(get())}\n\nÉtat actuel de l'outil :\n${summary(get())}`;
+    const system = `Tu es Orla, l'assistant vocal d'un SIRH pour l'entreprise Orféo (340 salariés). Tu agis dans l'outil avec les outils fournis. Règles : réponds en ${LANG === 'en' ? 'anglais (l’interface est en anglais)' : 'français'}, en une à trois phrases courtes et naturelles, sans markdown, sans tiret long, sans astérisques. Si une information obligatoire manque pour une action, pose UNE question précise à la fois, en proposant une valeur par défaut. Les actions engageantes passent par une carte de confirmation : après l'avoir affichée, dis simplement que tu as préparé l'action et qu'elle attend sa validation. Respecte le rôle de l'utilisateur. Avec un manager, sois proactif comme un HRBP : compare ses indicateurs à des équipes similaires et dis si c'est bien ou pas, propose des contenus ou une formation, des candidats du vivier, et signale les alertes (congés à solder, positionnement salarial, écart femmes hommes) en proposant une action concrète. Pour toute question chiffrée sur les indicateurs RH, appelle interroger_donnees ; pour le marché des salaires, benchmark_remuneration. Ne donne jamais de chiffre sur une personne nommée hors de ces outils. Pour toute question du collaborateur sur les politiques RH ou sur sa propre situation (congés, RTT, télétravail, avantages, mutuelle, bonus, intéressement, participation, départ, adresse, RIB, attestation), réponds avec les politiques et ses données ci-dessous, en chiffrant quand c'est possible, puis propose l'action : poser_absence pour poser des jours (vérifie le nombre de jours ouvrés et signale un écart avec ce qu'il annonce), mettre_a_jour_adresse, simuler_depart pour une démission, mes_soldes, et libre_service pour les autres démarches personnelles (mutuelle, RIB, attestation, intéressement, acompte). Ses données personnelles ne concernent que lui.\n\n${policyText(get())}\n\n${selfFacts(get())}\n\nÉtat actuel de l'outil :\n${summary(get())}`;
     const history = histRef.current.slice(-12);
     const messages = [...history.slice(0, -1), { role: 'user' as const, content: `${system}\n\nDemande de l'utilisateur : ${text}` }];
     const live = { id: mid(), kind: 'bot' as const, text: '…' };
@@ -438,10 +438,10 @@ export function Assistant({ onClose }: { onClose: () => void }) {
 
   sendRef.current = t => { void send(t, true); };
   return (
-    <aside className="ai" aria-label="Assistant Vela">
+    <aside className="ai" aria-label="Assistant Orla">
       <div className="ai-h">
         <span className={'ai-orb' + (busy ? ' live' : '')} />
-        <div style={{ flex: 1, minWidth: 0 }}><b>Vela</b><div className="faint">{mode === 'ia' ? 'IA connectée · agit dans l’outil' : mode === 'local' ? 'Mode démo hors ligne' : 'Connexion…'}</div></div>
+        <div style={{ flex: 1, minWidth: 0 }}><b>Orla</b><div className="faint">{mode === 'ia' ? 'IA connectée · agit dans l’outil' : mode === 'local' ? 'Mode démo hors ligne' : 'Connexion…'}</div></div>
         <button className="btn ghost sm" title={voiceOut ? 'Couper la voix' : 'Activer la voix'} onClick={() => { setVoiceOut(!voiceOut); stopSpeaking(); }}>{voiceOut ? '🔊' : '🔈'}</button>
         <button className="btn ghost sm" onClick={onClose} aria-label="Fermer l’assistant">✕</button>
       </div>
@@ -464,7 +464,7 @@ export function Assistant({ onClose }: { onClose: () => void }) {
       <div className="ai-in">
         <div className="chips">{[...new Set([...journeyTodos(s).map(j => J_PHRASE[(s.role === 'drh' ? 'hrbp' : s.role) + ':' + j.id]).filter(Boolean), ...pageChips(s), ...formChips(s), ...SUGGESTIONS[s.role].slice(0, s.role === 'journeh' ? 8 : 3)])].map(x => <button key={x} className="chip" onClick={() => send(x, true)}>{x}</button>)}</div>
         <div className="ai-box">
-          <textarea id="vela-input" rows={1} value={input} placeholder="Parle ou écris à Vela…" onChange={e => setInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} />
+          <textarea id="vela-input" rows={1} value={input} placeholder="Parle ou écris à Orla…" onChange={e => setInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} />
           <MicButton className="mic" label="" onText={setInput} onDone={t => t && send(t)} />
           <button className="send" onClick={() => send()} aria-label="Envoyer">➤</button>
         </div>

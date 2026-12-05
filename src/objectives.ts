@@ -16,7 +16,7 @@ const POOL: Record<string, string[]> = {
   Tech: ['Réduire le temps de déploiement sous 20 minutes', 'Atteindre 80 % de couverture de tests sur l’API', 'Former un binôme sur le périmètre', 'Migrer la base de données vers la nouvelle version', 'Réduire de moitié les incidents de production', 'Automatiser les tests de bout en bout', 'Mettre en place l’observabilité des services', 'Réduire la dette technique du module facturation', 'Animer la guilde front'],
   default: ['Atteindre les objectifs de l’équipe', 'Développer une compétence clé', 'Contribuer à un projet transverse', 'Améliorer la satisfaction des clients internes', 'Documenter les processus clés'],
 };
-/** Priorité d'entreprise la plus proche d'un intitulé d'objectif, suggérée par Vela. */
+/** Priorité d'entreprise la plus proche d'un intitulé d'objectif, suggérée par Orla. */
 export function suggestGoal(title: string): string | undefined {
   const t = title.toLowerCase();
   if (/incident|déploiement|tests|observabilit|dette|base de données|migr|kubernetes|revue de code/.test(t)) return 'g-fiabilite';

@@ -1,4 +1,4 @@
-// Administration > Politiques RH : documents lus par Vela, écarts avec le paramétrage, questions sans réponse.
+// Administration > Politiques RH : documents lus par Orla, écarts avec le paramétrage, questions sans réponse.
 import React, { useRef, useState } from 'react';
 import { useStore } from '../store';
 import { LANG, t as tl } from '../i18n';
@@ -22,7 +22,7 @@ function readRules(name: string): Pick<PolicyDoc, 'rules' | 'body' | 'titleEn' |
       { fr: 'Hôtel : 160 € la nuit à Paris et à Londres, 120 € ailleurs', en: 'Hotel: €160 a night in Paris and London, €120 elsewhere', ref: 'art. 4', keys: '(hotel|nuit|hebergement|dormir|accommodation)' },
       { fr: 'Notes de frais saisies dans le mois, remboursées avec la paie suivante', en: 'Expense claims filed within the month, refunded with the next payslip', ref: 'art. 6', keys: '(note de frais|notes de frais|rembourse quand|delai de remboursement|expense)' },
     ] };
-  return { titleEn: name, country: 'all', body: '', rules: [{ fr: 'Document indexé : Vela s’en sert pour répondre, en citant la page', en: 'Document indexed: Vela uses it to answer, quoting the page' }] };
+  return { titleEn: name, country: 'all', body: '', rules: [{ fr: 'Document indexé : Orla s’en sert pour répondre, en citant la page', en: 'Document indexed: Orla uses it to answer, quoting the page' }] };
 }
 
 export function PolicyDocs() {
@@ -38,7 +38,7 @@ export function PolicyDocs() {
     setTimeout(() => {
       const r = readRules(title);
       act.updatePolicy(id, { ...r, status: 'lu' });
-      act.toast(Lg(`${title} : lu par Vela, ${r.rules.length} règle${r.rules.length > 1 ? 's' : ''} repérée${r.rules.length > 1 ? 's' : ''}. Vela s’en sert dès maintenant pour répondre.`, `${title}: read by Vela, ${r.rules.length} rule${r.rules.length > 1 ? 's' : ''} found. Vela uses it to answer from now on.`));
+      act.toast(Lg(`${title} : lu par Orla, ${r.rules.length} règle${r.rules.length > 1 ? 's' : ''} repérée${r.rules.length > 1 ? 's' : ''}. Orla s’en sert dès maintenant pour répondre.`, `${title}: read by Orla, ${r.rules.length} rule${r.rules.length > 1 ? 's' : ''} found. Orla uses it to answer from now on.`));
     }, 1600);
   };
   const st = (d: PolicyDoc, r: PolicyRule) => gaps.find(g => g.doc.id === d.id && g.rule === r);
@@ -52,7 +52,7 @@ export function PolicyDocs() {
             <button className="btn primary sm" onClick={() => file.current?.click()}>＋ Ajouter un document</button>
           </span>
         </div>
-        <p className="muted">Vela lit ces documents pour répondre aux questions des collaborateurs en citant la source, et pour vérifier que le paramétrage de l’outil les respecte. PDF, Word ou texte.</p>
+        <p className="muted">Orla lit ces documents pour répondre aux questions des collaborateurs en citant la source, et pour vérifier que le paramétrage de l’outil les respecte. PDF, Word ou texte.</p>
         <div className="pol-stats" data-noi18n>
           <span><b className="num">{s.policies.length}</b>{Lg('documents', 'documents')}</span>
           <span><b className="num">{s.policies.reduce((a, d) => a + d.uses, 0)}</b>{Lg('réponses citant une politique ce mois-ci', 'answers quoting a policy this month')}</span>
@@ -72,7 +72,7 @@ export function PolicyDocs() {
                 <small className="faint" data-noi18n>{CTRY[d.country][en() ? 1 : 0]} · {d.pages} {Lg('pages', 'pages')} · {Lg(`version du ${dt(d.updated)}`, `version of ${dt(d.updated)}`)} · {tl(d.owner)}</small>
               </button>
               <span className="row pol-pills" style={{ gap: 6 }}>
-                {d.status === 'lecture' ? <span className="pill info">Lecture en cours…</span> : <span className="pill good">Lu par Vela</span>}
+                {d.status === 'lecture' ? <span className="pill info">Lecture en cours…</span> : <span className="pill good">Lu par Orla</span>}
                 {dg > 0 && <span className="pill warn" data-noi18n>{Lg(`${dg} écart${dg > 1 ? 's' : ''}`, `${dg} gap${dg > 1 ? 's' : ''}`)}</span>}
               </span>
             </div>
@@ -84,12 +84,12 @@ export function PolicyDocs() {
                   <option value="tous">Tous les collaborateurs</option><option value="managers">Managers</option><option value="rh">RH seulement</option>
                 </select></label>
               {d.uses > 0 && <span className="faint" data-noi18n>{Lg(`${d.uses} réponses ce mois-ci`, `${d.uses} answers this month`)}</span>}
-              <button className="link" onClick={() => setOpen(isOpen ? null : d.id)}>{isOpen ? 'Masquer' : 'Ce que Vela en retient'}</button>
+              <button className="link" onClick={() => setOpen(isOpen ? null : d.id)}>{isOpen ? 'Masquer' : 'Ce qu’Orla en retient'}</button>
               {d.added && <button className="link danger" onClick={() => act.removePolicy(d.id)}>Retirer</button>}
             </div>
             {isOpen && (
               <ul className="pol-rules">
-                {d.status === 'lecture' && <li className="faint">Vela lit le document…</li>}
+                {d.status === 'lecture' && <li className="faint">Orla lit le document…</li>}
                 {d.rules.map((r, i) => { const g = st(d, r); return (
                   <li key={i}>
                     <span data-noi18n>{ruleText(r)}{r.ref && <small className="faint"> ({r.ref})</small>}</span>
@@ -117,7 +117,7 @@ export function PolicyGaps() {
     <div className="col" style={{ gap: 14 }}>
       <div className="card col" data-testid="policy-gaps">
         <div className="card-h"><h3>Écarts entre les politiques et le paramétrage</h3>{bad.length > 1 && <button className="btn primary sm" onClick={() => fix(bad)}>Tout aligner</button>}</div>
-        <p className="muted">Vela compare chaque règle chiffrée des politiques au paramétrage. Tant qu’un écart existe, les collaborateurs reçoivent la réponse du paramétrage : à aligner, ou à corriger dans la politique.</p>
+        <p className="muted">Orla compare chaque règle chiffrée des politiques au paramétrage. Tant qu’un écart existe, les collaborateurs reçoivent la réponse du paramétrage : à aligner, ou à corriger dans la politique.</p>
         {!bad.length && <p className="pol-ok" data-noi18n>{Lg(`Aucun écart : les ${good.length} règles vérifiées sont respectées.`, `No gap: all ${good.length} checked rules are met.`)}</p>}
         {bad.map((g, i) => (
           <div key={i} className="pol-gap">
@@ -149,7 +149,7 @@ export function PolicyQuestions() {
     <div className="col" style={{ gap: 14 }}>
       <div className="card col" data-testid="policy-questions">
         <div className="card-h"><h3>Questions sans réponse</h3><span className="faint" data-noi18n>{open.length}</span></div>
-        <p className="muted">Questions posées à Vela qu’aucune politique ne couvre. Une réponse publiée ici sert aussitôt aux suivants, et montre ce qu’il manque dans les documents.</p>
+        <p className="muted">Questions posées à Orla qu’aucune politique ne couvre. Une réponse publiée ici sert aussitôt aux suivants, et montre ce qu’il manque dans les documents.</p>
         {!open.length && <p className="faint">Toutes les questions ont une réponse.</p>}
         {open.map(q => (
           <div key={q.id} className="pol-q">
@@ -159,7 +159,7 @@ export function PolicyQuestions() {
               {edit === q.id && (
                 <div className="col" style={{ gap: 6, marginTop: 6 }}>
                   <textarea className="input" rows={3} value={txt} onChange={e => setTxt(e.target.value)} placeholder="Réponse des RH, en une ou deux phrases" aria-label="Réponse" />
-                  <span className="row" style={{ gap: 6 }}><button className="btn primary sm" disabled={!txt.trim()} onClick={() => { act.answerPolicyQ(q.id, txt.trim()); setEdit(null); setTxt(''); act.toast(Lg('Réponse publiée : Vela l’utilise dès maintenant', 'Answer published: Vela uses it from now on')); }}>Publier la réponse</button><button className="btn ghost sm" onClick={() => setEdit(null)}>Annuler</button></span>
+                  <span className="row" style={{ gap: 6 }}><button className="btn primary sm" disabled={!txt.trim()} onClick={() => { act.answerPolicyQ(q.id, txt.trim()); setEdit(null); setTxt(''); act.toast(Lg('Réponse publiée : Orla l’utilise dès maintenant', 'Answer published: Orla uses it from now on')); }}>Publier la réponse</button><button className="btn ghost sm" onClick={() => setEdit(null)}>Annuler</button></span>
                 </div>
               )}
             </div>
@@ -197,7 +197,7 @@ export function PolicyNote({ where }: { where: string }) {
   );
 }
 
-/** Comment Vela répond : architecture, contexte de la personne, garde-fous, couverture des thèmes. */
+/** Comment Orla répond : architecture, contexte de la personne, garde-fous, couverture des thèmes. */
 export function PolicyAssistant() {
   const { s, act } = useStore();
   const docs = s.policies.filter(d => d.answers && d.status === 'lu');
@@ -207,7 +207,7 @@ export function PolicyAssistant() {
   return (
     <div className="col" style={{ gap: 14 }}>
       <section className="card col" data-testid="assistant-archi">
-        <div className="card-h"><h3>Comment Vela répond</h3><span className="pill good">Actif pour tous les salariés</span></div>
+        <div className="card-h"><h3>Comment Orla répond</h3><span className="pill good">Actif pour tous les salariés</span></div>
         <div className="arch">
           <div className="arch-row">
           <div className="arch-node">
@@ -215,11 +215,11 @@ export function PolicyAssistant() {
           </div>
           <span className="arch-arrow" aria-hidden="true">→</span>
           <div className="arch-node">
-            <span className="arch-k">Contexte</span><b>Vela sait qui demande</b><small className="faint">Fiche de la personne : entité, pays, poste, site, manager. Si une information manque, Vela pose la question.</small>
+            <span className="arch-k">Contexte</span><b>Orla sait qui demande</b><small className="faint">Fiche de la personne : entité, pays, poste, site, manager. Si une information manque, Orla pose la question.</small>
           </div>
           <span className="arch-arrow" aria-hidden="true">→</span>
           <div className="arch-node core">
-            <span className="arch-k">Vela</span><b>Garde-fous et ton Orféo</b><small className="faint" data-noi18n>{Lg(`${GUARDS.filter(g => g.locked || s.guards[g.id] !== false).length} garde-fous actifs`, `${GUARDS.filter(g => g.locked || s.guards[g.id] !== false).length} active guardrails`)}</small>
+            <span className="arch-k">Orla</span><b>Garde-fous et ton Orféo</b><small className="faint" data-noi18n>{Lg(`${GUARDS.filter(g => g.locked || s.guards[g.id] !== false).length} garde-fous actifs`, `${GUARDS.filter(g => g.locked || s.guards[g.id] !== false).length} active guardrails`)}</small>
           </div>
           </div>
           <span className="arch-down" aria-hidden="true">↓</span>
@@ -229,7 +229,7 @@ export function PolicyAssistant() {
             <div className="arch-node src"><span className="arch-k">Source 3</span><b>Données de la personne</b><small className="faint">Soldes, rémunération, demandes : uniquement les siennes</small></div>
           </div>
         </div>
-        <p className="faint" style={{ margin: 0 }}>Réponse avec la source citée, ou question transmise aux RH. Chaque réponse est tracée : question, sources consultées, document cité. Aucune donnée ne sort de Vela.</p>
+        <p className="faint" style={{ margin: 0 }}>Réponse avec la source citée, ou question transmise aux RH. Chaque réponse est tracée : question, sources consultées, document cité. Aucune donnée ne sort d’Orla.</p>
       </section>
 
       <section className="card col">
@@ -241,7 +241,7 @@ export function PolicyAssistant() {
 
       <section className="card col">
         <div className="card-h"><h3>Contexte de la personne</h3></div>
-        <p className="muted" style={{ marginTop: 0 }}>À chaque question, Vela connaît ces informations de la fiche de la personne. Il s’en sert pour répondre selon son entité et son pays, et pour router vers le bon interlocuteur.</p>
+        <p className="muted" style={{ marginTop: 0 }}>À chaque question, Orla connaît ces informations de la fiche de la personne. Il s’en sert pour répondre selon son entité et son pays, et pour router vers le bon interlocuteur.</p>
         <div className="chips">{CONTEXT_ATTRS.map(([f, e]) => <span key={f} className="chip static" data-noi18n>{en() ? e : f}</span>)}</div>
       </section>
 
@@ -258,7 +258,7 @@ export function PolicyAssistant() {
             </tr>
           ))}</tbody>
         </table></div>
-        {holes.length > 0 && <p className="faint" style={{ margin: 0 }} data-noi18n>{Lg(`Sans document, Vela transmet les questions aux RH. Priorité : ${holes.sort((a, b) => b.th.qs - a.th.qs).slice(0, 2).map(x => x.th.fr.toLowerCase()).join(' et ')}.`, `Without a document, Vela passes questions to HR. Priority: ${holes.sort((a, b) => b.th.qs - a.th.qs).slice(0, 2).map(x => x.th.en.toLowerCase()).join(' and ')}.`)}</p>}
+        {holes.length > 0 && <p className="faint" style={{ margin: 0 }} data-noi18n>{Lg(`Sans document, Orla transmet les questions aux RH. Priorité : ${holes.sort((a, b) => b.th.qs - a.th.qs).slice(0, 2).map(x => x.th.fr.toLowerCase()).join(' et ')}.`, `Without a document, Orla passes questions to HR. Priority: ${holes.sort((a, b) => b.th.qs - a.th.qs).slice(0, 2).map(x => x.th.en.toLowerCase()).join(' and ')}.`)}</p>}
       </section>
     </div>
   );

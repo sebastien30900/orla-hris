@@ -34,7 +34,7 @@ export function Outbox() {
   };
   return (
     <>
-      <div className="page-h"><div><div className="eyebrow">Communication</div><h1>{title}</h1><p className="muted">{s.role === 'rh' ? 'Tous les mails envoyés par Vela et par les automatisations. Les modèles se règlent dans le paramétrage.' : 'Les messages qu’Orféo t’a envoyés.'}</p></div></div>
+      <div className="page-h"><div><div className="eyebrow">Communication</div><h1>{title}</h1><p className="muted">{s.role === 'rh' ? 'Tous les mails envoyés par Orla et par les automatisations. Les modèles se règlent dans le paramétrage.' : 'Les messages qu’Orféo t’a envoyés.'}</p></div></div>
       {items.length === 0 ? <Empty>Aucun message pour le moment.</Empty> : (
         <div className="grid-side" style={{ gridTemplateColumns: '340px minmax(0,1fr)' }}>
           <div className="card" style={{ padding: 6 }}>

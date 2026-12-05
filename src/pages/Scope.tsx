@@ -77,7 +77,7 @@ export function Scope() {
 
       {tab === 'vue' && <>
         <section className="card glance take">
-          <div className="card-h"><h3>Ce qu’il faut retenir</h3><span className="ai-chip">Rédigé par Vela · 30 nov.</span></div>
+          <div className="card-h"><h3>Ce qu’il faut retenir</h3><span className="ai-chip">Rédigé par Orla · 30 nov.</span></div>
           <ol className="take-l">
             {takeaways.map(t => <li key={t.t}><span>{t.t}</span><button className="link" onClick={t.run}>{t.cta}</button></li>)}
           </ol>
@@ -200,19 +200,19 @@ function HrAction({ e, a, onClose }: { e: Ev; a: HrA; onClose: () => void }) {
       <ul className="chk-l">{chk.map(c => <li key={c.l} className={c.done ? 'ok' : ''}><span aria-hidden="true">{c.done ? '✓' : '○'}</span>{c.l}</li>)}</ul>
       <h4>Matériel et accès</h4>
       <ul className="chk-l">{it.map(x => <li key={x.l} className={x.ok ? 'ok' : 'ko'}><span aria-hidden="true">{x.ok ? '✓' : '!'}</span><span><b>{x.l}</b><small className="faint"> · {x.st}</small></span></li>)}</ul>
-      <p className="faint">C’est en général le manager qui commande le matériel et demande les accès. Vela te signale ce qui manque à 10 jours de l’arrivée.</p>
+      <p className="faint">C’est en général le manager qui commande le matériel et demande les accès. Orla te signale ce qui manque à 10 jours de l’arrivée.</p>
     </Modal>
   );
   if (!mode) return (
     <Modal title={fillTpl(a.title, v)} sub={`Avec ${target?.name}. Que veux-tu faire ?`} onClose={onClose}>
       <div className="grid2">
-        <button className="card flat col choice" onClick={() => setMode('mail')}><b>✉ Envoyer un mail</b><span className="faint">Message prérempli par Vela, modifiable.</span></button>
+        <button className="card flat col choice" onClick={() => setMode('mail')}><b>✉ Envoyer un mail</b><span className="faint">Message prérempli par Orla, modifiable.</span></button>
         <button className="card flat col choice" onClick={() => setMode('meeting')}><b>◷ Créer une réunion</b><span className="faint">Invitation {cal === 'outlook' ? 'Outlook' : 'Google Agenda'} avec titre et ordre du jour.</span></button>
       </div>
     </Modal>
   );
   return (
-    <Modal title={mode === 'meeting' ? 'Nouvelle réunion' : 'Nouveau mail'} sub={mode === 'meeting' ? `Dans ton agenda ${cal === 'outlook' ? 'Outlook' : 'Google'}, préparé par Vela. Modèle paramétrable dans l’administration.` : 'Préparé par Vela à partir du modèle de l’administration.'} onClose={onClose}
+    <Modal title={mode === 'meeting' ? 'Nouvelle réunion' : 'Nouveau mail'} sub={mode === 'meeting' ? `Dans ton agenda ${cal === 'outlook' ? 'Outlook' : 'Google'}, préparé par Orla. Modèle paramétrable dans l’administration.` : 'Préparé par Orla à partir du modèle de l’administration.'} onClose={onClose}
       footer={<><button className="btn ghost" onClick={onClose}>Annuler</button><button className="btn primary" onClick={send}>{mode === 'meeting' ? 'Envoyer l’invitation' : 'Envoyer le mail'}</button></>}>
       <div className="row" style={{ gap: 8 }}>{mode === 'meeting' && <Logo name={cal === 'outlook' ? 'outlook' : 'gmail'} />}<span className="faint">À :</span>{target && <span className="chip"><Avatar name={target.name} hue={target.hue} size="sm" />{target.name}</span>}</div>
       <Field label={mode === 'meeting' ? 'Titre' : 'Objet'}><input className="input" value={title} onChange={ev => setTitle(ev.target.value)} /></Field>

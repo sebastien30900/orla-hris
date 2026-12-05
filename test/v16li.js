@@ -17,7 +17,7 @@ const FRW = /(^|[\s(«“'’])(le|la|les|des|du|une|est|pour|avec|dans|sur|pas|
     await p.goto('file:///home/user/hris/dist/index.html'); await p.waitForTimeout(2500);
     const role = async (r) => { await p.selectOption('.rolepick select', r); await p.waitForTimeout(400); };
     const wide = async () => p.evaluate(() => document.documentElement.scrollWidth);
-    const scan = async (sel) => { if (FR) return; const t = await p.locator(sel).allInnerTexts(); for (const x of t.join('\n').split('\n')) { const s = x.trim(); if (s && FRW.test(s) && !/Orféo|Vela/.test(s.replace(/\b(Orféo|Vela)\b/g, '')) ) left.add(sel + ' | ' + s.slice(0, 140)); } };
+    const scan = async (sel) => { if (FR) return; const t = await p.locator(sel).allInnerTexts(); for (const x of t.join('\n').split('\n')) { const s = x.trim(); if (s && FRW.test(s) && !/Orféo|Orla/.test(s.replace(/\b(Orféo|Orla)\b/g, '')) ) left.add(sel + ' | ' + s.slice(0, 140)); } };
     const closeTop = async () => { await p.locator('.overlay').last().locator('.modal-h button[aria-label]').click(); await p.waitForTimeout(200); };
     const go = async (fr, en) => {
       const f = ([a, b]) => { const l = [...document.querySelectorAll('.nav-item, .bottom-nav button')].filter(x => x.offsetParent); const x = l.find(x => x.textContent.trim().endsWith(a) || x.textContent.trim().endsWith(b)); if (x) { x.click(); return true; } return false; };

@@ -1,4 +1,15 @@
 import { KudoHost } from './pages/Recognition';
+import { OfferHost } from './pages/Skills';
+import { playTo, ix } from './journey';
+import { useStore as useStoreT } from './store';
+/** Accès pour les tests de bout en bout : navigation, état et lecture d'une étape du parcours. */
+function TestHooks() {
+  const { act, get, set } = useStoreT();
+  const w = window as unknown as Record<string, unknown>;
+  w.__velaGo = act.go; w.__velaState = get;
+  w.__velaPlay = (id: string, lens: string) => { const i = ix(id); set(st => playTo(st, i)); setTimeout(() => act.go('parcours', `${i}:${lens}`), 0); };
+  return null;
+}
 import { Bell, Settings as SettingsMenu, ProxyBanner } from './TopMenus';
 import React, { useEffect, useState } from 'react';
 import { useStore, ROLE_LABEL, schedule } from './store';
@@ -240,7 +251,7 @@ export function App() {
           {narrow && <DemoPersona compact />}
           <span className="top-icons"><Bell /><SettingsMenu /></span>
         </header>
-        <ProxyBanner /><KudoHost />
+        <ProxyBanner /><KudoHost /><OfferHost /><TestHooks />
         <main className="content">{(s.role === 'hrbp' || s.role === 'drh') && TALENT_PAGES.includes(s.page) && <TalentTabs />}{page}</main><HelpHeaders />
       </div>
 

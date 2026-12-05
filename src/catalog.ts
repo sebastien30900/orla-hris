@@ -61,6 +61,11 @@ const QUIZ_RGPD: Quiz[] = [
   { q: 'Peut-on exporter un fichier client sur une clé USB personnelle ?', options: ['Oui, si c’est pour travailler chez soi', 'Non, jamais en dehors des outils Orféo', 'Oui, s’il est chiffré par mot de passe'], answer: 1 },
   { q: 'Combien de temps a-t-on pour notifier une violation de données à la CNIL ?', options: ['72 heures', '15 jours', '1 mois'], answer: 0 },
 ];
+const QUIZ_DISCO: Quiz[] = [
+  { q: 'Un transporteur te dit « il me faudrait un bouton export ». Quelle est la meilleure relance ?', options: ['Je note le bouton dans le backlog', 'Que faites-vous du fichier exporté, et la dernière fois, comment ça s’est passé ?', 'Vous le voulez en CSV ou en Excel ?'], answer: 1 },
+  { q: 'Combien d’entretiens pour voir un besoin revenir de façon fiable ?', options: ['1 ou 2', '5 à 8 sur un même segment', '50 au minimum'], answer: 1 },
+  { q: 'En atelier, comment éviter que la personne la plus gradée oriente tout le groupe ?', options: ['On la laisse parler en premier', 'Chacun écrit ses idées seul avant de les partager', 'On vote à main levée'], answer: 1 },
+];
 const QUIZ_TIME: Quiz[] = [
   { q: 'Dans la matrice d’Eisenhower, que fais-tu d’une tâche importante mais non urgente ?', options: ['Je la planifie', 'Je la délègue', 'Je l’oublie'], answer: 0 },
   { q: 'Quelle est la bonne durée d’un bloc de concentration ?', options: ['10 minutes', '45 à 90 minutes', 'Toute la journée'], answer: 1 },
@@ -115,6 +120,10 @@ export const COURSES: Course[] = [
     desc: 'Cours en petit groupe par niveau, centrés sur les réunions avec l’équipe de Londres et les clients britanniques.',
     skills: [{ name: 'Anglais', level: 'Intermédiaire' }], prereq: ['Test de niveau en ligne'], validation: 'manager_rh', status: 'publie', provider: 'Externe, Lingua Pro', trainers: ['Lingua Pro'],
     sessions: [{ id: 'an1', date: '2027-01-18', time: 'Lundis 12:30', place: 'Teams', seats: 6, taken: 4 }], rating: 4.5, learners: 48, surveyHot: true, surveyCold: ['collab'] },
+  { id: 'entretien', title: 'Mener un entretien de découverte client', theme: 'Produit et design', format: 'elearning', duration: '15 min', hue: 280,
+    desc: 'Poser des questions ouvertes, faire raconter la dernière fois, animer un atelier où chacun s’exprime. Un test de 3 questions valide les compétences.',
+    skills: [{ name: 'Discovery produit', level: 'Avancé' }, { name: 'Animation d’atelier', level: 'Avancé' }], prereq: [], validation: 'aucune', status: 'publie', source: 'vela', provider: 'Interne, Produit', trainers: ['Léa Fontaine'],
+    video: { title: 'Trois entretiens chez un transporteur', length: '4 min' }, quiz: QUIZ_DISCO, rating: 4.6, learners: 41, surveyHot: true, surveyCold: [] },
   { id: 'discovery', title: 'Discovery produit avancée', theme: 'Produit et design', format: 'presentiel', duration: '2 jours', hue: 300,
     desc: 'Entretiens clients, cartographie des opportunités, tests de solution. Brouillon en cours de rédaction avec Léa Fontaine.',
     skills: [{ name: 'Discovery produit', level: 'Maîtrise' }], prereq: ['Formation « Discovery produit »'], validation: 'manager', status: 'relecture', provider: 'Interne, Produit', trainers: ['Léa Fontaine'], contributor: 'lea',

@@ -12,6 +12,7 @@ import { eventsOf, EvKind } from '../scope';
 import { TPL_L, formLabel, FormInst } from '../forms';
 import { FormDoc } from './FormDoc';
 import { PublicProfile, PubCard, OrgPlace } from './PublicProfile';
+import { SkillsCard, AspirationCard, OffersList } from './Skills';
 import { ROLE_PERSON } from '../store';
 import { CareerList } from '../Career';
 import { RecognitionPortlet } from './Recognition';
@@ -19,7 +20,7 @@ import { VisPill, ParentChip, CompanyGoals, seeObj } from '../teamGoals';
 
 const EV2STEP: Partial<Record<EvKind, Step['kind']>> = { promo: 'promo', mobilite: 'mobilite', essai: 'contrat', maternite: 'poste', paternite: 'poste', retour: 'poste', contrat: 'contrat', depart: 'poste', demission: 'poste' };
 
-const PORTLETS = [['pub', 'Profil public'], ['job', 'Job'], ['personal', 'Personal'], ['comp', 'Compensation'], ['forms', 'Forms'], ['obj', 'Objectives'], ['career', 'Parcours'], ['reco', 'Reconnaissance']] as const;
+const PORTLETS = [['pub', 'Profil public'], ['skills', 'Compétences'], ['job', 'Job'], ['personal', 'Personal'], ['comp', 'Compensation'], ['forms', 'Forms'], ['obj', 'Objectives'], ['career', 'Parcours'], ['reco', 'Reconnaissance']] as const;
 
 export function ProfilePage() {
   const { s, act } = useStore();
@@ -66,7 +67,7 @@ export function ProfilePage() {
             <span>Chez Orféo depuis {p.hireDate ? fmtDate(p.hireDate) : 'n/a'} ({tenTxt})</span>
             <span>{p.id}@orfeo.io</span>
           </div>
-          {hr && (
+          {isHR(s.role) && (
             <div className="pf-flags">
               <button className={'flag' + (s.leaders.includes(p.id) ? ' on' : '')} onClick={() => { act.toggleLeader(p.id); act.toast(s.leaders.includes(p.id) ? 'Flag Leadership position retiré' : 'Position flaggée Leadership'); }}>◆ Leadership position</button>
               <button className={'flag hipo' + (s.hipo.includes(p.id) ? ' on' : '')} onClick={() => { act.toggleHipo(p.id); act.toast(s.hipo.includes(p.id) ? 'Flag High potential retiré' : 'Flag High potential ajouté'); }}>★ High potential</button>
@@ -87,6 +88,13 @@ export function ProfilePage() {
           <PubCard p={p} editable={mine} />
           <div className="pf-sub">Dans l’organigramme</div>
           <OrgPlace p={p} />
+        </Portlet>
+
+        <Portlet id="skills" title="Compétences" ico="✦">
+          <SkillsCard who={p.id} mine={mine} />
+          <div className="pf-sub">{mine ? 'Mes envies d’évolution' : 'Envies d’évolution'}</div>
+          <AspirationCard who={p.id} mine={mine} />
+          {mine && s.talent.cfg.mobility && <><div className="pf-sub">Offres internes pour toi</div><OffersList who={p.id} /></>}
         </Portlet>
 
         <Portlet id="job" title="Job" ico="▦">

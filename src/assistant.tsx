@@ -16,6 +16,7 @@ import { formVoice, isFormIntent, FReply } from './formVoice';
 import { pubVoice, isPubIntent } from './pubVoice';
 import { v15Voice, openUpdate, frOf } from './v15Voice';
 import { isGamifIntent } from './gamifVoice';
+import { skillsVoice } from './skillsVoice';
 import { orgPeople } from './OrgChart';
 import { deN } from './pages/FormDoc';
 import { selfServe, selfFacts, POLICY_TEXT, prepareLeave, prepareAddress, departSim, balanceText, SelfCtx, ConfirmAttach } from './selfservice';
@@ -233,6 +234,7 @@ export function Assistant({ onClose }: { onClose: () => void }) {
     simuler_depart: () => departSim(get()),
     mes_soldes: () => balanceText(get()),
     action_parcours: ({ demande }: any) => journeyVoice(String(demande || ''), jCtx())?.text ?? 'Action non reconnue. Demande la précision qui manque à l’utilisateur.',
+    competences_mobilite: ({ demande }: any) => skillsVoice(String(demande || ''), { s: get(), act, confirm })?.text ?? 'Demande non reconnue. Demande la compétence, la personne ou l’offre qui manque.',
     absences_formation: ({ demande }: any) => v15Voice(String(demande || ''), { s: get(), act, confirm })?.text ?? 'Demande non reconnue. Demande la précision qui manque (personne, formation, dates).',
     libre_service: ({ demande }: any) => selfServe(String(demande || ''), selfCtx())?.text ?? 'Demande non reconnue, réponds avec les politiques.',
   } as Record<string, (a: any) => any>;
@@ -263,6 +265,7 @@ export function Assistant({ onClose }: { onClose: () => void }) {
     { name: 'simuler_depart', description: 'Collaborateur : simulation privée de ce qui lui serait payé en cas de démission (préavis, congés et RTT non pris, bonus, intéressement).', inputSchema: { type: 'object', properties: {} } },
     { name: 'mes_soldes', description: 'Collaborateur : ses soldes de congés payés et RTT.', inputSchema: { type: 'object', properties: {} } },
     { name: 'action_parcours', description: 'Actions du parcours de Leïla Karimi selon le rôle : valider des congés, kudos, auto-évaluation, note manager, proposition ou validation d’augmentation, key people et High potential, inscription et validation du parcours manager, promotion, réorganisation, stay interviews, démission, recontact et réembauche. Passe la demande avec toutes les valeurs (note, pourcentage). S’il manque une valeur, demande-la d’abord à l’utilisateur.', inputSchema: { type: 'object', properties: { demande: { type: 'string' } }, required: ['demande'] } },
+    { name: 'competences_mobilite', description: 'Compétences et mobilité interne, selon le rôle : ajouter, noter (débutant, avancé, expert) ou retirer une compétence de son profil ; suggestions de compétences d’après le poste ; recommander la compétence d’un collègue avec un commentaire ; qui est expert ou avancé sur une compétence ; mes envies d’évolution ; offres internes qui me correspondent ; caler un point avec mon manager (politique de mobilité) ; postuler en interne ; manager : points forts d’un collaborateur dans sa revue annuelle ; recruteur : candidats internes ; Admin HRIS : ancienneté avant de pousser les offres, recommandations par le manager seul, nombre de points forts. Passe la demande telle quelle, en français, avec les noms et le commentaire.', inputSchema: { type: 'object', properties: { demande: { type: 'string' } }, required: ['demande'] } },
     { name: 'absences_formation', description: 'Absences, formation et administration, selon le rôle : qui est absent ou en télétravail tel jour ; manager : valider ou refuser les absences et les demandes de formation de son équipe ; collaborateur : formations obligatoires, où en sont mes formations, m’inscrire à une formation, lancer un e-learning ; HRBP ou DRH : assigner une formation à des personnes, annuler une participation avec son motif, taux de réalisation d’un module et relance ; Admin learning (HRBP) : créer une formation (titre, format, date, lieu, places, validation), la publier, inviter un contributeur, ajouter un formateur externe ; Admin SIRH : palette de couleurs ou image d’accueil par entité, circuit de validation d’un type d’absence, nouveau type d’absence, réglage des enquêtes de satisfaction ; benchmark entre entreprises : comparer un indicateur du reporting (attrition, absentéisme, formation, salaire, engagement...) aux entreprises du même secteur ou de la même taille, et pour l’Admin HRIS ou la DRH l’activer ou le désactiver, aussi par rôle ; objectifs : voir les objectifs d’entreprise du pays ou globaux, créer un objectif d’équipe rattaché, rendre un objectif public ou privé, organigramme des objectifs. Passe la demande de l’utilisateur telle quelle, en français, avec toutes les valeurs.', inputSchema: { type: 'object', properties: { demande: { type: 'string' } }, required: ['demande'] } },
     { name: 'libre_service', description: 'Collaborateur : autres démarches personnelles (ajout d’un ayant droit à la mutuelle, changement de RIB, attestation employeur, choix pour l’intéressement, acompte). Passe la demande telle quelle.', inputSchema: { type: 'object', properties: { demande: { type: 'string' } }, required: ['demande'] } },
   ];
@@ -313,6 +316,7 @@ export function Assistant({ onClose }: { onClose: () => void }) {
     if (pending.current?.intent.startsWith('f|') && (isFormIntent(text, s0) || isPubIntent(text)) && text.length > 12) pending.current = null;
     if (pending.current?.intent.startsWith('f|')) { const r = formVoice(text, fCtx(), pending.current.intent); if (r) { formReply(r); return true; } pending.current = null; }
     if (pending.current?.intent.startsWith('j:')) { const k = pending.current.intent.slice(2); pending.current = null; const r = journeyVoice(text, jCtx(), k); if (r) { if (r.pending) pending.current = { intent: 'j:' + r.pending, slots: {} }; bot(r.text); return; } }
+    { const r = skillsVoice(text, { s: get(), act, confirm }); if (r) { pending.current = null; bot(r.text, true, r.links); return true; } }
     { const r = journeyVoice(text, jCtx()); if (r) { if (r.pending) pending.current = { intent: 'j:' + r.pending, slots: {} }; bot(r.text); return; } }
     { const r = formVoice(text, fCtx()); if (r) { formReply(r); return true; } }
     { const r = pubVoice(text, { s: get(), act }); if (r) { pending.current = null; bot(r.text); return true; } }

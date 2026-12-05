@@ -1,6 +1,7 @@
 // Centre d'administration : une entrée par module, une recherche transverse, des rubriques par module.
 import { RepPeers } from './SettingsPeers';
 import { GamifKudos, GamifBadges, GamifRhythm, GamifNotifs } from './Recognition';
+import { SkillsSettings } from './Skills';
 import { JourneyPlans, ActorChecklists } from './SettingsJourney';
 import { PolicyDocs, PolicyGaps, PolicyQuestions, PolicyNote, PolicyAssistant } from './SettingsPolicies';
 import { RepIndicators, RepRoles } from './SettingsReporting';
@@ -38,6 +39,8 @@ export const MODULES: Mod[] = [
     { id: 'enquetes', label: 'Enquêtes de satisfaction', keys: 'enquête satisfaction à chaud à froid questionnaire formation efficacité' }, { id: 'sources', label: 'Catalogue et contenus', keys: 'linkedin learning scorm vidéo thème catalogue admin learning' }] },
   { id: 'reconnaissance', label: 'Reconnaissance', ico: '✦', desc: 'Kudos et valeurs, badges de compétence, rythme d’apprentissage, plage des notifications', secs: [
     { id: 'kudos', label: 'Kudos', keys: 'kudos merci remerciement valeur valeurs reconnaissance shoutout' }, { id: 'badges', label: 'Badges de compétence', keys: 'badge certification compétence buddy gamification' }, { id: 'rythme', label: 'Rythme d’apprentissage', keys: 'rythme série streak hebdomadaire semaine apprentissage gamification' }, { id: 'notif', label: 'Notifications', keys: 'notification plage horaire déconnexion week-end rappel mail mobile' }] },
+  { id: 'competences', label: 'Compétences et mobilité', ico: '✦', desc: 'Compétences sur les profils, recommandations, points forts en revue, offres de mobilité interne', secs: [
+    { id: 'profil', label: 'Compétences et recommandations', keys: 'compétence skill niveau débutant avancé expert recommandation endorsement test formation' }, { id: 'revue', label: 'Points forts en revue', keys: 'points forts revue annuelle évaluation compétence manager' }, { id: 'mobilite', label: 'Mobilité interne', keys: 'mobilité interne offre poste candidature ancienneté mois manager politique marketplace' }] },
   { id: 'recrutement', label: 'Recrutement', ico: '◇', desc: 'Étapes, fiche d’entretien, modèles d’annonce et de lettre d’offre, job boards', secs: [
     { id: 'etapes', label: 'Étapes du pipeline', keys: 'étape présélection entretien offre embauche pipeline' }, { id: 'fiche', label: 'Fiche d’entretien', keys: 'compte rendu champ entretien' }, { id: 'annonce', label: 'Modèle d’annonce', keys: 'annonce template job ad avantages processus' }, { id: 'offre', label: 'Lettre d’offre', keys: 'lettre offre template mail' }, { id: 'boards', label: 'Job boards et multiposting', keys: 'linkedin indeed apec multiposting talentplug' }] },
   { id: 'onboarding', label: 'Onboarding et offboarding', ico: '➜', desc: 'Plans d’actions par rapport à la date d’arrivée ou de départ, checklists par acteur, questionnaire', secs: [
@@ -81,10 +84,10 @@ export function Settings() {
 const FAMILIES: { t: string; ids: string[] }[] = [
   { t: 'Organisation et accès', ids: ['core', 'acces', 'flux', 'general'] },
   { t: 'Temps et politiques', ids: ['absences', 'politiques', 'actions'] },
-  { t: 'Talent', ids: ['recrutement', 'onboarding', 'formation', 'formulaires', 'compensation', 'reconnaissance'] },
+  { t: 'Talent', ids: ['recrutement', 'onboarding', 'formation', 'formulaires', 'competences', 'compensation', 'reconnaissance'] },
   { t: 'Données et système', ids: ['reporting', 'integrations'] },
 ];
-const MOD_ICO: Record<string, IconName> = { general: 'gear', politiques: 'book', flux: 'flow', actions: 'check', core: 'org', absences: 'cal', formation: 'grad', reconnaissance: 'star', recrutement: 'brief', onboarding: 'arrive', formulaires: 'file', compensation: 'euro', reporting: 'chart', integrations: 'plug', acces: 'shield' };
+const MOD_ICO: Record<string, IconName> = { general: 'gear', politiques: 'book', flux: 'flow', actions: 'check', core: 'org', absences: 'cal', formation: 'grad', reconnaissance: 'star', competences: 'grad', recrutement: 'brief', onboarding: 'arrive', formulaires: 'file', compensation: 'euro', reporting: 'chart', integrations: 'plug', acces: 'shield' };
 const ADMIN_CHIPS = ['Le télétravail doit être validé par le manager', 'Vérifie que le paramétrage respecte les politiques RH', 'Envoie l’enquête à froid à 2 mois', 'Passe Orféo UK en palette Forêt'];
 
 function AdminHome() {
@@ -165,6 +168,9 @@ function Section({ mod, sec }: { mod: string; sec: string }) {
     case 'formation/sources': return <TrainingSources />;
     case 'general/agenda': return <Agenda />;
     case 'general/notif': return <><Notifs /><GamifNotifs /></>;
+    case 'competences/profil': return <SkillsSettings sec="profil" />;
+    case 'competences/revue': return <SkillsSettings sec="revue" />;
+    case 'competences/mobilite': return <SkillsSettings sec="mobilite" />;
     case 'reconnaissance/kudos': return <GamifKudos />;
     case 'reconnaissance/badges': return <GamifBadges />;
     case 'reconnaissance/rythme': return <GamifRhythm />;

@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { balances } from '../selfservice';
 import { leilaOf, journeyTodos } from '../journey';
+import { MobilityCard, openOffer } from './Skills';
+import { offersFor, toAdd } from '../skills';
 import { useStore, ROLE_PERSON, needsCeo, State } from '../store';
 import { personById, COMPANY, Role } from '../data';
 import { Avatar, PosStatus, ApprovalSteps, Modal, Field } from '../ui';
@@ -119,6 +121,7 @@ export function Home() {
         <div className="home-main">
           {s.role === 'manager' && <Insights />}
           <Todo me={me} />
+          <MobilityCard />
           <nav className="home-quick" aria-label="Accès rapides">
             <button className="chip" onClick={() => setLeave(true)}>🌴 Poser des congés</button>
             {([['h-leave', 'Mes compteurs'], ['h-cele', '🎂 Anniversaires'], ['h-team', 'Qui est où'], ['h-links', 'Liens utiles']] as const).map(([id, l]) => <button key={id} className="chip" onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{l}</button>)}
@@ -188,6 +191,12 @@ function Todo({ me }: { me: Mini }) {
   if (s.role === 'manager') { const n = s.forms.filter(f => f.mgrStatus !== 'termine' && (f.tpl === 'upward' ? f.person === 'marc' : ['lea', 'hugo', 'sami', 'elise'].includes(f.person))).length; if (n) items.push({ id: 'forms', label: 'Compléter des formulaires de ton équipe', n, tag: 'Formulaires', go: () => act.go('equipe', 'forms') }); }
   const [selfF, setSelfF] = useState<string | null>(null);
   if (s.role === 'collab') for (const f of s.forms.filter(f => f.person === 'louis' && f.selfStatus !== 'termine')) items.push({ id: 'sf-' + f.id, label: f.tpl === 'pro' ? 'Préparer ton entretien de parcours professionnel' : f.tpl === 'bienetre' ? 'Répondre au questionnaire Bien-être 2026' : `Remplir ton auto-évaluation (${TPL_L[f.tpl]})`, n: 1, tag: `Formulaire · avant le ${fmtDate(f.due, { short: true })}`, go: () => setSelfF(f.id) });
+  if (s.role === 'collab' || s.role === 'journeh') {
+    const mid = s.role === 'collab' ? 'louis' : 'journeh';
+    const off = s.talent.asp[mid]?.open === false ? undefined : offersFor(s, mid).find(m => !m.applied);
+    if (off) items.push({ id: 'mob-' + off.job.id, label: `Offre interne pour toi : ${off.job.title}`, n: 1, tag: `Mobilité · ${off.score} % de correspondance`, go: () => openOffer(off.job.id) });
+    for (const x of toAdd(s, mid)) items.push({ id: 'skadd-' + x.skill, label: `Ajouter ${x.skill} à ton profil`, n: 1, tag: `Compétences · validée par ton test « ${x.title} »`, go: () => act.go('profil') });
+  }
   for (const j of journeyTodos(s)) items.push({ id: j.id, label: j.label, n: 1, tag: j.tag, go: () => act.go('parcours', j.arg) });
   if (s.role !== 'journeh' && !ACT.started.has('p-secu')) items.push({ id: 'secu', label: 'E-learning obligatoire : phishing 2026', n: 1, tag: 'Formation', go: () => { ACT.started.add('p-secu'); act.toast('Module ouvert, 10 minutes'); } });
   if (s.role !== 'journeh') items.push({ id: 'check', label: 'Ton point mensuel avec ton manager', tag: 'Performance', go: () => act.toast('Point préparé par Orla à partir de tes objectifs') });

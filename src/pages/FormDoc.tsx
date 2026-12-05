@@ -2,6 +2,7 @@
 // Trois modèles détaillés : revue annuelle (objectifs, compétences, notes calculées), entretien de parcours professionnel, bien-être.
 // Affiché en fenêtre ou en page (page « formulaire », à côté d’Orla qui peut le remplir en discutant).
 import { KudosRecap } from './Recognition';
+import { StrengthsPick } from './Skills';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useStore, ROLE_PERSON } from '../store';
 import { Avatar, Modal } from '../ui';
@@ -195,6 +196,7 @@ export function FormDoc({ f, mode, onClose, onProfile, inline }: { f: FormInst; 
       ) : <p className="faint fd-solo">Rempli par le collaborateur uniquement, sans validation. {f.tpl === 'bienetre' ? 'Le manager ne voit pas les réponses individuelles, seuls les RH y ont accès.' : ''}</p>}
 
       {f.tpl === 'revue' && mode === 'mgr' && p && <KudosRecap pid={p.id} />}
+      {f.tpl === 'revue' && mode !== 'self' && p && <StrengthsPick who={p.id} value={String(a['sk:top'] ?? '').split('|').filter(Boolean)} onChange={v => set('sk:top', v.join('|'))} dis={!canMgr} />}
       {f.tpl === 'revue' && <>
         <section className="fd-sec">
           <h4>{`1. Objectifs ${f.past ?? '2026'}`} <small className="faint">{objs.length > 1 ? `${objs.length} objectifs pondérés` : '1 objectif'}</small></h4>

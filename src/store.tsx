@@ -11,6 +11,7 @@ import { seedForms, FormInst } from './forms';
 import { COURSES, SEED_ENROLL, Course, Enroll, AbsFile } from './catalog';
 import { addDays, fmtDate, nextBusinessDay, uid, firstName, prevBusinessDay } from './util';
 import { SEED_KUDOS, SEED_GRANTS, Kudo, BadgeGrant, Prefs } from './gamifConfig';
+import { initialTalent, Talent, SkillE, Endorse, Aspiration, SkillCfg, MOB_JOB, Level, sameSkill, skillsOf } from './skills';
 
 export interface Mail {
   id: string; date: string; to: string; toLabel: string; subject: string; body: string;
@@ -22,6 +23,8 @@ export interface Job {
   body: { intro: string; mission: string; profil: string; perks: string[]; process: string[] };
   channels: { linkedin: boolean; wttj: boolean; indeed: boolean };
   publishedAt?: string; filled: number; location: string; contract: string; grade: string;
+  /** Ouverte d'abord en mobilité interne, sans diffusion externe. */
+  internalOnly?: boolean;
 }
 
 /** Candidats rattachés à une offre : ceux sans jobId appartiennent à l'offre du scénario de démo. */
@@ -70,6 +73,8 @@ export interface State {
   learning: { courses: Course[]; enroll: Enroll[] };
   /** Reconnaissance : kudos, badges attribués à la main, préférences personnelles (rythme, notifications). */
   kudos: Kudo[]; badgeGrants: BadgeGrant[]; prefs: Record<string, Prefs>;
+  /** Compétences, recommandations, envies d'évolution et mobilité interne. */
+  talent: Talent;
 }
 
 /** Libre-service collaborateur : demandes faites via Orla pendant la démo. */
@@ -93,9 +98,12 @@ const initial = (): State => ({
   decided: {},
   learning: { courses: COURSES.map(c => ({ ...c, sessions: c.sessions?.map(x => ({ ...x })) })), enroll: SEED_ENROLL.map(e => ({ ...e })) },
   kudos: SEED_KUDOS.map(k => ({ ...k })), badgeGrants: SEED_GRANTS.map(g => ({ ...g })), prefs: {},
+  talent: initialTalent(),
 });
 
 export type Campaign = { id: string; label: string; scope: string; by: Role; launchedAt: string; open: string; selfDue: string; mgrDue: string; calib: string; people: number; managers: number; joiners: number; upward: boolean };
+/** Compétences de départ d'une personne, pour la première modification. */
+const skillsSeed = (s: State, who: string): SkillE[] => skillsOf(s, who);
 export const ROLE_PERSON: Record<Role, string> = { rh: 'camille', hrbp: 'ines', recruteur: 'lucie', drh: 'helene', ceo: 'thomas', manager: 'marc', collab: 'louis', journeh: 'journeh' };
 export const ROLE_LABEL: Record<Role, string> = { manager: 'Marc, manager', collab: 'Louis, collaborateur', journeh: 'Leïla, nouvelle arrivante', hrbp: 'Inès, HRBP', drh: 'Hélène, DRH', recruteur: 'Lucie, recruteuse', rh: 'Camille, Admin HRIS', ceo: 'Thomas, CEO' };
 
@@ -217,6 +225,31 @@ function seedJobData(): Job {
   };
 }
 
+
+/** Point de 30 minutes avec le manager avant une candidature interne (politique de mobilité). */
+export function bookMeetingS(s: State, who: string, withId: string, slot: string, job?: string): State {
+      const role = (Object.keys(ROLE_PERSON) as Role[]).find(r => ROLE_PERSON[r] === withId);
+      const name = who === 'journeh' ? 'Leïla Karimi' : teamById(who)?.name ?? '';
+      const mgr = teamById(withId);
+      const when = fmtDate(slot.slice(0, 10), { day: true }) + ' à ' + slot.slice(11).replace(':', ' h ').replace(' h 00', ' h');
+      return { ...s, talent: { ...s.talent, meetings: [...s.talent.meetings.filter(m => m.who !== who || m.job !== job), { id: uid('mt'), who, with: withId, slot, date: s.today, job }] },
+        notifs: role ? [...s.notifs, { id: uid('n'), date: s.today, role, text: `${name} t’a invité à un point de 30 minutes sur son évolution, ${when}.`, page: 'accueil' }] : s.notifs,
+        mails: [...s.mails, { id: uid('m'), date: s.today, to: (mgr as { email?: string } | undefined)?.email ?? withId + '@orfeo.io', toLabel: mgr?.name ?? withId, audience: role ?? 'autre', kind: 'Invitation', subject: `Point évolution avec ${name}`, body: `Bonjour ${firstName(mgr?.name ?? '')},\n\n${firstName(name)} souhaite échanger avec toi sur son évolution${job ? ' et une offre interne' : ''}, ${when} (30 minutes, Teams).\n\nOrla, pour ${name}` }] };
+}
+
+/** Candidature interne : elle entre dans le pipeline de recrutement avec les compétences et leurs preuves. */
+export function applyInternalS(s: State, who: string, jobId: string, msg: string, score: number, reasons: string[], gaps: string[]): State {
+      const p = who === 'journeh' ? { name: 'Leïla Karimi', title: s.journey.done.promoOk ? 'Product manager' : 'Product project manager', location: 'Lyon', hue: 12, managerId: s.journey.done.reorg ? 'claire' : 'marc', hireDate: s.onboarding?.startDate ?? '2027-02-01' } : teamById(who)!;
+      const jobs = s.jobs.some(j => j.id === jobId) || jobId !== MOB_JOB.id ? s.jobs : [...s.jobs, { ...MOB_JOB, positionIds: [...MOB_JOB.positionIds], channels: { ...MOB_JOB.channels }, body: { ...MOB_JOB.body, perks: [...MOB_JOB.body.perks], process: [...MOB_JOB.body.process] } }];
+      const job = jobs.find(j => j.id === jobId)!;
+      const years = Math.max(1, Math.round((Date.parse(s.today) - Date.parse(p.hireDate ?? '2021-01-04')) / 31557600000));
+      const cand: Candidate = { id: 'cand-int-' + who + '-' + jobId, name: p.name, current: p.title, company: 'Orféo, mobilité interne', location: p.location, years, source: 'Mobilité interne', stars: score >= 85 ? 5 : 4, match: score, reasons, gaps, stage: 'nouveau', hue: p.hue, appliedAt: s.today, jobId, internal: who, cv: [msg] };
+      const mgrRole = (Object.keys(ROLE_PERSON) as Role[]).find(r => ROLE_PERSON[r] === p.managerId);
+      const notifs = [...s.notifs, { id: uid('n'), date: s.today, role: 'recruteur' as Role, text: `Candidature interne : ${p.name} pour ${job.title}.`, page: 'recrutement' },
+        ...(s.talent.cfg.notifyMgr === 'candidature' && mgrRole ? [{ id: uid('n'), date: s.today, role: mgrRole, text: `${p.name} a candidaté en interne au poste ${job.title}.`, page: 'equipe' }] : [])];
+      return { ...s, jobs, candidates: [...s.candidates.filter(c => c.id !== cand.id), cand], notifs, talent: { ...s.talent, apps: [...s.talent.apps.filter(a => !(a.who === who && a.job === jobId)), { id: uid('ap'), who, job: jobId, date: s.today, msg, score }] } };
+}
+
 // ---------- Store ----------
 
 type Updater = (s: State) => State;
@@ -318,6 +351,28 @@ function makeActions(set: (u: Updater) => void, get: () => State) {
       const notifs = role && g.notif.badges && s.prefs[e0!.who]?.nBadges !== false ? [...s.notifs, { id: uid('n'), date: s.today, role, text: `Nouveau badge sur ton profil : ${badge!.label}.`, page: 'profil' }] : s.notifs;
       return { ...s, notifs, learning: { ...s.learning, enroll: s.learning.enroll.map(e => e.id === id ? { ...e, ...patch } : e) } };
     }),
+    // Compétences et mobilité interne
+    setSkill: (who: string, name: string, level: Level, src: SkillE['src'] = 'moi') => set(s => {
+      const cur = s.talent.skills[who] ?? skillsSeed(s, who);
+      const ex = cur.find(k => sameSkill(k.name, name));
+      const list = ex ? cur.map(k => k === ex ? { ...k, level } : k) : [...cur, { name, level, added: s.today, src }];
+      return { ...s, talent: { ...s.talent, skills: { ...s.talent.skills, [who]: list } } };
+    }),
+    setSkills: (who: string, list: SkillE[]) => set(s => ({ ...s, talent: { ...s.talent, skills: { ...s.talent.skills, [who]: list } } })),
+    removeSkill: (who: string, name: string) => set(s => ({ ...s, talent: { ...s.talent, skills: { ...s.talent.skills, [who]: (s.talent.skills[who] ?? skillsSeed(s, who)).filter(k => !sameSkill(k.name, name)) } } })),
+    dismissSkill: (key: string) => set(s => ({ ...s, talent: { ...s.talent, dismissed: [...s.talent.dismissed, key] } })),
+    endorse: (e: Omit<Endorse, 'id' | 'date'>) => set(s => {
+      const role = (Object.keys(ROLE_PERSON) as Role[]).find(r => ROLE_PERSON[r] === e.who);
+      const from = e.from === 'journeh' ? 'Leïla' : firstName(teamById(e.from)?.name ?? '');
+      const list = s.talent.endorse.filter(x => !(x.who === e.who && x.from === e.from && sameSkill(x.skill, e.skill)));
+      return { ...s, talent: { ...s.talent, endorse: [...list, { ...e, id: uid('en'), date: s.today }] }, notifs: role ? [...s.notifs, { id: uid('n'), date: s.today, role, text: `${from} te recommande en ${e.skill}${e.comment ? ' avec un commentaire' : ''}.`, page: 'profil' }] : s.notifs };
+    }),
+    setAspiration: (who: string, a: Partial<Aspiration>) => set(s => ({ ...s, talent: { ...s.talent, asp: { ...s.talent.asp, [who]: { ...({ text: '', targets: [] as string[], open: true }), ...s.talent.asp[who], ...a, date: s.today } } } })),
+    setSkillCfg: (patch: Partial<SkillCfg>) => set(s => ({ ...s, talent: { ...s.talent, cfg: { ...s.talent.cfg, ...patch } } })),
+    bookMobMeeting: (who: string, withId: string, slot: string, job?: string) => set(s => bookMeetingS(s, who, withId, slot, job)),
+    applyInternal: (who: string, jobId: string, msg: string, score: number, reasons: string[], gaps: string[]) => set(s => applyInternalS(s, who, jobId, msg, score, reasons, gaps)),
+    /** Formation terminée avec son test (démo du parcours). */
+    completeCourse: (course: string, who: string, score: number) => set(s => ({ ...s, learning: { ...s.learning, enroll: [...s.learning.enroll.filter(e => !(e.course === course && e.who === who)), { id: uid('en'), course, who, status: 'termine', date: s.today, done: s.today, progress: 100, score }] } })),
     // Reconnaissance
     giveKudo: (k: Omit<Kudo, 'id' | 'date'>) => set(s => {
       const role = (Object.keys(ROLE_PERSON) as Role[]).find(r => ROLE_PERSON[r] === k.to);

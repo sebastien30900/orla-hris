@@ -21,7 +21,7 @@ EPICS = {
     '19': 'Recruiting', '20': 'Onboarding and offboarding', '21': 'Objectives', '22': 'Forms and reviews',
     '23': 'Engagement', '24': 'Learning', '25': 'Compensation', '26': 'Compensation benchmark',
     '27': 'Reporting', '28': 'Proactivity', '29': 'Enterprise', '30': 'Continuous delivery and release notes',
-    '31': 'Free plan, anti-abuse and product protection',
+    '31': 'Free plan, anti-abuse and product protection', '32': 'Skills and internal mobility',
 }
 LOTS = {
     'R0': 'Foundations', 'R1': 'Core HR and assistant', 'R2': 'Time off, payroll and first KPIs',
@@ -32,7 +32,7 @@ PRIO = {'P0': 'Required for the release', 'P1': 'Expected in the release', 'P2':
 # Share of the classic estimate that remains when senior devs work with an AI coding assistant.
 # Code writing compresses a lot; review, security, legal rules, real-data testing and operations much less.
 AI_FACTOR_GROUPS = {
-    0.4: ['01', '06', '07', '08', '09', '10', '13', '14', '15', '16', '19', '20', '21', '22', '23', '24', '27'],  # screens, CRUD, API
+    0.4: ['01', '06', '07', '08', '09', '10', '13', '14', '15', '16', '19', '20', '21', '22', '23', '24', '27', '32'],  # screens, CRUD, API
     0.55: ['00', '03', '04', '11', '12', '17', '25', '26', '28', '30'],  # domain rules, AI, platform
     0.75: ['02', '05', '18', '29', '31'],  # identity, security, compliance, payroll, abuse
 }

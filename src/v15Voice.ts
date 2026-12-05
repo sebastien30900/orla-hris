@@ -28,6 +28,7 @@ import type { ConfirmAttach } from './selfservice';
 import { LANG, t as tx } from './i18n';
 import { veilleVoice } from './veilleVoice';
 import { gamifVoice } from './gamifVoice';
+import { skillsVoice } from './skillsVoice';
 
 type Act = ReturnType<typeof useStore>['act'];
 export type VCtx = { s: State; act: Act; confirm: (title: string, rows: [string, string][], run: (file?: AbsFile) => string, label?: string, attach?: ConfirmAttach) => void };
@@ -771,6 +772,7 @@ const toFr = (t: string) => EN_FR.reduce((x, [re, to]) => x.replace(re, to), t.r
 /** Point d'entrée : absences, formation, administration. Renvoie null si la demande n'est pas de ce domaine. */
 export function v15Voice(text: string, c: VCtx): VReply | null {
   const g = gamifVoice(text, c); if (g) return g;
+  const k = skillsVoice(text, c); if (k) return k;
   if (c.s.role === 'journeh') return null;
   const t0 = norm(text);
   const eng = looksEnglish(t0);

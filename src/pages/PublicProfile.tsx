@@ -10,6 +10,7 @@ import { orgPeople } from '../OrgChart';
 import { publicOf, hireOf, Pub } from '../profile';
 import { LANG } from '../i18n';
 import { PublicGoals } from '../teamGoals';
+import { SkillsCard } from './Skills';
 
 /** Carte « Profil public », modifiable par la personne elle-même. */
 export function PubCard({ p, editable }: { p: Mini; editable: boolean }) {
@@ -30,7 +31,6 @@ export function PubCard({ p, editable }: { p: Mini; editable: boolean }) {
           </div>)}
           <button className="btn sm" onClick={() => up({ before: [...d.before, { role: '', company: '', years: '' }] })}>+ Ajouter une expérience</button>
         </div>
-        <div className="field"><label>Compétences, séparées par des virgules</label><input className="input" value={d.skills.join(', ')} onChange={e => up({ skills: e.target.value.split(',').map(x => x.trim()).filter(Boolean) })} /></div>
         <div className="field"><label>Langues</label><input className="input" value={d.languages} onChange={e => up({ languages: e.target.value })} /></div>
         <div className="field"><label>Centres d’intérêt</label><input className="input" value={d.interests} onChange={e => up({ interests: e.target.value })} /></div>
         <div className="field"><label>Je peux aider sur</label><input className="input" value={d.help} onChange={e => up({ help: e.target.value })} /></div>
@@ -42,7 +42,6 @@ export function PubCard({ p, editable }: { p: Mini; editable: boolean }) {
     <div className="col pub" style={{ gap: 12 }}>
       <p style={{ margin: 0 }}>{pub.about}</p>
       <div><h4>Avant Orféo</h4>{pub.before.length ? <ul className="pub-l">{pub.before.map((b, i) => <li key={i}><b>{b.role}</b><span className="faint">{b.company}{b.years ? ' · ' + (LANG === 'en' ? b.years.replace(/ à /g, ' to ') : b.years) : ''}</span></li>)}</ul> : <p className="faint">Non renseigné.</p>}</div>
-      <div><h4>Compétences</h4><div className="chips">{pub.skills.map(x => <span key={x} className="chip on">{x}</span>)}</div></div>
       <div className="pub-kv"><span><small className="faint">Langues</small>{pub.languages}</span><span><small className="faint">Centres d’intérêt</small>{pub.interests}</span></div>
       <p className="faint" style={{ margin: 0 }}>{pub.help}</p>
       {editable && <div><button className="btn sm" onClick={() => setD(pub)}>✎ Modifier mon profil public</button> <span className="faint">Visible par toute l’entreprise. Tu peux aussi le dicter à Orla.</span></div>}
@@ -99,6 +98,7 @@ export function PublicProfile({ p, back, backL }: { p: Mini; back: () => void; b
       </div>
       <div className="pf-grid pub-grid">
         <section className="card portlet"><div className="portlet-h"><h3><span className="portlet-i" aria-hidden="true">◉</span>À propos</h3></div><div className="portlet-b"><PubCard p={p} editable={false} /></div></section>
+        <section className="card portlet"><div className="portlet-h"><h3><span className="portlet-i" aria-hidden="true">✦</span>Compétences</h3></div><div className="portlet-b"><SkillsCard who={p.id} mine={false} /></div></section>
         <section className="card portlet"><div className="portlet-h"><h3><span className="portlet-i" aria-hidden="true">▦</span>Dans l’organigramme</h3></div><div className="portlet-b"><OrgPlace p={p} /></div></section>
         {s.config.gamif.badges.on && <section className="card portlet"><div className="portlet-h"><h3><span className="portlet-i" aria-hidden="true">✦</span>Badges de compétence</h3></div><div className="portlet-b"><BadgeShelf who={p.id} /><button className="btn sm" style={{ marginTop: 10 }} onClick={() => openKudo(p.id)}>Envoyer un kudo</button></div></section>}
         <PublicGoals p={p} />

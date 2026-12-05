@@ -16,7 +16,7 @@ Three rules hold for every story. Every piece of data stored in Vela is readable
 | 06-team-budget-hosting.md | Founder, investors | Team scenarios, timeline, hosting cost |
 | 07-continuous-delivery.md | The whole team, CIO | A single version, feature flags and customer options, environments, zero-downtime deployments |
 | 08-voice-vendors-and-architecture.md | Devs, product | Comparison of voice providers, architecture, costs |
-| epics/ | Devs | 32 epics, 184 stories, each with a classic estimate and an estimate with AI: criteria, starter code, tips |
+| epics/ | Devs | 33 epics, 193 stories, each with a classic estimate and an estimate with AI: criteria, starter code, tips |
 | starter/ | Devs | SQL migrations, Orféo seed, Fastify API, tests |
 | issues/ | Product | CSV export and script to import as GitHub issues |
 

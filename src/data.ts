@@ -143,7 +143,9 @@ export interface Candidate {
   company: string;
   location: string;
   years: number;
-  source: 'LinkedIn' | 'Welcome to the Jungle' | 'Indeed' | 'Approche directe' | 'Cooptation';
+  source: 'LinkedIn' | 'Welcome to the Jungle' | 'Indeed' | 'Approche directe' | 'Cooptation' | 'Mobilité interne';
+  /** Collaborateur d'Orféo qui candidate en mobilité interne. */
+  internal?: string;
   stars: number;
   match: number;
   reasons: string[];

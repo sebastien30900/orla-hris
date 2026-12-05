@@ -6,6 +6,9 @@ import { Avatar } from '../ui';
 import { fmtDate, euros } from '../util';
 import { CHAPTERS, chapterAt, playTo, leilaOf, JLens, Done, SAL2, BASE_SALARY, bonus2027 } from '../journey';
 import { meOf, workdays } from '../selfservice';
+import { SkillsCard, StrengthsPick, LevelDots, ProofPills } from './Skills';
+import { whoKnows, matchJob, MOB_JOB, slotsFor, draftMotivation, levelL, suggestFor } from '../skills';
+import { LEILA_SKILLS } from '../journey';
 
 type Ctx = { s: State; d: Done; act: ReturnType<typeof useStore>['act']; set: ReturnType<typeof useStore>['set'] };
 type Link = { label: string; role: Role; page: string; arg?: string };
@@ -70,6 +73,8 @@ const SAY: Record<string, string> = {
   'secu:collab': 'Lance ma formation sécurité', 'conges:collab': 'Pose-moi du 19 au 30 juillet en congés', 'conges:manager': 'Valide les congés de Leïla', 'anniv:manager': 'Envoie un kudos à Leïla',
   'revue:collab': 'Je veux faire mon auto-évaluation', 'revue:manager': 'Évalue Leïla, je lui mets 4', 'augm:manager': 'Propose 6 % d’augmentation pour Leïla', 'augm:rh': 'Valide la revue de rémunération', 'augm:collab': 'Explique-moi mon augmentation',
   'key:manager': 'Propose Leïla en key people', 'key:rh': 'Marque Leïla high potential', 'path:collab': 'Inscris-moi au parcours manager', 'path:manager': 'Valide l’inscription de Leïla au parcours',
+  'skills:collab': 'Ajoute mes compétences à mon profil', 'skills:manager': 'Recommande Leïla en optimisation de tournées : ses tournées test ont réduit de 12 % les kilomètres à vide', 'skills:rh': 'Qui est expert en optimisation de tournées ?', 'skills:admin': 'Seul le manager peut recommander une compétence',
+  'mobilite:collab': 'Cale un point avec mon manager pour parler de l’offre de product manager', 'mobilite:recruteur': 'Quels sont les candidats internes ?', 'mobilite:admin': 'Pousse les offres internes après 12 mois dans le poste',
   'promo:manager': 'Propose la promotion de Leïla', 'promo:rh': 'Valide la promotion de Leïla', 'move:collab': 'J’ai déménagé au 8 rue Michel Servient, 69003 Lyon', 'reorg:rh': 'Applique la réorganisation',
   'engag:collab': 'Ouvre le baromètre d’engagement', 'engag:rh': 'Planifie des stay interviews', 'depart:collab': 'Si je démissionne, combien me sera payé ?', 'rehire:recruteur': 'Recontacte Leïla', 'rehire:rh': 'Où en est Leïla ?',
   'newhr:admin': 'Donne à Sophie Arnaud les droits HRBP sur le Marketing', 'revue:admin': 'Lance la campagne d’évaluation de la performance', 'augm:admin': 'Lance la campagne de rémunération', 'reorg:admin': 'Rattache l’équipe de Marc, fusionne Marketing et Branding, puis nomme Sophie HRBP de la position de Bastien',
@@ -170,6 +175,7 @@ const VIEWS: Record<string, Partial<Record<JLens, (c: Ctx) => LensView>>> = {
       w: <div className="col" style={{ gap: 10 }}>
         <div className="jn-req"><b>Auto-évaluation de Leïla</b>{d.selfReview ? <span>{d.selfReview.perf}/5 · « {d.selfReview.text} »</span> : <small className="faint">Pas encore envoyée.</small>}</div>
         <div className="jn-req"><b>Ta note</b><Seg v={d.mgrReview} on={x => act.jdone({ mgrReview: x })} />{d.selfReview && d.mgrReview && Math.abs(d.selfReview.perf - d.mgrReview) >= 2 && <div className="fm-alert">Orla : écart de 2 points avec l’auto-évaluation, prévois des exemples concrets.</div>}</div>
+        <div className="jn-req"><StrengthsPick who="journeh" value={d.strengths ?? []} onChange={v => act.jdone({ strengths: v })} /></div>
         {d.upward && <div className="jn-req"><b>Feedback reçu de Leïla</b><span>« {d.upward} »</span></div>}
       </div>, links: [{ label: 'Formulaires de l’équipe', role: 'manager', page: 'equipe', arg: 'forms' }] }),
     rh: () => ({ text: 'Inès suit le taux de complétion, la répartition des notes et les écarts entre auto-évaluation et manager, par équipe.', links: [{ label: 'Formulaires du périmètre', role: 'hrbp', page: 'scope' }] }),
@@ -305,6 +311,47 @@ const BonusCalc = () => {
       <small className="faint">Changement de salaire au 1er mai 2027, fin de période d’essai. Orla découpe l’année automatiquement à partir de l’historique du dossier.</small>
     </div>
   );
+};
+
+VIEWS.skills = {
+  collab: ({ s, d, act }) => ({ text: 'Leïla ouvre son profil. Orla lui propose cinq compétences d’après son poste et son CV, chacune avec un niveau (débutant, avancé, expert) : elle valide en un geste. Elle ajoute son envie d’évolution, puis suit l’e-learning « Mener un entretien de découverte client » : son test valide Discovery produit et lui propose d’ajouter Animation d’atelier.',
+    w: <div className="col" style={{ gap: 12 }}>
+      <div className="jn-req"><b>1. Mes compétences, proposées par Orla</b>{s.talent.skills.journeh?.length ? <Done_>{s.talent.skills.journeh.length} compétences sur son profil.</Done_> : <><ul className="pub-l" style={{ margin: 0 }}>{suggestFor(s, 'journeh').map(x => <li key={x.name}><b>{x.name}</b> <LevelDots l={x.level} /> <small className="faint">{x.why}</small></li>)}</ul><button className="btn primary sm" onClick={() => act.setSkills('journeh', LEILA_SKILLS.map(([name, level]) => ({ name, level, added: s.today, src: 'orla' })))}>Tout ajouter à mon profil</button></>}</div>
+      <div className="jn-req"><b>2. Mon envie d’évolution</b>{s.talent.asp.journeh ? <Done_>« {s.talent.asp.journeh.text} », visible par Marc et les RH seulement.</Done_> : <button className="btn sm" onClick={() => act.setAspiration('journeh', { text: 'Devenir product manager d’ici deux ans', targets: ['product manager'], open: true })}>Enregistrer : « Devenir product manager d’ici deux ans »</button>}</div>
+      <div className="jn-req"><b>3. E-learning avec test : Mener un entretien de découverte client</b>{d.testDone || s.learning.enroll.some(e => e.who === 'journeh' && e.course === 'entretien' && e.status === 'termine') ? <Done_>Test réussi à 100 %.</Done_> : <button className="btn sm" onClick={() => { act.completeCourse('entretien', 'journeh', 100); act.jdone({ testDone: true }); }}>Passer le test (3 questions)</button>}</div>
+      {!!s.talent.skills.journeh?.length && <SkillsCard who="journeh" mine />}
+    </div>, links: [{ label: 'Profil de Leïla', role: 'journeh', page: 'profil' }] }),
+  manager: ({ s }) => {
+    const done = s.talent.endorse.find(e => e.who === 'journeh' && e.from === 'marc');
+    return { text: 'Marc recommande Leïla sur une compétence, avec un exemple concret. Sa recommandation de manager passe en tête sur le profil et pèse plus que les autres. Il peut la dicter à Orla.',
+      w: !s.talent.skills.journeh?.length ? <p className="faint">Leïla n’a pas encore rempli ses compétences.</p> : done ? <Done_>Recommandée en {done.skill}{done.comment ? ` : « ${done.comment} »` : ''}</Done_> : <EndorseBtn />,
+      links: [{ label: 'Profil de Leïla', role: 'manager', page: 'profil', arg: 'journeh' }] };
+  },
+  rh: ({ s }) => ({ text: 'Pour un projet client, Inès demande à Orla qui maîtrise l’optimisation de tournées. Orla classe les personnes par niveau et par preuves : recommandations, manager, test.',
+    w: <div className="col" style={{ gap: 6 }}>{whoKnows(s, 'Optimisation de tournées').slice(0, 3).map(x => <div key={x.p.id} className="row" style={{ gap: 8, flexWrap: 'wrap' }}><Avatar name={x.p.name} hue={x.p.hue} size="sm" /><b>{x.p.name}</b><LevelDots l={x.k.level} /><ProofPills p={x.proof} /></div>)}</div> }),
+  recruteur: () => ({ text: 'Avant d’ouvrir une annonce, Lucie peut chercher en interne par compétence : les compétences validées par un test ou par un manager remontent en premier.' }),
+  admin: () => ({ text: 'Rien à construire avant de démarrer : pas de référentiel de compétences. Camille choisit seulement qui peut recommander et si un test de formation valide une compétence.', links: [{ label: 'Administration, compétences', role: 'rh', page: 'parametrage', arg: 'competences/profil' }] }),
+};
+function EndorseBtn() {
+  const { act } = useStore();
+  return <div className="confirm"><h4>Recommander Leïla en Optimisation de tournées</h4><p style={{ margin: '4px 0 8px' }}>« Ses tournées test chez deux transporteurs ont réduit de 12 % les kilomètres à vide. »</p><button className="btn primary sm" onClick={() => { act.endorse({ who: 'journeh', skill: 'Optimisation de tournées', from: 'marc', mgr: true, comment: 'Ses tournées test chez deux transporteurs ont réduit de 12 % les kilomètres à vide.' }); act.toast('Recommandation publiée sur le profil de Leïla, en Optimisation de tournées'); }}>Recommander</button></div>;
+}
+VIEWS.mobilite = {
+  collab: ({ s, act }) => {
+    const m = matchJob(s, 'journeh', MOB_JOB);
+    const meet = s.talent.meetings.find(x => x.who === 'journeh');
+    const reasons = m.have.map(h => `${h.name} (${levelL(h.level).toLowerCase()}${h.proof.test ? ', validée par test' : ''}${h.proof.endorse.length ? `, ${h.proof.endorse.length} recommandation${h.proof.endorse.length > 1 ? 's' : ''}` : ''})`);
+    return { text: 'Dix-neuf mois après son arrivée (la règle d’Orféo est 18 mois), Orla pousse à Leïla un poste de Product manager ouvert d’abord en interne. Ses compétences et son envie correspondent. La politique de mobilité lui demande d’en parler d’abord à Marc : Orla lui cale un créneau. Elle postule ensuite avec un message préparé par Orla.',
+      w: <div className="col" style={{ gap: 10 }}>
+        <div className="jn-req"><b>{MOB_JOB.title} · {m.score} % de correspondance</b><div className="col" style={{ gap: 4 }}>{m.have.map(h => <div key={h.name} className="row" style={{ gap: 8, flexWrap: 'wrap' }}><span>✓ {h.name}</span><ProofPills p={h.proof} /></div>)}</div>{m.asp && <small className="faint">Colle à son envie : « {s.talent.asp.journeh?.text} »</small>}</div>
+        <div className="jn-req"><b>1. Parler d’abord à Marc (politique de mobilité, art. 3)</b>{meet ? <Done_>Point avec Marc le {fmtDate(meet.slot.slice(0, 10), { day: true })} à {meet.slot.slice(11).replace(':', ' h ').replace(' h 00', ' h')}.</Done_> : <button className="btn sm" onClick={() => act.bookMobMeeting('journeh', 'marc', slotsFor(s)[0].iso, 'job-pm')}>Caler un point de 30 minutes avec Marc</button>}</div>
+        <div className="jn-req"><b>2. Postuler</b>{m.applied ? <Done_>Candidature envoyée à Lucie le {fmtDate(m.applied.date, { short: true })}.</Done_> : <button className="btn primary sm" onClick={() => { act.applyInternal('journeh', 'job-pm', draftMotivation(s, 'journeh', m), m.score, reasons, m.missing.map(x => `${x} à développer`)); act.toast('Candidature envoyée à Lucie'); }}>Postuler avec le message d’Orla</button>}</div>
+      </div>, links: [{ label: 'Accueil de Leïla', role: 'journeh', page: 'accueil' }] };
+  },
+  manager: ({ s }) => ({ text: 'Marc reçoit l’invitation au point. Il est aussi le manager du poste : le point sert à préparer la candidature. La politique lui interdit de bloquer une candidature interne et lui laisse 2 mois pour organiser la passation.', w: s.talent.meetings.some(x => x.who === 'journeh') ? <Done_>Point accepté. Orla lui a préparé un résumé : compétences de Leïla, recommandations, parcours futurs managers terminé.</Done_> : <p className="faint">Leïla n’a pas encore demandé de point.</p> }),
+  recruteur: ({ s }) => { const c = s.candidates.find(x => x.id === 'cand-int-journeh-job-pm'); return { text: 'Lucie reçoit la candidature interne dans son pipeline, marquée « Candidature interne », avec les compétences, leurs preuves et le message de Leïla. Le dossier RH (salaire, évaluations) n’est pas transmis. Elle la traite en priorité pendant les 3 semaines réservées à l’interne.', w: c ? <Done_>Leïla Karimi est dans le pipeline « {MOB_JOB.title} », {c.match} % de correspondance.</Done_> : <p className="faint">Pas encore de candidature.</p>, links: [{ label: 'Recrutement', role: 'recruteur', page: 'recrutement', arg: 'job-pm' }] }; },
+  rh: () => ({ text: 'Inès suit les candidatures internes de son périmètre et la part des postes pourvus en interne, un indicateur que les DRH regardent de près.' }),
+  admin: () => ({ text: 'Camille a réglé une seule fois la règle d’ancienneté (18 mois dans le poste) et déposé la politique de mobilité, qu’Orla lit pour guider les collaborateurs.', links: [{ label: 'Administration, mobilité interne', role: 'rh', page: 'parametrage', arg: 'competences/mobilite' }] }),
 };
 
 VIEWS.newhr = {

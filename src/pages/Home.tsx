@@ -17,6 +17,9 @@ import { entriesOf } from '../absences';
 import { brandOf, bgCss } from '../brand';
 import { TPL_L } from '../forms';
 import { thinJobs, staleApprovals, StaleList } from '../proactive';
+import { meOf as personOf } from '../gamification';
+import { openMail } from '../mailTone';
+import { nudgeVisible, nudgeHideable, nudgeLabel, nudgeById } from '../nudges';
 import { openKudo } from './Recognition';
 import { kudosNudge } from '../gamification';
 import { Icon, IconName } from '../icons';
@@ -560,21 +563,43 @@ function Celebrations({ me, onWish }: { me: Mini; onWish: (name: string, what: '
 }
 
 
-/** Ce qu’Orla a repéré : les alertes proactives sont dans la page, le panneau reste fermé. */
+/** Ce qu’Orla a repéré : les alertes proactives sont dans la page, le panneau reste fermé.
+ *  Chaque ligne est un type de suggestion réglé par l'Admin HRIS ; le manager peut ne plus voir un type quand c'est autorisé. */
 function Insights() {
-  const { act } = useStore();
+  const { s, act } = useStore();
   const [hide, setHide] = useState(false);
+  const [menu, setMenu] = useState<string | null>(null);
+  const me = personOf(s);
   if (hide) return null;
-  const rows: { tone: string; n: string; t: string; cta: string; run: () => void }[] = [
-    { tone: '', n: '16 jours de congés', t: ' à solder avant le 31 mai pour Léa et Hugo', cta: 'Envoyer un rappel', run: () => askVela('Envoie à Léa et Hugo un rappel pour leurs congés') },
-    { tone: 'i', n: 'Hugo Martin', t: ' est sous la médiane de son grade (compa-ratio 0,91)', cta: 'Voir le détail', run: () => askVela('Où se situe le salaire de Hugo ?') },
-    { tone: 'g', n: 'Écart de 6 %', t: ' entre femmes et hommes à poste comparable', cta: 'Voir le détail', run: () => askVela('Quel est l’écart femmes hommes dans mon équipe ?') },
+  const all: { id: string; tone: string; n: string; t: string; cta: string; run: () => void }[] = [
+    { id: 'conges', tone: '', n: '16 jours de congés', t: ' à solder avant le 31 mai pour Léa et Hugo', cta: 'Envoyer un rappel', run: () => openMail({ tpl: 'conges', title: 'Rappel de congés à solder', sender: { name: 'Marc Dubois' }, to: [{ name: 'Léa Fontaine', vars: { prenom: 'Léa', nom: 'Fontaine', jours: '9' } }, { name: 'Hugo Martin', vars: { prenom: 'Hugo', nom: 'Martin', jours: '7' } }] }) },
+    { id: 'salaire', tone: 'i', n: 'Hugo Martin', t: ' est sous la médiane de son grade (compa-ratio 0,91)', cta: 'Voir le détail', run: () => askVela('Où se situe le salaire de Hugo ?') },
+    { id: 'egalite', tone: 'g', n: 'Écart de 6 %', t: ' entre femmes et hommes à poste comparable', cta: 'Voir le détail', run: () => askVela('Quel est l’écart femmes hommes dans mon équipe ?') },
+    { id: 'oneone', tone: 'i', n: 'Sami Benali', t: ' : pas de point en tête-à-tête depuis le 14 octobre', cta: 'Proposer un créneau', run: () => askVela('Cale un point individuel avec Sami') },
+    { id: 'repos', tone: '', n: 'Sami Benali', t: ' n’a posé aucun jour de congé depuis juin', cta: 'Lui en parler', run: () => askVela('Cale un point individuel avec Sami') },
+    { id: 'obligatoire', tone: 'g', n: '2 personnes', t: ' de ton équipe sont en retard sur le module phishing 2026', cta: 'Les relancer', run: () => openMail({ tpl: 'formation', title: 'Relance du module phishing', sender: { name: 'Marc Dubois' }, to: [{ name: 'Sami Benali', vars: { prenom: 'Sami', nom: 'Benali', formation: 'Reconnaître un phishing' } }, { name: 'Tom Becker', vars: { prenom: 'Tom', nom: 'Becker', formation: 'Reconnaître un phishing' } }] }) },
   ];
+  const rows = all.filter(r => nudgeVisible(s, r.id, me));
+  if (!rows.length) return null;
+  const off = (id: string) => {
+    act.setPrefs(me, { nudgeOff: [...(s.prefs[me]?.nudgeOff ?? []), id] }); setMenu(null);
+    act.toast(`Tu ne verras plus « ${nudgeLabel(nudgeById(id)!)} ». Tu peux le réactiver dans Mes notifications.`);
+  };
+  const nb = rows.length;
   return (
-    <section className="card insight">
-      <div className="ins-h"><Icon n="spark" s={20} /><b>Orla a repéré 3 points dans ton équipe</b><span className="faint">ce matin</span><button className="btn ghost sm ins-x" aria-label="Masquer" onClick={() => setHide(true)}><Icon n="x" s={15} /></button></div>
+    <section className="card insight" data-testid="insights">
+      <div className="ins-h"><Icon n="spark" s={20} /><b>{nb === 1 ? 'Orla a repéré 1 point dans ton équipe' : `Orla a repéré ${nb} points dans ton équipe`}</b><span className="faint">ce matin</span><button className="btn ghost sm ins-x" aria-label="Masquer pour aujourd’hui" title="Masquer pour aujourd’hui" onClick={() => setHide(true)}><Icon n="x" s={15} /></button></div>
       {rows.map(r => (
-        <div key={r.n} className="ins-r"><span className={'ins-dot ' + r.tone} /><p><b>{r.n}</b>{r.t}</p><button className="btn sm" onClick={r.run}>{r.cta}</button></div>
+        <div key={r.id} className="ins-r" data-nudge={r.id}><span className={'ins-dot ' + r.tone} /><p><b>{r.n}</b>{r.t}</p>
+          <span className="ins-act"><button className="btn sm" onClick={r.run}>{r.cta}</button>
+            <button className="btn ghost sm ins-more" aria-label="Options de cette alerte" aria-expanded={menu === r.id} onClick={() => setMenu(menu === r.id ? null : r.id)}>⋯</button>
+            {menu === r.id && <span className="ins-menu" role="menu">
+              {nudgeHideable(s, r.id)
+                ? <button role="menuitem" onClick={() => off(r.id)} data-testid="nudge-off">Ne plus me proposer ce type d’alerte</button>
+                : <span className="faint">Alerte rendue obligatoire par les RH, elle ne peut pas être masquée.</span>}
+              <button role="menuitem" onClick={() => { setMenu(null); askVela('Pourquoi tu me montres cette alerte ?'); }}>Pourquoi je vois ça ?</button>
+            </span>}
+          </span></div>
       ))}
     </section>
   );

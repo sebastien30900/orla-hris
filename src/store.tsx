@@ -1,4 +1,5 @@
 import { seedEnvs, EnvState, CfgChange } from './envs';
+import { DEFAULT_NUDGES, NudgeState } from './nudges';
 import type { AuditEntry, EnvId } from './audit';
 import type { Done } from './journey';
 import type { RepConfig, Ind, RepRole } from './reporting/catalog';
@@ -426,6 +427,8 @@ function makeActions(set: (u: Updater) => void, get: () => State) {
     grantBadge: (g: Omit<BadgeGrant, 'date'>) => set(s => ({ ...s, badgeGrants: [...s.badgeGrants, { ...g, date: s.today }] })),
     setPrefs: (who: string, patch: Prefs) => set(s => ({ ...s, prefs: { ...s.prefs, [who]: { ...s.prefs[who], ...patch } } })),
     setApi: (patch: Partial<Config['api']>) => set(s => ({ ...s, config: { ...s.config, api: { ...s.config.api, ...patch } } })),
+    pushMails: (l: Omit<Mail, 'id' | 'date'>[]) => set(s => ({ ...s, mails: [...s.mails, ...l.map((m, i) => ({ ...m, id: 'm' + Date.now() + i, date: s.today }))] })),
+    setNudge: (id: string, patch: Partial<NudgeState>) => set(s => ({ ...s, config: { ...s.config, nudges: { ...s.config.nudges, [id]: { ...(s.config.nudges[id] ?? DEFAULT_NUDGES[id]), ...patch } } } })),
     setHome: (patch: Partial<Config['home']>) => set(s => ({ ...s, config: { ...s.config, home: { ...s.config.home, ...patch } } })),
     setIdeasCfg: (patch: Partial<Config['ideas']>) => set(s => ({ ...s, config: { ...s.config, ideas: { ...s.config.ideas, ...patch } } })),
     /** Vote pour une idée : 3 votes par mois et par personne (réglable), un seul vote par idée. Renvoie false s'il n'en reste plus. */

@@ -57,6 +57,7 @@ import './simplify.css';
 import './envAudit.css';
 import { CompReview, compTodos } from './comp/CompReview';
 import { useComp } from './comp/store';
+import { MailHost } from './pages/OrlaMails';
 
 type NavItem = { id: string; label: string; ico: IconName; soon?: boolean; count?: number; bottom?: boolean; talent?: boolean; comp?: boolean };
 
@@ -276,7 +277,7 @@ export function App() {
         <main className="content">{(s.role === 'hrbp' || s.role === 'drh') && TALENT_PAGES.includes(s.page) && <TalentTabs />}{(s.role === 'hrbp' || s.role === 'drh') && COMP_PAGES.includes(s.page) && <div className="talent-tabs" role="tablist" aria-label="Compensation">{([['remu', 'Revue de salaire et bonus'], ['benchmark', 'Benchmark marché']] as const).map(([id, l]) => <button key={id} role="tab" aria-selected={s.page === id} className={s.page === id ? 'on' : ''} onClick={() => act.go(id)}>{l}</button>)}</div>}{page}</main><HelpHeaders />
       </div>
 
-      <ProfileLinks /><CvHost /><LiHost /><BrandHost />
+      <ProfileLinks /><MailHost /><CvHost /><LiHost /><BrandHost />
       {aiOpen && <Assistant onClose={() => setAiOpen(false)} />}
       <nav className="bottom-nav" aria-label="Navigation">
         {[flat[0], second].filter(Boolean).map(it => <button key={it.id} className={isOn(it) ? 'active' : ''} onClick={() => act.go(it.id)}><span className="ico" aria-hidden="true"><Icon n={it.ico} s={20} /></span>{short(it.label)}{!!it.count && <span className="dotc">{it.count}</span>}</button>)}

@@ -1,4 +1,6 @@
 import { DEFAULT_GAMIF, GamifCfg } from './gamifConfig';
+import { DEFAULT_NUDGES, NudgesCfg } from './nudges';
+import { DEFAULT_TONE, ToneCfg } from './mailTone';
 import { DEFAULT_HOME, HomeCfg } from './homeConfig';
 import { DEFAULT_API, ApiCfg } from './apiConfig';
 import { DEFAULT_IDEAS, IdeasCfg } from './ideas';
@@ -288,6 +290,11 @@ export const suggestionsFor = (jobId: string) => SUGGESTIONS[jobId] ?? SUGGESTIO
 
 export const DEFAULT_CONFIG = {
   ceoGradeThreshold: 'G10',
+  /** Suggestions proactives d'Orla : types affichés, masquables par l'utilisateur, ou proposés par Orla en attente (voir nudges.ts). */
+  nudges: JSON.parse(JSON.stringify(DEFAULT_NUDGES)) as NudgesCfg,
+  /** Ton commun des mails proposés par Orla et modèles modifiés par l'Admin HRIS (voir mailTone.ts). */
+  tone: { ...DEFAULT_TONE } as ToneCfg,
+  mailTpls: {} as Record<string, { subject?: string; body?: string }>,
   /** Candidats ajoutés par les recruteurs : délai de réponse à la demande d'accord, relance, durée de conservation, suppression automatique. */
   cands: { consentDays: 30, reminderDays: 7, keepMonths: 24, autoDelete: true },
   /** Cooptation : ouverte aux collaborateurs, prime après la période d'essai, profil transmis au recruteur après l'accord du candidat. */
@@ -408,12 +415,18 @@ export const DEFAULT_CONFIG = {
   } as Record<'onboarding' | 'offboarding', JAction[]>,
   /** Circuits de validation, façon « flows » : étapes ordonnées et conditions. */
   flows: [
-    { id: 'position', name: 'Création de position', on: true, steps: [{ who: 'DRH', cond: '' }, { who: 'CEO', cond: 'Grade G10 et plus' }] },
-    { id: 'offre', name: 'Offre d’embauche', on: true, steps: [{ who: 'Responsable C&B', cond: 'Fixe au-dessus de la bande' }, { who: 'Hiring manager', cond: '' }] },
+    { id: 'position', name: 'Création de position', on: true, steps: [{ who: 'DRH', cond: '' }, { who: 'CEO', cond: 'Grade G10 et plus' }], byEntity: { 'Orféo UK Ltd': [{ who: 'Groupe : Validation Royaume-Uni', cond: '' }, { who: 'CEO', cond: 'Grade G10 et plus' }] } },
+    { id: 'offre', name: 'Offre d’embauche', on: true, steps: [{ who: 'Groupe : Comité recrutement', cond: 'Fixe au-dessus de la bande' }, { who: 'Hiring manager', cond: '' }], byEntity: { 'Orféo UK Ltd': [{ who: 'Groupe : Validation Royaume-Uni', cond: '' }, { who: 'Hiring manager', cond: '' }] } },
     { id: 'absence', name: 'Demande d’absence', on: true, steps: [{ who: 'Manager', cond: '' }, { who: 'HRBP', cond: 'Plus de 10 jours ouvrés' }] },
     { id: 'augmentation', name: 'Augmentation hors campagne', on: true, steps: [{ who: 'Manager N+2', cond: '' }, { who: 'HRBP', cond: '' }, { who: 'Responsable C&B', cond: '' }, { who: 'DRH', cond: 'Plus de 8 %' }] },
     { id: 'mobilite', name: 'Mobilité interne', on: false, steps: [{ who: 'Manager actuel', cond: '' }, { who: 'Nouveau manager', cond: '' }, { who: 'HRBP', cond: '' }] },
-  ] as { id: string; name: string; on: boolean; steps: { who: string; cond: string }[] }[],
+  ] as { id: string; name: string; on: boolean; steps: { who: string; cond: string }[]; byEntity?: Record<string, { who: string; cond: string }[]> }[],
+  /** Groupes de validateurs, réutilisables dans tous les circuits (« Groupe : nom » dans une étape). Règle : un membre suffit, ou tous. */
+  approverGroups: [
+    { id: 'g-reco', name: 'Comité recrutement', members: ['Hélène Marchal', 'Camille Laurent', 'Nadia Ferrand'], rule: 'un' },
+    { id: 'g-codir', name: 'Comité de direction', members: ['Thomas Bernard', 'Hélène Marchal', 'Claire Moreau', 'Julien Roux'], rule: 'tous' },
+    { id: 'g-uk', name: 'Validation Royaume-Uni', members: ['Julien Roux', 'Nadia Ferrand'], rule: 'un' },
+  ] as { id: string; name: string; members: string[]; rule: 'un' | 'tous' }[],
   /** Agenda connecté utilisé pour les invitations proposées par Orla. */
   calendar: 'outlook' as 'outlook' | 'google',
   /** Actions proposées aux RH sur les événements de leur périmètre : remontée dans « À traiter », type d'action et modèles. */

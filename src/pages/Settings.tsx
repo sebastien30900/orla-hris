@@ -3,6 +3,8 @@ import { TRGridSettings, TRVisibility } from './SettingsTalentReview';
 import { RepPeers } from './SettingsPeers';
 import { CompWorkflow, CompColumns, CompBudgets, CompBonus } from '../comp/CompAdmin';
 import { HomeSettings } from './SettingsHome';
+import { NudgeSettings, ToneSettings } from './OrlaMails';
+import { Flows, ApproverGroups } from './SettingsFlows';
 import { ApiOpen } from './SettingsApi';
 import { McpSettings, OneOnOneSettings, ImpactSettings } from '../veille5';
 import { EnvList, EnvCopy, AuditLog } from './SettingsEnv';
@@ -31,14 +33,14 @@ type Sec = { id: string; label: string; keys: string };
 type Mod = { id: string; label: string; ico: string; desc: string; secs: Sec[] };
 
 export const MODULES: Mod[] = [
-  { id: 'general', label: 'Général', ico: '◎', desc: 'Entreprise, langues, apparence par entité, page d’accueil, agenda connecté, notifications, boîte à idées', secs: [
-    { id: 'entreprise', label: 'Entreprise et langues', keys: 'société pays devise langue fuseau' }, { id: 'apparence', label: 'Apparence par entité', keys: 'couleur palette thème image fond accueil logo marque entité' }, { id: 'accueil', label: 'Page d’accueil', keys: 'accueil lien liens utiles application slack intranet anniversaire naissance entreprise afficher masquer rôle manager collaborateur' }, { id: 'agenda', label: 'Agenda et messagerie', keys: 'outlook gmail google calendrier invitation' }, { id: 'notif', label: 'Notifications', keys: 'anniversaire rappel' }, { id: 'idees', label: 'Idées et support', keys: 'idée idées boîte à idées suggestion vote roadmap nouveautés release notes bug support ticket question amélioration' }] },
+  { id: 'general', label: 'Général', ico: '◎', desc: 'Entreprise, langues, apparence par entité, page d’accueil, agenda connecté, notifications, ton des mails, boîte à idées', secs: [
+    { id: 'entreprise', label: 'Entreprise et langues', keys: 'société pays devise langue fuseau' }, { id: 'apparence', label: 'Apparence par entité', keys: 'couleur palette thème image fond accueil logo marque entité' }, { id: 'accueil', label: 'Page d’accueil', keys: 'accueil lien liens utiles application slack intranet anniversaire naissance entreprise afficher masquer rôle manager collaborateur' }, { id: 'agenda', label: 'Agenda et messagerie', keys: 'outlook gmail google calendrier invitation' }, { id: 'notif', label: 'Notifications', keys: 'anniversaire rappel' }, { id: 'ton', label: 'Ton des mails', keys: 'mail ton tutoiement vouvoiement tu vous politesse formule signature prénom nom modèle message notification rappel' }, { id: 'idees', label: 'Idées et support', keys: 'idée idées boîte à idées suggestion vote roadmap nouveautés release notes bug support ticket question amélioration' }] },
   { id: 'politiques', label: 'Politiques RH', ico: '§', desc: 'Documents lus par Orla pour répondre aux collaborateurs et vérifier le paramétrage', secs: [
     { id: 'docs', label: 'Documents', keys: 'politique charte accord handbook règlement document pdf télétravail congés frais mutuelle ia vela source' }, { id: 'assistant', label: 'Comment Orla répond', keys: 'assistant chatbot ia garde-fou guardrail architecture contexte annuaire couverture thème mobilité offres' }, { id: 'ecarts', label: 'Écarts de paramétrage', keys: 'écart conformité aligner règle politique paramétrage' }, { id: 'questions', label: 'Questions sans réponse', keys: 'question faq réponse collaborateur sans réponse' }] },
-  { id: 'flux', label: 'Flux de validation', ico: '⇢', desc: 'Circuits d’approbation : positions, offres, absences, augmentations', secs: [
-    { id: 'flows', label: 'Circuits', keys: 'validation approbation workflow position offre absence augmentation ceo drh seuil grade' }, { id: 'relances', label: 'Relance des validations bloquées', keys: 'relance bloquée attente délai jours n+2 délégation' }] },
-  { id: 'actions', label: 'Actions RH', ico: '✓', desc: 'Ce qui remonte dans « À traiter », mails et invitations proposés par Orla', secs: [
-    { id: 'hra', label: 'Actions et modèles', keys: 'à traiter tâche hrbp mail réunion invitation modèle entretien de sortie période d’essai cdd' }] },
+  { id: 'flux', label: 'Flux de validation', ico: '⇢', desc: 'Circuits d’approbation par entité, groupes de validateurs réutilisables', secs: [
+    { id: 'flows', label: 'Circuits', keys: 'validation approbation workflow position offre absence augmentation ceo drh seuil grade pays entité royaume-uni france' }, { id: 'groupes', label: 'Groupes de validateurs', keys: 'groupe comité validateur membre réutiliser recrutement direction' }, { id: 'relances', label: 'Relance des validations bloquées', keys: 'relance bloquée attente délai jours n+2 délégation' }] },
+  { id: 'actions', label: 'Actions RH', ico: '✓', desc: 'Ce qui remonte dans « À traiter », alertes poussées par Orla, mails et invitations proposés', secs: [
+    { id: 'hra', label: 'Actions et modèles', keys: 'à traiter tâche hrbp mail réunion invitation modèle entretien de sortie période d’essai cdd' }, { id: 'orla', label: 'Suggestions d’Orla', keys: 'suggestion alerte proactive orla pousse proposer masquer manager signal point d’attention' }] },
   { id: 'core', label: 'Core HR et organisation', ico: '▦', desc: 'Champs par pays, départements, motifs d’événements', secs: [
     { id: 'pays', label: 'Champs par pays', keys: 'champ personnalisé pays france royaume-uni sécurité sociale national insurance' }, { id: 'orga', label: 'Structure', keys: 'département organisation' }, { id: 'motifs', label: 'Motifs d’événements', keys: 'sous-motif hire mobilité départ' }, { id: 'impact', label: 'Impacts et plan d’effectifs', keys: 'impact contrôle réorganisation taille équipe span plan effectifs workforce planning scénario budget masse salariale 2027' }] },
   { id: 'absences', label: 'Absences', ico: '◷', desc: 'Types d’absence par pays, compteurs, circuits de validation', secs: [
@@ -199,6 +201,9 @@ function Section({ mod, sec }: { mod: string; sec: string }) {
     case 'reconnaissance/notif': return <GamifNotifs />;
     case 'flux/flows': return <><PolicyNote where="flux/flows" /><Flows /></>;
     case 'actions/hra': return <HrActions />;
+    case 'actions/orla': return <NudgeSettings />;
+    case 'flux/groupes': return <ApproverGroups />;
+    case 'general/ton': return <ToneSettings />;
     case 'core/pays': return <CountryFields />;
     case 'core/orga': return <ListCard title="Départements" items={DEPARTMENTS} note="Structure modifiable : les réorganisations faites dans l’organigramme mettent cette liste à jour." />;
     case 'core/motifs': return <ListCard title="Sous-motifs d’événement" items={SUBREASONS} note="Référentiel propre à Orféo, utilisé sur les événements Hire, mobilité et départ." />;
@@ -282,42 +287,7 @@ function Notifs() {
   );
 }
 
-const APPROVERS = ['Manager', 'Manager N+2', 'HRBP', 'DRH', 'CEO', 'Responsable C&B', 'Hiring manager', 'Nouveau manager', 'Manager actuel', 'DAF'];
 
-function Flows() {
-  const { s, act } = useStore();
-  const f = s.config.flows;
-  const set = (id: string, patch: Partial<typeof f[number]>) => act.setConfig({ flows: f.map(x => x.id === id ? { ...x, ...patch } : x) });
-  return (
-    <div className="stack">
-      <p className="muted">Chaque circuit enchaîne des étapes de validation. Une condition rend l’étape facultative : elle ne s’applique que si la condition est remplie.</p>
-      {f.map(x => (
-        <div key={x.id} className="card col">
-          <div className="row" style={{ justifyContent: 'space-between' }}><h3>{x.name}</h3><label className="check"><input type="checkbox" checked={x.on} onChange={e => set(x.id, { on: e.target.checked })} /><span>{x.on ? 'Actif' : 'Inactif'}</span></label></div>
-          <div className="flow">
-            <span className="flow-n start">Demande</span>
-            {x.steps.map((st, i) => (
-              <React.Fragment key={i}>
-                <span className="flow-a" aria-hidden="true">→</span>
-                <span className="flow-n">
-                  <select className="input sm" value={st.who} aria-label="Valideur" onChange={e => set(x.id, { steps: x.steps.map((y, j) => j === i ? { ...y, who: e.target.value } : y) })}>{APPROVERS.map(a => <option key={a}>{a}</option>)}</select>
-                  {x.id === 'position' && st.who === 'CEO'
-                    ? <select className="input sm" value={s.config.ceoGradeThreshold} aria-label="Seuil" onChange={e => act.setConfig({ ceoGradeThreshold: e.target.value })}>{GRADES.map(g => <option key={g.code} value={g.code}>{`Grade ${g.code} et plus`}</option>)}</select>
-                    : <input className="input sm" value={st.cond} placeholder="Toujours" aria-label="Condition" onChange={e => set(x.id, { steps: x.steps.map((y, j) => j === i ? { ...y, cond: e.target.value } : y) })} />}
-                  <button className="btn ghost sm" onClick={() => set(x.id, { steps: x.steps.filter((_, j) => j !== i) })} aria-label="Retirer l’étape">✕</button>
-                </span>
-              </React.Fragment>
-            ))}
-            <span className="flow-a" aria-hidden="true">→</span>
-            <button className="btn sm" onClick={() => set(x.id, { steps: [...x.steps, { who: 'HRBP', cond: '' }] })}>+ Étape</button>
-            <span className="flow-a" aria-hidden="true">→</span>
-            <span className="flow-n end">Validé</span>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
 
 const KIND_L: Record<string, string> = { contrat: 'Fin de CDD', depart: 'Départ', essai: 'Fin de période d’essai', arrivee: 'Arrivée', retour: 'Retour d’absence', demission: 'Démission', anciennete: 'Ancienneté' };
 const TYPE_L: Record<string, string> = { meeting: 'Réunion', mail: 'Mail', choice: 'Mail ou réunion au choix', checklist: 'Suivi de checklist' };

@@ -52,6 +52,12 @@
 .ins-x { margin-left: auto; color: var(--ink-3); padding: 4px; }
 .ins-r { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
 .ins-r p { margin: 0; color: var(--ink-2); }
+.ins-act { display: inline-flex; gap: 4px; align-items: center; position: relative; }
+.ins-more { padding: 4px 8px; color: var(--ink-3); }
+.ins-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; display: flex; flex-direction: column; min-width: 260px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.12); padding: 6px; }
+.ins-menu button { text-align: left; background: none; border: 0; padding: 9px 10px; border-radius: 8px; cursor: pointer; color: var(--ink); font: inherit; font-size: 14px; }
+.ins-menu button:hover { background: var(--surface-2); }
+.ins-menu .faint { padding: 8px 10px; font-size: 13px; }
 .ins-r p b { color: var(--ink); }
 .ins-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--signal); }
 .ins-dot.i { background: var(--info); }
@@ -134,7 +140,8 @@
   .me-btn .me-n, .me-btn > .ic { display: none; }
   .me-btn { padding: 2px; }
   .ins-r { grid-template-columns: 10px minmax(0, 1fr); }
-  .ins-r .btn { grid-column: 2; justify-self: start; }
+  .ins-r .ins-act { grid-column: 2; justify-self: start; }
+  .ins-menu { left: 0; right: auto; }
 }
 @media (max-width: 380px) { .rolepick.compact select { max-width: 70px; } .rolepick.compact .demo-tag { font-size: 8.5px; } .topbar .m-brand { font-size: 0; gap: 0; } }
 /* Administration > Page d'accueil */
@@ -143,3 +150,12 @@
 .hl-ic{width:32px;height:32px;border-radius:9px;color:#fff;font-weight:800;display:grid;place-items:center}
 .hl-act{gap:2px}
 @media (max-width:640px){.hl-row{grid-template-columns:32px minmax(0,1fr) auto}.hl-row .hl-url{grid-column:2/4;order:4}.hl-add{grid-template-columns:minmax(0,1fr) auto}.hl-add .hl-url{grid-column:1/3;order:3}}
+
+/* Suggestions d'Orla et mails proposés */
+.nd-prop { display: flex; gap: 14px; justify-content: space-between; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.nd-prop > div:first-child { flex: 1 1 320px; }
+.mail-pre { white-space: pre-wrap; font: inherit; font-size: 14px; margin: 6px 0 0; color: var(--ink-2); }
+.mail-prev { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: var(--surface-2); }
+.grp { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-top: 1px solid var(--line); }
+.grp .chip .btn { padding: 0 4px; min-height: 0; }
+.flow-ro { opacity: .6; }

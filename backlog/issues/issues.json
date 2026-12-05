@@ -1760,6 +1760,50 @@
   "milestone": "R5 Compensation"
  },
  {
+  "title": "VELA-2505 Compensation review setup: compensation managers, columns, budgets and country guidelines",
+  "body": "Epic: E25 Compensation\nRelease: R5 Compensation\nPriority: P0 (Required for the release)\nEstimate: 6 d (with AI: 3 d)\nDepends on: VELA-2501, VELA-0402\n\nAs an HRIS admin, I configure the salary and bonus review by dialogue or on screen: who the compensation manager is, which columns the review sheet shows, the budget per country (or none) and the raise guidelines per country.\n\nAcceptance criteria\n- Compensation manager rule: the position's manager, N+1, N+2, or the first manager at or above a given grade; the preview lists who reviews whom before launch.\n- Column catalog (previous raise and its date, tenure in the job, tenure in the company, last rating, compa ratio, position in the range, High potential, gender for HR only...), on or off per review, all read as of the review date from effective-dated history.\n- Budget per country: merit percentage, optional promotion budget, or no budget at all; consumption shown live to every compensation manager.\n- Guidelines per country: a matrix of rating by compa ratio band, in advisory, comment-required or blocking mode.\n\nDev tips\n- Store the setup as versioned data on the campaign (comp.review_config with valid_from) so a closed review can always be replayed with the rules it ran under.\n",
+  "labels": [
+   "epic:E25",
+   "release:R5",
+   "priority:P0",
+   "estimate:6d"
+  ],
+  "milestone": "R5 Compensation"
+ },
+ {
+  "title": "VELA-2506 Campaigns by country or entity and consolidated executive review",
+  "body": "Epic: E25 Compensation\nRelease: R5 Compensation\nPriority: P0 (Required for the release)\nEstimate: 8 d (with AI: 4.5 d)\nDepends on: VELA-2505, VELA-2502\n\nAs a CHRO, I launch the review per country or legal entity with its own opening, deadline, approval and effective dates, then see every campaign consolidated in one executive review.\n\nAcceptance criteria\n- One cycle holds several campaigns (for example France in January, United Kingdom in February), each with its population, currency and calendar.\n- Executive review: totals converted to the reporting currency at a dated rate, grouped by country, department, compensation manager, grade or rating; guideline exceptions first; edit in place and close the cycle.\n- Alerts computed on the server: gender gap at equal grade, high performers with no raise, budget overruns, late compensation managers; confidentiality thresholds respected.\n- Closing writes the new compensation versions at each campaign's effective date (VELA-2502).\n\nDev tips\n- Keep currency conversion as a dated rate table: the executive review must show the same totals when replayed later.\n",
+  "labels": [
+   "epic:E25",
+   "release:R5",
+   "priority:P0",
+   "estimate:8d"
+  ],
+  "milestone": "R5 Compensation"
+ },
+ {
+  "title": "VELA-2507 Bonus plans: individual and collective shares",
+  "body": "Epic: E25 Compensation\nRelease: R5 Compensation\nPriority: P1 (Expected in the release)\nEstimate: 4 d (with AI: 2 d)\nDepends on: VELA-2503\n\nAs C&B, I define bonus plans per country or population that combine an individual share driven by performance and a collective share driven by company or department achievement, with a cap.\n\nAcceptance criteria\n- Target percentage per grade, split between individual and collective shares, performance multiplier per rating, achievement per company or department, cap.\n- Bonus = prorated reference salary x target x (individual share x performance factor + collective share x achievement); breakdown shown to the compensation manager.\n- The compensation manager can adjust the individual share within the plan's bounds, entered as an amount or as a percentage of target.\n\nDev tips\n- Reuse the formula engine of VELA-2702 so a tenant can adapt the formula without code.\n",
+  "labels": [
+   "epic:E25",
+   "release:R5",
+   "priority:P1",
+   "estimate:4d"
+  ],
+  "milestone": "R5 Compensation"
+ },
+ {
+  "title": "VELA-2508 Salary review by voice: setup, launch and filling",
+  "body": "Epic: E25 Compensation\nRelease: R5 Compensation\nPriority: P1 (Expected in the release)\nEstimate: 5 d (with AI: 2.5 d)\nDepends on: VELA-2505, VELA-2506, VELA-0403\n\nAs an HRIS admin, a compensation manager or a CHRO, I run the whole review by talking to the assistant: setting it up, launching it by country with dates, filling raises and bonuses, submitting, approving and closing.\n\nAcceptance criteria\n- Setup and launch intents produce a confirmation card showing the impact before anything is saved.\n- Filling: several raises in one sentence (\"3.5% to Léa and 2,000 to Hugo\"), bonus as a percentage of target, suggested split of the remaining budget, remaining budget, submission with guideline checks.\n- Percentage and amount stay linked on screen and by voice: entering one updates the other.\n- Every write goes through the same server endpoints as the screen, with dryRun for the confirmation card.\n\nDev tips\n- Tool definitions stay on the server; the client only receives the confirmation card and the result.\n",
+  "labels": [
+   "epic:E25",
+   "release:R5",
+   "priority:P1",
+   "estimate:5d"
+  ],
+  "milestone": "R5 Compensation"
+ },
+ {
   "title": "VELA-2601 Collecting candidate compensation",
   "body": "Epic: E26 Compensation benchmark\nRelease: R5 Compensation\nPriority: P1 (Expected in the release)\nEstimate: 3 d (with AI: 1.5 d)\nDepends on: VELA-1905\nRank: 161\n\nAs a recruiter, I enter the candidate's current and expected compensation during the interview (or Vela extracts it from my dictated notes), with their consent.\n\nAcceptance criteria\n- Data linked to the job family, estimated grade, country and city; anonymized on aggregation.\n\nStarter code\n```sql\ncreate table bench.observation (id uuid primary key default gen_random_uuid(), tenant_id uuid not null default vela.current_tenant(),\n  source text check (source in ('interview','job_posting')), job_family_id uuid, grade_id uuid, country_code char(2), city text,\n  base_amount numeric, currency char(3), observed_on date);\n```\n\nDev tips\n- An interview observation must never be readable individually outside recruiting.\n",
   "labels": [

@@ -62,7 +62,7 @@ The Scenario columns give the cumulative end date of each release, in months fro
 | E22 | Forms and reviews | 7 | 39 d | 15 d |
 | E23 | Engagement | 3 | 12 d | 4.5 d |
 | E24 | Learning | 5 | 23 d | 9 d |
-| E25 | Compensation | 4 | 24 d | 13.5 d |
+| E25 | Compensation | 8 | 47 d | 25.5 d |
 | E26 | Compensation benchmark | 3 | 13 d | 7 d |
 | E27 | Reporting | 10 | 45 d | 18 d |
 | E28 | Proactivity | 5 | 19 d | 10.5 d |

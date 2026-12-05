@@ -159,6 +159,10 @@ VELA-2501,Compensation review: budget and merit matrix,E25 Compensation,R5,P0,10
 VELA-2502,Approval and raise letters,E25 Compensation,R5,P0,5.0,3.0,VELA-2501 VELA-1001,epics/E25-E26-compensation-benchmark.md
 VELA-2503,Prorated bonuses,E25 Compensation,R5,P0,4.0,2.0,VELA-0905 VELA-2501,epics/E25-E26-compensation-benchmark.md
 VELA-2504,Gender equality: French index and UK gender pay gap,E25 Compensation,R5,P1,5.0,3.0,VELA-2501,epics/E25-E26-compensation-benchmark.md
+VELA-2505,"Compensation review setup: compensation managers, columns, budgets and country guidelines",E25 Compensation,R5,P0,6.0,3.0,VELA-2501 VELA-0402,epics/E25-E26-compensation-benchmark.md
+VELA-2506,Campaigns by country or entity and consolidated executive review,E25 Compensation,R5,P0,8.0,4.5,VELA-2505 VELA-2502,epics/E25-E26-compensation-benchmark.md
+VELA-2507,Bonus plans: individual and collective shares,E25 Compensation,R5,P1,4.0,2.0,VELA-2503,epics/E25-E26-compensation-benchmark.md
+VELA-2508,"Salary review by voice: setup, launch and filling",E25 Compensation,R5,P1,5.0,2.5,VELA-2505 VELA-2506 VELA-0403,epics/E25-E26-compensation-benchmark.md
 VELA-2601,Collecting candidate compensation,E26 Compensation benchmark,R5,P1,3.0,1.5,VELA-1905,epics/E25-E26-compensation-benchmark.md
 VELA-2602,AI monitoring of published salaries,E26 Compensation benchmark,R5,P1,6.0,3.5,VELA-2601 VELA-1101,epics/E25-E26-compensation-benchmark.md
 VELA-2603,Positioning by job and grade,E26 Compensation benchmark,R5,P1,4.0,2.0,VELA-2602 VELA-0603,epics/E25-E26-compensation-benchmark.md

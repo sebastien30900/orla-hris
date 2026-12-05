@@ -80,6 +80,61 @@ from comp_snapshot group by grade_id having count(*) >= 10;
 Dev tips
 - Check the transposition date of Directive (EU) 2023/970 into French law at development time: it changes the reporting obligations.
 
+### VELA-2505 Compensation review setup: compensation managers, columns, budgets and country guidelines
+Priority: P0 · Release: R5 · Estimate: 6 d · Depends on: VELA-2501, VELA-0402
+
+As an HRIS admin, I configure the salary and bonus review by dialogue or on screen: who the compensation manager is, which columns the review sheet shows, the budget per country (or none) and the raise guidelines per country.
+
+Acceptance criteria
+- Compensation manager rule: the position's manager, N+1, N+2, or the first manager at or above a given grade; the preview lists who reviews whom before launch.
+- Column catalog (previous raise and its date, tenure in the job, tenure in the company, last rating, compa ratio, position in the range, High potential, gender for HR only...), on or off per review, all read as of the review date from effective-dated history.
+- Budget per country: merit percentage, optional promotion budget, or no budget at all; consumption shown live to every compensation manager.
+- Guidelines per country: a matrix of rating by compa ratio band, in advisory, comment-required or blocking mode.
+
+Dev tips
+- Store the setup as versioned data on the campaign (comp.review_config with valid_from) so a closed review can always be replayed with the rules it ran under.
+
+### VELA-2506 Campaigns by country or entity and consolidated executive review
+Priority: P0 · Release: R5 · Estimate: 8 d · Depends on: VELA-2505, VELA-2502
+
+As a CHRO, I launch the review per country or legal entity with its own opening, deadline, approval and effective dates, then see every campaign consolidated in one executive review.
+
+Acceptance criteria
+- One cycle holds several campaigns (for example France in January, United Kingdom in February), each with its population, currency and calendar.
+- Executive review: totals converted to the reporting currency at a dated rate, grouped by country, department, compensation manager, grade or rating; guideline exceptions first; edit in place and close the cycle.
+- Alerts computed on the server: gender gap at equal grade, high performers with no raise, budget overruns, late compensation managers; confidentiality thresholds respected.
+- Closing writes the new compensation versions at each campaign's effective date (VELA-2502).
+
+Dev tips
+- Keep currency conversion as a dated rate table: the executive review must show the same totals when replayed later.
+
+### VELA-2507 Bonus plans: individual and collective shares
+Priority: P1 · Release: R5 · Estimate: 4 d · Depends on: VELA-2503
+
+As C&B, I define bonus plans per country or population that combine an individual share driven by performance and a collective share driven by company or department achievement, with a cap.
+
+Acceptance criteria
+- Target percentage per grade, split between individual and collective shares, performance multiplier per rating, achievement per company or department, cap.
+- Bonus = prorated reference salary x target x (individual share x performance factor + collective share x achievement); breakdown shown to the compensation manager.
+- The compensation manager can adjust the individual share within the plan's bounds, entered as an amount or as a percentage of target.
+
+Dev tips
+- Reuse the formula engine of VELA-2702 so a tenant can adapt the formula without code.
+
+### VELA-2508 Salary review by voice: setup, launch and filling
+Priority: P1 · Release: R5 · Estimate: 5 d · Depends on: VELA-2505, VELA-2506, VELA-0403
+
+As an HRIS admin, a compensation manager or a CHRO, I run the whole review by talking to the assistant: setting it up, launching it by country with dates, filling raises and bonuses, submitting, approving and closing.
+
+Acceptance criteria
+- Setup and launch intents produce a confirmation card showing the impact before anything is saved.
+- Filling: several raises in one sentence ("3.5% to Léa and 2,000 to Hugo"), bonus as a percentage of target, suggested split of the remaining budget, remaining budget, submission with guideline checks.
+- Percentage and amount stay linked on screen and by voice: entering one updates the other.
+- Every write goes through the same server endpoints as the screen, with dryRun for the confirmation card.
+
+Dev tips
+- Tool definitions stay on the server; the client only receives the confirmation card and the result.
+
 ## E26 Compensation benchmark
 
 ### VELA-2601 Collecting candidate compensation

@@ -50,7 +50,7 @@ const FRW = /(^|[\s(«“'’])(le|la|les|des|du|une|est|pour|avec|dans|sur|pas|
     await p.screenshot({ path: path.join(shots, `admin-workflow-${vp}-${lang}.png`), fullPage: vp === 'd' });
     check(await wide() <= W + 1, vp + ' pas de défilement horizontal (admin workflow)', await wide());
     await p.click('.adm-l:has-text("' + T('Colonnes de la revue', 'Review columns') + '")').catch(() => {}); await p.waitForTimeout(300);
-    if (vp === 'd') { check(await p.locator('.cr-col').count() === 14, vp + ' admin : 14 colonnes au choix'); await scan('.adm-body'); }
+    if (vp === 'd') { check(await p.locator('.cr-col').count() === 13, vp + ' admin : 13 colonnes au choix'); await scan('.adm-body'); }
     await p.click('.adm-l:has-text("' + T('Budgets et guidelines par pays', 'Budgets and guidelines by country') + '")').catch(() => {}); await p.waitForTimeout(300);
     if (vp === 'd') { check(await p.locator('.cr-matrix tbody tr').count() === 5, vp + ' admin : matrice de guidelines 5 notes'); await scan('.adm-body'); await p.screenshot({ path: path.join(shots, `admin-budgets-${lang}.png`), fullPage: true }); }
     await p.click('.adm-l:has-text("' + T('Plans de bonus', 'Bonus plans') + '")').catch(() => {}); await p.waitForTimeout(300);
@@ -88,12 +88,14 @@ const FRW = /(^|[\s(«“'’])(le|la|les|des|du|une|est|pour|avec|dans|sur|pas|
     const pctIn = p.locator('input[aria-label*="' + T('Augmentation de Hugo Martin en pourcentage', 'Raise for Hugo Martin as a percentage') + '"]');
     await pctIn.fill('4'); await p.waitForTimeout(250);
     const amt = await p.locator('input[aria-label*="' + T('Hugo Martin en montant', 'Hugo Martin as an amount') + '"]').inputValue();
-    const hs = await p.evaluate(() => { const td = [...document.querySelectorAll('.cr-t tbody tr, .cr-card')].find(x => x.textContent.includes('Hugo Martin')); return td ? td.textContent : ''; });
+    const hs = await p.evaluate(() => { const td = [...document.querySelectorAll('.cr-t tbody tr, .cr-card')].find(x => x.textContent.includes('Hugo Martin')); const c = td && td.querySelector('td.cr-old, .cr-oldnew > span'); return c ? c.textContent : ''; });
     const sal = Number((hs.match(/(\d{2})[\s\u202f\u00a0,](\d{3})/) || []).slice(1).join(''));
     check(sal > 0 && Math.abs(Number(amt) - Math.round(sal * 0.04)) <= 1, vp + ' feuille : 4 % donne le montant', amt + ' / ' + sal);
     await p.locator('input[aria-label*="' + T('Sami Benali en montant', 'Sami Benali as an amount') + '"]').fill('1500'); await p.waitForTimeout(250);
     const sp = await p.locator('input[aria-label*="' + T('Sami Benali en pourcentage', 'Sami Benali as a percentage') + '"]').inputValue();
     check(/^[1-4]([.,]\d)?$/.test(sp), vp + ' feuille : un montant donne le pourcentage', sp);
+    if (vp === 'd') { const th = await p.locator('.cr-t thead').first().innerText(); check(FR ? /Salaire actuel/i.test(th) && /Nouveau salaire/i.test(th) && /Bonus 2025/i.test(th) && /Bonus 2026/i.test(th) : /Current salary/i.test(th) && /New salary/i.test(th) && /2025 bonus|Bonus 2025/i.test(th), vp + ' feuille : ancien et nouveau salaire, bonus précédent et nouveau', th.replace(/\s+/g, ' ')); }
+    else { const kv = await p.locator('.cr-card .cr-oldnew').first().innerText(); check(FR ? /Salaire actuel/i.test(kv) && /Nouveau salaire/i.test(kv) && /Bonus 2025/i.test(kv) : /Current salary/i.test(kv) && /New salary/i.test(kv), vp + ' carte : ancien et nouveau salaire et bonus', kv.replace(/\s+/g, ' ')); }
     const bud = await p.locator('.cr-budget').first().innerText();
     check(/(sur|of)/.test(bud) && /(Reste|left)/i.test(bud), vp + ' feuille : budget consommé affiché en direct', bud);
     await scan('.content');
@@ -135,6 +137,27 @@ const FRW = /(^|[\s(«“'’])(le|la|les|des|du|une|est|pour|avec|dans|sur|pas|
     r = await say(T('Clôture la revue de salaire', 'Close the salary review'));
     check(await ok(), vp + ' voix DRH : clôture', r);
     await closeAi();
+    // Après la clôture : entrées datées dans le dossier, modifiables par l'HRBP.
+    await p.fill('.card-h input.input.sm', 'Léa').catch(() => {}); await p.waitForTimeout(300);
+    await p.locator('.cr-t button.link:has-text("Léa Fontaine")').first().click(); await p.waitForTimeout(500);
+    let ap = await p.locator('.cr-applied').innerText().catch(() => '');
+    check(/(2027)/.test(ap) && /(Avant|Before)/i.test(ap) && /(Après|After)/i.test(ap) && /(bonus 2026|2026 bonus)/i.test(ap), vp + ' dossier : ancien et nouveau salaire et bonus créés à la clôture', ap.replace(/\s+/g, ' ').slice(0, 300));
+    const hist = await p.locator('#pl-comp table.t').first().innerText();
+    check(/(Revue de salaire 2027|2027 salary review)/.test(hist) && /(À venir|Upcoming)/.test(hist), vp + ' dossier : ligne datée dans l’historique des salaires', hist.replace(/\s+/g, ' ').slice(0, 300));
+    if (vp === 'd') await p.locator('#pl-comp').screenshot({ path: path.join(shots, `profile-applied-${lang}.png`) });
+    await role('hrbp');
+    r = await say(T('Passe l’augmentation de Léa à 4 %', 'Change Léa’s raise to 4%'));
+    check(await ok(), vp + ' voix HRBP : correction de l’augmentation de Léa', r);
+    await closeAi(); await p.waitForTimeout(400);
+    ap = await p.locator('.cr-applied').innerText().catch(() => '');
+    check(/(Inès Haddad)/.test(ap) && /\+4[,.]0 ?%|\+4 ?%/.test(ap), vp + ' dossier : correction tracée au nom de l’HRBP', ap.replace(/\s+/g, ' ').slice(0, 400));
+    await p.locator('.cr-applied button:has-text("' + T('Modifier', 'Edit') + '")').click(); await p.waitForTimeout(300);
+    await p.locator('.modal input[aria-label="' + T('Augmentation en pourcentage', 'Raise in percent') + '"]').fill('5'); await p.waitForTimeout(150);
+    const ns = await p.locator('.modal input[aria-label="' + T('Nouveau salaire', 'New salary') + '"]').inputValue();
+    await p.locator('.modal .btn.primary').click(); await p.waitForTimeout(300);
+    ap = await p.locator('.cr-applied').innerText().catch(() => '');
+    check(/\+5[,.]0 ?%|\+5 ?%/.test(ap) && (ap.match(/(Modifié par|Edited by)/g) || []).length === 2, vp + ' dossier : modification à l’écran, % et montant liés', ns + ' | ' + ap.replace(/\s+/g, ' ').slice(0, 400));
+    await scan('#pl-comp');
     await p.close();
   }
   if (!FR) { console.log('Textes restés en français :', left.size); for (const x of [...left].slice(0, 80)) console.log('   ', x); }

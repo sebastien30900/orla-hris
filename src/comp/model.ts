@@ -265,6 +265,17 @@ export function bonusOf(r: CRow, e: Entry | undefined, cfg: CompCfg) {
   return { on: p.on && r.bonusPct > 0, ref, segs: typeof rs === 'number' ? [] : rs.segs, presence: typeof rs === 'number' ? 1 : rs.presence, target, f, defF, coll, indiv, collective, amount, pctOfTarget: target ? amount / target * 100 : 0 };
 }
 
+/** Bonus de l'année précédente (versé l'an dernier), recalculé depuis l'historique daté : sert de point de comparaison. */
+export function prevBonusOf(r: CRow, cfg: CompCfg) {
+  const p = cfg.country[r.ctry].bonus;
+  if (!p.on || !r.bonusPct) return null;
+  const rs = refSalary(r, p.year - 1, true);
+  const ref = typeof rs === 'number' ? rs : rs.ref;
+  if (!ref) return null;
+  const f = 0.8 + hash('pb' + r.id) * 0.4;
+  return { year: p.year - 1, amount: Math.round(ref * r.bonusPct / 100 * f / 10) * 10 };
+}
+
 // ---------- Propositions simulées des autres compensation managers ----------
 
 /** Le compensation manager de la démo (Marc) part d'une feuille vide ; les autres ont avancé de façon réaliste. */

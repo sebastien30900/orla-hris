@@ -213,7 +213,6 @@
 "Montant seulement": "Amount only",
 "Avec « % et montant », saisir l’un met l’autre à jour.": "With “% and amount”, entering one updates the other.",
 "Colonnes de la feuille du compensation manager": "Compensation manager worksheet columns",
-"Toutes viennent du core HR et de son historique daté : rien à ressaisir. Les colonnes de saisie (augmentation, nouveau salaire, bonus) sont toujours là.": "All come from core HR and its dated history: nothing to re-enter. Input columns (raise, new salary, bonus) are always there.",
 "Ajoute la colonne ancienneté Orféo à la revue": "Add the company tenure column to the review",
 "Aperçu avec Hugo Martin": "Preview with Hugo Martin",
 "Fixer une enveloppe d’augmentations": "Set a raise budget",
@@ -350,5 +349,9 @@
 "Hors fourchette ": "Outside range",
 "Budget {0}": "Budget {0}",
 "Augmentation moyenne ": "Average raise",
-"% moyen": "Average %"
+"% moyen": "Average %",
+"Toutes viennent du core HR et de son historique daté : rien à ressaisir. Salaire actuel et nouveau salaire, augmentation, bonus de l’an dernier et nouveau bonus sont toujours affichés côte à côte.": "All of them come from core HR and its effective-dated history: nothing to re-enter. Current and new salary, raise, last year's bonus and new bonus are always shown side by side.",
+"Bonus précédent": "Previous bonus",
+"Nouveau bonus": "New bonus",
+"Bonus versé l’an dernier": "Bonus paid last year"
 }

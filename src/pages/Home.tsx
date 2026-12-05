@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { balances } from '../selfservice';
 import { leilaOf, journeyTodos } from '../journey';
+import { compTodos } from '../comp/CompReview';
+import { useComp } from '../comp/store';
 import { useStore, ROLE_PERSON, needsCeo, State } from '../store';
 import { personById, COMPANY, Role } from '../data';
 import { Avatar, PosStatus, ApprovalSteps, Modal, Field } from '../ui';
@@ -150,6 +152,7 @@ export function Home() {
 // ---------- À faire ----------
 function Todo({ me }: { me: Mini }) {
   const { s, act } = useStore();
+  useComp();
   const [open, setOpen] = useState<string | null>('approve');
   const [f, setF] = useState<'all' | 'v' | 'r' | 'm'>('all');
   const approvalStatus = s.role === 'drh' ? 'validation_drh' : s.role === 'ceo' ? 'validation_ceo' : null;
@@ -188,13 +191,14 @@ function Todo({ me }: { me: Mini }) {
   if (s.role === 'manager') { const n = s.forms.filter(f => f.mgrStatus !== 'termine' && (f.tpl === 'upward' ? f.person === 'marc' : ['lea', 'hugo', 'sami', 'elise'].includes(f.person))).length; if (n) items.push({ id: 'forms', label: 'Compléter des formulaires de ton équipe', n, tag: 'Formulaires', go: () => act.go('equipe', 'forms') }); }
   const [selfF, setSelfF] = useState<string | null>(null);
   if (s.role === 'collab') for (const f of s.forms.filter(f => f.person === 'louis' && f.selfStatus !== 'termine')) items.push({ id: 'sf-' + f.id, label: f.tpl === 'pro' ? 'Préparer ton entretien de parcours professionnel' : f.tpl === 'bienetre' ? 'Répondre au questionnaire Bien-être 2026' : `Remplir ton auto-évaluation (${TPL_L[f.tpl]})`, n: 1, tag: `Formulaire · avant le ${fmtDate(f.due, { short: true })}`, go: () => setSelfF(f.id) });
+  for (const c of compTodos(s)) items.push({ id: c.id, label: c.label, n: c.n, tag: c.tag, go: () => act.go('remu', c.arg) });
   for (const j of journeyTodos(s)) items.push({ id: j.id, label: j.label, n: 1, tag: j.tag, go: () => act.go('parcours', j.arg) });
   if (s.role !== 'journeh' && !ACT.started.has('p-secu')) items.push({ id: 'secu', label: 'E-learning obligatoire : phishing 2026', n: 1, tag: 'Formation', go: () => { ACT.started.add('p-secu'); act.toast('Module ouvert, 10 minutes'); } });
   if (s.role !== 'journeh') items.push({ id: 'check', label: 'Ton point mensuel avec ton manager', tag: 'Performance', go: () => act.toast('Point préparé par Orla à partir de tes objectifs') });
   const notifs = s.notifs.filter(n => n.role === s.role).slice(-3).reverse();
   actRef = act;
   const appr = s.role === 'manager' ? approvalsOf(s) : [];
-  const grp = (id: string) => (['approve', 'stale'].includes(id) ? 'v' : ['forms', 'fiche', 'hr', 'sign', 'info', 'survey', 'chk'].includes(id) || id.startsWith('sf-') ? 'r' : 'm');
+  const grp = (id: string) => (['approve', 'stale', 'comp-v'].includes(id) ? 'v' : id === 'comp-r' ? 'r' : ['forms', 'fiche', 'hr', 'sign', 'info', 'survey', 'chk'].includes(id) || id.startsWith('sf-') ? 'r' : 'm');
   const total = items.length + appr.length;
   const nV = appr.length + items.filter(t => grp(t.id) === 'v').length;
   const groups: [string, string, T[]][] = [['v', 'À valider', items.filter(t => grp(t.id) === 'v')], ['r', 'À remplir', items.filter(t => grp(t.id) === 'r')], ['m', 'Pour toi', items.filter(t => grp(t.id) === 'm')]];

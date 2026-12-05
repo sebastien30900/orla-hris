@@ -240,7 +240,7 @@ function makeActions(set: (u: Updater) => void, get: () => State) {
     endProxy: () => set(s => ({ ...s, role: s.proxyFrom ?? s.role, proxyFrom: undefined, pageArg: undefined, page: 'accueil' })),
     markAllRead: (notifIds: string[], mailIds: string[]) => set(s => ({ ...s, notifs: s.notifs.map(n => notifIds.includes(n.id) ? { ...n, read: true } : n), seenMails: [...(s.seenMails ?? []), ...mailIds] })),
     setDate: (d: string) => set(s => automate({ ...s, today: d })),
-    reset: () => set(() => initial()),
+    reset: () => { window.dispatchEvent(new Event('vela-reset')); set(() => initial()); },
     setConfig: (patch: Partial<Config>) => set(s => ({ ...s, config: { ...s.config, ...patch } })),
 
     createPositions: (data: Partial<Position> & { title: string }, count: number, submit: boolean | 'approved' = true) => {

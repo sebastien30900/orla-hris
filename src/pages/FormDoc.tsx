@@ -3,6 +3,7 @@
 // Affiché en fenêtre ou en page (page « formulaire », à côté d’Orla qui peut le remplir en discutant).
 import { riskOf, RISK_L, Risk } from '../talentReview';
 import { KudosRecap } from './Recognition';
+import { EvidenceDraft } from '../veille5';
 import { StrengthsPick } from './Skills';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useStore, ROLE_PERSON } from '../store';
@@ -241,6 +242,7 @@ export function FormDoc({ f, mode, onClose, onProfile, inline }: { f: FormInst; 
               {canMgr && <Scale title="la performance globale" L={PERF_L} D={PERF_D} note="La note globale résume l’année : les résultats (objectifs) et la manière d’y arriver (compétences). En calibration, les RH comparent les notes entre équipes pour garder la même exigence partout." />}
               {typeof a.global === 'number' && <p className="fd-def"><b>{PERF_L[clamp(Number(a.global))]}</b> : {PERF_D[clamp(Number(a.global))]}</p>}
               {typeof a.global === 'number' && f.selfPerf && Math.abs(f.selfPerf - Number(a.global)) >= 2 && <div className="fm-alert">Écart de {Math.round(Math.abs(f.selfPerf - Number(a.global)))} points avec l’auto-évaluation de {fn} ({f.selfPerf}/5). À préparer pour l’entretien et la calibration.</div>}
+              {canMgr && p && f.tpl === 'revue' && <EvidenceDraft pid={p.id} objs={objs} onUse={v => set('comment', v)} />}
               <TextAI label="Commentaire global (obligatoire)" value={String(a.comment ?? '')} onChange={v => set('comment', v)} demo={`${fn} a très bien piloté le lancement du module de suivi, il a su embarquer les Sales et le support. Il peut déléguer davantage et formaliser plus tôt les arbitrages avec la tech.`} disabled={!canMgr} />
               {!f.past && s.talentReview.cfg.riskInForm && p && <RiskAsk pid={p.id} edit={canMgr} />}
             </>}

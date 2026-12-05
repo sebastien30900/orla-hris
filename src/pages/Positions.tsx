@@ -73,7 +73,7 @@ export function Positions() {
     <>
       <div className="page-h">
         <div><div className="eyebrow">Core HR</div><h1>Organigramme</h1><p className="muted">Toute l’organisation d’Orféo, postes à recruter et arrivées à venir compris. Touche une personne pour ouvrir sa fiche.</p></div>
-        {canEdit && <div className="row"><button className="btn primary" onClick={() => setCreating(true)}>Créer une position</button></div>}
+        {(canEdit || (s.config.workforcePlan?.on && ['drh', 'ceo', 'hrbp', 'rh'].includes(s.role))) && <div className="row">{s.config.workforcePlan?.on && ['drh', 'ceo', 'hrbp', 'rh'].includes(s.role) && <button className="btn" data-testid="wp-open" onClick={() => act.go('plan')}><span className="ai-chip">IA</span>Plan d’effectifs 2027</button>}{canEdit && <button className="btn primary" onClick={() => setCreating(true)}>Créer une position</button>}</div>}
       </div>
 
       {approvedGroups.filter(g => g[0].managerId === 'marc').map(g => (

@@ -7,7 +7,7 @@ import { askVela } from '../askVela';
 import { fmtDate, addDays } from '../util';
 import { useNarrow } from '../simplify';
 import { byId } from '../team';
-import { CTRY, CTRIES, Ctry, fmt, pct, COLS, ColId, CAMP_DEFAULTS, campName, tenureTxt, perfLabel, PERF_SHORT, Campaign, toEur, STEP_L, CRow } from './model';
+import { CTRY, CTRIES, Ctry, fmt, pct, COLS, ColId, CAMP_DEFAULTS, campName, tenureTxt, perfLabel, PERF_SHORT, Campaign, toEur, STEP_L, CRow, prevBonusOf } from './model';
 import { useComp, getComp, rowsIn, lineOf, budgetOf, sheetOf, routeOf, setEntry, launch, submitSheet, approveSheet, closeCycle, campOf, Line, CompState, logComp, setComp } from './store';
 import './comp.css';
 import { LANG } from '../i18n';
@@ -152,7 +152,9 @@ export function Worksheet({ cm, readOnly }: { cm: string; readOnly?: boolean }) 
   const locked = readOnly || sh.status !== 'draft';
   const camps = CTRIES.map(c => campOf(cs, c)).filter((c): c is Campaign => !!c && rows.some(r => r.ctry === c.ctry));
   const merged = cs.cfg.cols.includes('lastRaise') && cs.cfg.cols.includes('lastRaiseDate');
-  const cols = COLS.filter(c => cs.cfg.cols.includes(c.id) && !(merged && c.id === 'lastRaiseDate'));
+  const cols = COLS.filter(c => cs.cfg.cols.includes(c.id) && c.id !== 'salary' && !(merged && c.id === 'lastRaiseDate'));
+  const by = cs.cfg.country.FR.bonus.year;
+  const prevB = (l: Line) => { const p = prevBonusOf(l.r, cs.cfg); return p ? fmt(p.amount, l.r.cur) : '·'; };
   const missing = cs.cfg.country.FR.guideMode === 'justif' || cs.cfg.country.UK.guideMode === 'justif' ? lines.filter(l => l.out && cs.cfg.country[l.r.ctry].guideMode !== 'conseil' && !l.e?.note) : [];
   const blocking = lines.filter(l => l.out && cs.cfg.country[l.r.ctry].guideMode === 'bloquant');
   const empty = lines.filter(l => l.e?.pct === undefined);
@@ -181,7 +183,8 @@ export function Worksheet({ cm, readOnly }: { cm: string; readOnly?: boolean }) 
             <section key={l.r.id} className={'card cr-card' + (l.out ? ' out' : '')}>
               <div className="row" style={{ gap: 10 }}><Avatar name={l.r.name} hue={l.r.hue} size="sm" pid={l.r.pid ?? null} /><div className="col" style={{ gap: 0, minWidth: 0 }}><b>{l.r.name}</b><small className="faint">{l.r.title}</small></div></div>
               <div className="cr-kv">{cols.map(c => <span key={c.id}><small className="faint">{c.short}</small>{colCell(c.id, l.r, s.today) || '·'}</span>)}</div>
-              <div className="cr-kv"><span><small className="faint">Guideline</small>{dec(l.guide[0])} à {dec(l.guide[1])} %</span><span><small className="faint">Nouveau salaire</small><b className="num">{fmt(l.newSal, l.r.cur)}</b></span></div>
+              <div className="cr-kv"><span><small className="faint">Guideline</small>{dec(l.guide[0])} à {dec(l.guide[1])} %</span></div>
+              <div className="cr-kv cr-oldnew"><span><small className="faint">Salaire actuel</small><span className="num">{fmt(l.r.salary, l.r.cur)}</span></span><span><small className="faint">Nouveau salaire</small><b className="num">{fmt(l.newSal, l.r.cur)}</b></span><span><small className="faint">Bonus {by - 1}</small><span className="num">{prevB(l)}</span></span><span><small className="faint">Bonus {by}</small><b className="num">{l.bonus.on ? fmt(l.bonus.amount, l.r.cur) : '·'}</b></span></div>
               <div className="cr-edit"><label>Augmentation</label><RaiseInputs l={l} cs={cs} disabled={locked} /></div>
               <div className="cr-edit"><label>Bonus <button className="link" onClick={() => setOpen(l)}>calcul</button></label><BonusInputs l={l} disabled={locked} /></div>
               {l.out && <OutNote l={l} cs={cs} locked={locked} />}
@@ -191,17 +194,20 @@ export function Worksheet({ cm, readOnly }: { cm: string; readOnly?: boolean }) 
       ) : (
         <section className="card cr-tablec">
           <table className="t cr-t">
-            <thead><tr><th>Collaborateur</th>{cols.map(c => <th key={c.id} title={c.hint}>{c.short}</th>)}<th title="Fourchette conseillée selon la note et le compa-ratio">Guideline</th><th>Augmentation</th><th>Bonus {cs.cfg.country.FR.bonus.year}</th></tr></thead>
+            <thead><tr><th>Collaborateur</th>{cols.map(c => <th key={c.id} title={c.hint}>{c.short}</th>)}<th title="Fourchette conseillée selon la note et le compa-ratio">Guideline</th><th className="cr-old">Salaire actuel</th><th>Augmentation</th><th className="cr-new">Nouveau salaire</th><th className="cr-old" title="Bonus versé l’an dernier">Bonus {by - 1}</th><th className="cr-new">Bonus {by}</th></tr></thead>
             <tbody>{lines.map(l => (
               <React.Fragment key={l.r.id}>
                 <tr className={l.out ? 'out' : ''}>
                   <td><span className="row" style={{ gap: 8 }}><Avatar name={l.r.name} hue={l.r.hue} size="sm" pid={l.r.pid ?? null} /><span className="col" style={{ gap: 0 }}><b>{l.r.name}</b><small className="faint">{l.r.title}{l.e?.promo ? ' · promotion' : ''}</small></span></span></td>
                   {cols.map(c => <td key={c.id}>{colCell(c.id, l.r, s.today, merged)}</td>)}
                   <td className="num faint">{l.e?.promo ? 'Promo ' : ''}{dec(l.guide[0])} à {dec(l.guide[1])} %</td>
-                  <td><span className="col" style={{ gap: 2 }}><span className="row" style={{ gap: 2, flexWrap: 'nowrap' }}><RaiseInputs l={l} cs={cs} disabled={locked} />{l.out && <span className="cr-flag" title="Hors guideline">!</span>}</span><small className="faint num">{fmt(l.newSal, l.r.cur)}</small></span></td>
+                  <td className="num cr-old">{fmt(l.r.salary, l.r.cur)}</td>
+                  <td><span className="row" style={{ gap: 2, flexWrap: 'nowrap' }}><RaiseInputs l={l} cs={cs} disabled={locked} />{l.out && <span className="cr-flag" title="Hors guideline">!</span>}</span></td>
+                  <td className="num cr-new"><b>{fmt(l.newSal, l.r.cur)}</b><small className="faint">{L(`avant ${fmt(l.r.salary, l.r.cur)}`, `was ${fmt(l.r.salary, l.r.cur)}`)}</small></td>
+                  <td className="num cr-old">{prevB(l)}</td>
                   <td><span className="row" style={{ gap: 2, flexWrap: 'nowrap' }}><BonusInputs l={l} disabled={locked} />{l.bonus.on && <button className="btn ghost sm" onClick={() => setOpen(l)} aria-label={`Calcul du bonus de ${l.r.name}`} title="Comment c’est calculé"><Icon n="help" s={15} /></button>}</span></td>
                 </tr>
-                {l.out && cs.cfg.country[l.r.ctry].guideMode !== 'conseil' && <tr className="cr-note"><td colSpan={cols.length + 4}><OutNote l={l} cs={cs} locked={locked} /></td></tr>}
+                {l.out && cs.cfg.country[l.r.ctry].guideMode !== 'conseil' && <tr className="cr-note"><td colSpan={cols.length + 7}><OutNote l={l} cs={cs} locked={locked} /></td></tr>}
               </React.Fragment>
             ))}</tbody>
           </table>
@@ -473,13 +479,16 @@ function Executive() {
           <div className="row" style={{ gap: 8 }}><input className="input sm" placeholder="Rechercher" value={q} onChange={e => setQ(e.target.value)} aria-label="Rechercher une personne" />
             <label className="check"><input type="checkbox" checked={onlyOut} onChange={e => setOnlyOut(e.target.checked)} /><span>Hors guideline</span></label></div></div>
         <div className="cr-tablec"><table className="t cr-t">
-          <thead><tr><th>Collaborateur</th>{!narrow && <th>Compensation manager</th>}<th>Grade</th><th>Perf.</th><th>Compa</th><th>Guideline</th><th>Augmentation</th>{!narrow && <th>Bonus</th>}</tr></thead>
+          <thead><tr><th>Collaborateur</th>{!narrow && <th>Compensation manager</th>}<th>Grade</th><th>Perf.</th><th>Compa</th><th>Guideline</th>{!narrow && <th>Salaire actuel</th>}<th>Augmentation</th><th>Nouveau salaire</th>{!narrow && <th>Bonus précédent</th>}{!narrow && <th>Nouveau bonus</th>}</tr></thead>
           <tbody>{detail.slice(0, more).map(l => (
             <tr key={l.r.id} className={l.out ? 'out' : ''}>
-              <td><span className="col" style={{ gap: 0 }}><b>{l.r.name}</b><small className="faint">{l.r.dept} · {CTRY[l.r.ctry].label}{l.r.hipo ? ' · HiPo' : ''}</small></span></td>
+              <td><span className="col" style={{ gap: 0 }}>{l.r.pid ? <button className="link" style={{ fontWeight: 600, textAlign: 'left' }} onClick={() => act.go('profil', l.r.pid)}>{l.r.name}</button> : <b>{l.r.name}</b>}<small className="faint">{l.r.dept} · {CTRY[l.r.ctry].label}{l.r.hipo ? ' · HiPo' : ''}</small></span></td>
               {!narrow && <td>{l.cm.name}</td>}<td>{l.r.grade}</td><td>{l.r.perf ?? '·'}</td><td className="num">{dec(l.r.compa, 2)}</td><td className="num faint">{dec(l.guide[0])} à {dec(l.guide[1])}</td>
+              {!narrow && <td className="num cr-old">{fmt(l.r.salary, l.r.cur)}</td>}
               <td>{canEdit && !closed ? <RaiseInputs l={l} cs={cs} /> : <span className="num">{l.e?.pct !== undefined ? pct(l.e.pct) : '·'}</span>}</td>
-              {!narrow && <td className="num">{l.bonus.on ? fmt(l.bonus.amount, l.r.cur) : ''}</td>}
+              <td className="num cr-new"><b>{fmt(l.newSal, l.r.cur)}</b></td>
+              {!narrow && <td className="num cr-old">{(() => { const p = prevBonusOf(l.r, cs.cfg); return p ? fmt(p.amount, l.r.cur) : '·'; })()}</td>}
+              {!narrow && <td className="num cr-new">{l.bonus.on ? <b>{fmt(l.bonus.amount, l.r.cur)}</b> : ''}</td>}
             </tr>))}</tbody>
         </table></div>
         {detail.length > more && <div className="row" style={{ gap: 8, marginTop: 8 }}><button className="btn sm" onClick={() => setMore(more + 30)}>Afficher plus</button><small className="faint">{more} lignes affichées sur {detail.length}, les écarts aux guidelines d’abord</small></div>}
@@ -491,8 +500,8 @@ function Executive() {
       </section>
 
       {s.role === 'drh' && !closed && <div className="row" style={{ justifyContent: 'flex-end' }}><button className="btn primary" onClick={() => setClosing(true)}>Clôturer la revue 2027</button></div>}
-      {closed && <section className="card"><p><b>Revue clôturée.</b> Les nouveaux salaires sont datés au {camps.map(c => `${fmtDate(c.effective)} (${CTRY[c.ctry].label})`).join(' et ')} dans l’historique, les lettres individuelles sont prêtes et l’export paie est planifié.</p></section>}
-      {closing && <Modal title="Clôturer la revue 2027" onClose={() => setClosing(false)} footer={<><button className="btn ghost" onClick={() => setClosing(false)}>Annuler</button><button className="btn primary" onClick={() => { closeCycle('2027'); logComp(nameOf(me(s)), 'Revue 2027 clôturée', s.today); setClosing(false); act.toast('Revue clôturée : historique daté, lettres et export paie prêts'); }}>Clôturer</button></>}>
+      {closed && <section className="card"><p><b>Revue clôturée.</b> {L(`Les nouveaux salaires et bonus sont créés dans le dossier de chacun, datés au ${camps.map(c => `${fmtDate(c.effective)} (${CTRY[c.ctry].label})`).join(' et ')}, et restent modifiables par les RH depuis le dossier. Les lettres individuelles sont prêtes et l’export paie est planifié.`, `New salaries and bonuses are created in each employee record, effective ${camps.map(c => `${fmtDate(c.effective)} (${c.ctry === 'UK' ? 'UK' : 'France'})`).join(' and ')}, and HR can still edit them from the record. Individual letters are ready and the payroll export is scheduled.`)}</p></section>}
+      {closing && <Modal title="Clôturer la revue 2027" onClose={() => setClosing(false)} footer={<><button className="btn ghost" onClick={() => setClosing(false)}>Annuler</button><button className="btn primary" onClick={() => { const n = closeCycle('2027', s); logComp(nameOf(me(s)), 'Revue 2027 clôturée', s.today); setClosing(false); act.toast(`Revue clôturée : ${n} dossiers mis à jour, lettres et export paie prêts`); }}>Clôturer</button></>}>
         <div className="col">
           <div className="adm-row"><span>Augmentations</span><b className="num">{fmt(tot.used)}, {pct(tot.avg)}</b></div>
           <div className="adm-row"><span>Bonus</span><b className="num">{fmt(tot.bonus)}</b></div>

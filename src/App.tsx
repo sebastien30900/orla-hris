@@ -1,5 +1,6 @@
 import { EnvBanner } from './pages/SettingsEnv';
 import { KudoHost } from './pages/Recognition';
+import { OneOnOneHost, WorkforcePlanPage } from './veille5';
 import { OfferHost } from './pages/Skills';
 import { playTo, ix } from './journey';
 import { useStore as useStoreT } from './store';
@@ -7,7 +8,7 @@ import { useStore as useStoreT } from './store';
 function TestHooks() {
   const { act, get, set } = useStoreT();
   const w = window as unknown as Record<string, unknown>;
-  w.__velaGo = act.go; w.__velaState = get;
+  w.__velaGo = act.go; w.__velaState = get; w.__velaSetDate = act.setDate;
   w.__velaPlay = (id: string, lens: string) => { const i = ix(id); set(st => playTo(st, i)); setTimeout(() => act.go('parcours', `${i}:${lens}`), 0); };
   return null;
 }
@@ -20,6 +21,7 @@ import { Assistant } from './assistant';
 import { FormPage } from './pages/Forms';
 import { ProfileLinks, CvHost } from './Hosts';
 import { LiHost } from './sourcing';
+import { OpenJobsPage } from './pages/CandAdd';
 import { ObjOrgTree } from './teamGoals';
 import { Home } from './pages/Home';
 import { Positions } from './pages/Positions';
@@ -202,7 +204,7 @@ export function App() {
   };
   const nav = navFor(s.role, counts);
   const flat = nav.flatMap(g => g.items).filter(i => !i.soon);
-  const isOn = (it: NavItem) => s.page === it.id || (!!it.talent && TALENT_PAGES.includes(s.page)) || (!!it.comp && COMP_PAGES.includes(s.page));
+  const isOn = (it: NavItem) => s.page === it.id || (it.id === 'positions' && s.page === 'plan') || (!!it.talent && TALENT_PAGES.includes(s.page)) || (!!it.comp && COMP_PAGES.includes(s.page));
   // Mobile : cinq onglets fixes, Orla au centre, le reste dans Menu.
   const second = flat[1];
   const fourth = flat.find(i => i !== second && i.id === 'absences') ?? flat[2];
@@ -239,6 +241,8 @@ export function App() {
     case 'talentreview': page = <TalentReviewPage key={s.pageArg ?? ''} />; break;
     case 'idees': page = <IdeasPage key={s.role} />; break;
     case 'produit': page = <ProductOwnerPage />; break;
+    case 'offres': page = <OpenJobsPage />; break;
+    case 'plan': page = <WorkforcePlanPage />; break;
     default: page = <Soon id={s.page} />;
   }
 
@@ -268,7 +272,7 @@ export function App() {
           {narrow && <DemoPersona compact />}
           <span className="top-icons"><Bell /><SettingsMenu /></span>
         </header>
-        <ProxyBanner /><EnvBanner /><KudoHost /><OfferHost /><TestHooks />
+        <ProxyBanner /><EnvBanner /><KudoHost /><OneOnOneHost /><OfferHost /><TestHooks />
         <main className="content">{(s.role === 'hrbp' || s.role === 'drh') && TALENT_PAGES.includes(s.page) && <TalentTabs />}{(s.role === 'hrbp' || s.role === 'drh') && COMP_PAGES.includes(s.page) && <div className="talent-tabs" role="tablist" aria-label="Compensation">{([['remu', 'Revue de salaire et bonus'], ['benchmark', 'Benchmark marché']] as const).map(([id, l]) => <button key={id} role="tab" aria-selected={s.page === id} className={s.page === id ? 'on' : ''} onClick={() => act.go(id)}>{l}</button>)}</div>}{page}</main><HelpHeaders />
       </div>
 

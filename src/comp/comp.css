@@ -74,3 +74,13 @@
 .cr-t th:first-child, .cr-t td:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); box-shadow: 1px 0 0 var(--line); }
 .cr-t tr.out td:first-child { background: var(--signal-soft); }
 .cr-t td:first-child b { white-space: nowrap; }
+/* Ancien et nouveau : salaire et bonus */
+.cr-t th.cr-old, .cr-t td.cr-old { color: var(--ink-3); }
+.cr-t th.cr-new { color: var(--ink); }
+.cr-t td.cr-new b { display: block; white-space: nowrap; }
+.cr-t td.cr-new small { display: block; white-space: nowrap; }
+.cr-oldnew { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; }
+.cr-hist .pill { white-space: nowrap; }
+.cr-hist td small { display: block; }
+.cr-edit-f { display: grid; gap: 10px; }
+.cr-edit-f label { display: grid; gap: 4px; font-size: 13px; }

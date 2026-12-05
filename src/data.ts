@@ -168,6 +168,14 @@ export interface Candidate {
   cv?: string[];
   /** Candidat du vivier Orféo (ancienne candidature, accord pour être recontacté) ou collaborateur en mobilité interne. */
   pool?: { kind: 'vivier' | 'interne'; job: string; date: string; outcome: string; until?: string };
+  /** Coordonnées saisies à l'ajout (profil collé, CV ou dictée). */
+  email?: string; phone?: string; linkedin?: string;
+  /** Ajouté par un recruteur avec Orla (identifiant de la personne). */
+  addedBy?: string;
+  /** Accord RGPD demandé au candidat pour garder son profil dans la base. */
+  consent?: { status: 'attente' | 'accepte' | 'refuse'; sent: string; deadline: string; until?: string; answered?: string; reminded?: string };
+  /** Cooptation : collaborateur qui a proposé le profil, lien et avis. */
+  referral?: { by: string; relation: string; why: string; date: string };
 }
 
 const c = (id: string, name: string, current: string, company: string, location: string, years: number, source: Candidate['source'], stars: number, match: number, reasons: string[], gaps: string[], hue: number, appliedAt: string): Candidate => ({ id, name, current, company, location, years, source, stars, match, reasons, gaps, stage: 'nouveau', hue, appliedAt });
@@ -280,6 +288,10 @@ export const suggestionsFor = (jobId: string) => SUGGESTIONS[jobId] ?? SUGGESTIO
 
 export const DEFAULT_CONFIG = {
   ceoGradeThreshold: 'G10',
+  /** Candidats ajoutés par les recruteurs : délai de réponse à la demande d'accord, relance, durée de conservation, suppression automatique. */
+  cands: { consentDays: 30, reminderDays: 7, keepMonths: 24, autoDelete: true },
+  /** Cooptation : ouverte aux collaborateurs, prime après la période d'essai, profil transmis au recruteur après l'accord du candidat. */
+  referral: { on: true, bonus: 1000, afterTrial: true, waitConsent: true },
   /** Repère sur les champs du dossier modifiés depuis moins de N jours (0 : désactivé). */
   fieldMarkDays: 90,
   /** Reconnaissance : kudos, badges de compétence, rythme d'apprentissage, notifications (voir gamifConfig.ts). */
@@ -290,6 +302,16 @@ export const DEFAULT_CONFIG = {
   api: JSON.parse(JSON.stringify(DEFAULT_API)) as ApiCfg,
   /** Support produit et boîte à idées (Administration > Général > Idées et support). */
   ideas: JSON.parse(JSON.stringify(DEFAULT_IDEAS)) as IdeasCfg,
+  /** 1:1 préparés et résumés par Orla (veille du 5 déc. 2026). */
+  oneOnOne: { on: true, freq: 'mensuel' as 'hebdo' | 'bimensuel' | 'mensuel', share: true, actionsHome: true },
+  /** Brouillon de revue appuyé sur des faits : sources utilisées. */
+  evidenceDraft: { on: true, objectives: true, kudos: true, feedback: true, oneOnOne: true },
+  /** Contrôle d'impact avant d'appliquer une réorganisation. */
+  impactCheck: { on: true, span: 8, block: false },
+  /** Plan d'effectifs en scénarios : coefficient de charges et mois moyen d'arrivée. */
+  workforcePlan: { on: true, loaded: 1.45, hireMonth: 6 },
+  /** Serveur MCP : Orla dans les assistants IA de l'entreprise. */
+  mcp: { on: true, clients: { claude: true, chatgpt: true, copilot: false } as Record<string, boolean>, write: true },
   /** Relance des validations en attente depuis plus de N jours (option de l'administration). */
   staleApprovals: { on: true, days: 5 },
   /** Objectifs individuels reliés aux priorités de l'entreprise (option de l'administration). */

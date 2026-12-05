@@ -1,0 +1,40 @@
+/* Idées de la veille du 5 décembre : 1:1, brouillon de revue, impacts, plan d'effectifs, MCP. */
+.oo { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 760px) { .oo { grid-template-columns: 1fr; } }
+.oo h4 { margin: 0 0 8px; display: flex; align-items: center; gap: 6px; }
+.oo-prep, .oo-notes { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.oo-l { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.oo-l li { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; }
+.oo-l li .pill { flex: none; }
+.oo-l li .oo-t { flex: 1; min-width: 0; }
+.oo-l li .avatar { flex: none; }
+.oo-q { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.oo-res { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--surface-2); display: flex; flex-direction: column; gap: 6px; }
+.oo-res p { margin: 0; }
+.oo-last p { margin: 0 0 8px; }
+.ev-draft { margin: 8px 0; }
+.ev-box { border: 1px solid var(--accent); border-radius: 12px; padding: 10px 12px; background: var(--accent-soft); display: flex; flex-direction: column; gap: 6px; }
+.ev-box p { margin: 0; }
+.ev-l { margin: 0; padding-left: 20px; font-size: 13px; display: flex; flex-direction: column; gap: 4px; }
+.impact { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.impact ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.impact li { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; }
+.impact li .pill { flex: none; }
+.wp-seg { margin: 0 0 12px; }
+.wp-seg small { opacity: .7; margin-left: 4px; }
+.wp-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px; }
+@media (max-width: 760px) { .wp-kpis { grid-template-columns: 1fr 1fr; } }
+.wp-kpis .kpi { display: flex; flex-direction: column; gap: 2px; }
+.wp-kpis .kpi b { font-size: 24px; }
+.wp-msg { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 12px; }
+.wp-t table { width: 100%; }
+.wp-t td, .wp-t th { white-space: nowrap; }
+.wp-tot td { border-top: 2px solid var(--line); }
+.wp-adj .btn { padding: 0 6px; min-height: 24px; }
+.mcp-url { background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; font-size: 13px; }
+.mcp-tools { margin: 0; padding-left: 18px; font-size: 14px; }
+.mcp-chat { border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; background: var(--surface-2); }
+.mcp-me { display: flex; gap: 8px; align-items: center; align-self: flex-end; background: var(--accent-soft); border-radius: 12px; padding: 6px 10px; }
+.mcp-ai { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; }
+.mcp-ai p { margin: 4px 0 0; }
+.mcp-ai.ko { border-color: var(--signal); }

@@ -8,6 +8,7 @@ import { suggestGoal, rootGoal } from './objectives';
 import { personById } from './data';
 import { norm } from './util';
 import { LANG } from './i18n';
+import { openOneOnOne, oneOnOnePrep, planRows } from './veille5';
 
 const L = (fr: string, en: string) => (LANG === 'en' ? en : fr);
 const pl = (n: number, w: string) => `${n} ${w}${n > 1 ? 's' : ''}`;
@@ -86,6 +87,42 @@ function priorities(t: string, c: VCtx): VReply | null {
   return { text: L(`Avancement moyen des objectifs reliés à chaque priorité : ${parts.join(' ; ')}.`, `Average progress of goals linked to each priority: ${parts.join('; ')}.`) };
 }
 
+
+// Idées du 5 décembre : 1:1, brouillon de revue, plan d'effectifs, MCP.
+function oneOnOne(t: string, c: VCtx): VReply | null {
+  if (!/(1 ?: ?1|one ?to ?one|one-on-one|tete a tete|point individuel)/.test(t)) return null;
+  const { s } = c;
+  if (!s.config.oneOnOne?.on) return { text: L('La préparation des 1:1 est désactivée. L’Admin HRIS peut l’activer dans Formulaires et performance.', '1:1 preparation is off. The HRIS admin can turn it on in Forms and performance.') };
+  const team = orgPeople(s).filter(p => p.managerId === 'marc');
+  const who = s.role === 'manager' ? team.find(p => new RegExp(`\\b${norm(p.name.split(' ')[0])}\\b`).test(t)) ?? team.find(p => p.id === 'lea') : undefined;
+  if (s.role !== 'manager') { openOneOnOne(({ collab: 'louis' } as Record<string, string>)[s.role] ?? 'louis'); return { text: L('J’ouvre la préparation de ton point : note les sujets que tu veux aborder, ton manager les verra avant.', 'Opening your 1:1 prep: note the topics you want to raise, your manager will see them beforehand.') }; }
+  if (!who) return null;
+  const p = oneOnOnePrep(s, who.id);
+  setTimeout(() => openOneOnOne(who.id), 50);
+  return { text: L(`Voici ton 1:1 avec ${who.name.split(' ')[0]} : ${p.items.slice(0, 3).map(i => i.val ? `${i.text} (${i.val})` : i.text).join(' ; ')}. Je te propose de commencer par : ${p.questions[0]}`, `Here is your 1:1 with ${who.name.split(' ')[0]}: ${p.items.slice(0, 3).map(i => i.val ? `${i.text} (${i.val})` : i.text).join('; ')}. I suggest starting with: ${p.questions[0]}`) };
+}
+
+function workforce(t: string, c: VCtx): VReply | null {
+  if (!/plan d.effectifs?|workforce plan|headcount plan|plan de recrutement 20|combien (de personnes|de recrutements).{0,30}(2027|annee prochaine)|scenarios? de (croissance|recrutement)/.test(t)) return null;
+  const { s, act } = c;
+  if (!['drh', 'ceo', 'hrbp', 'rh'].includes(s.role)) return null;
+  if (!s.config.workforcePlan?.on) return { text: L('Le plan d’effectifs est désactivé dans l’administration.', 'Workforce planning is off in the admin.') };
+  const g = /prudent/.test(t) ? 4 : /ambitieu/.test(t) ? 15 : 9;
+  const rows = planRows(s, g, {}, s.role === 'hrbp' ? ['Produit', 'Tech'] : undefined);
+  const hires = rows.reduce((a, r) => a + r.hires, 0), exits = rows.reduce((a, r) => a + r.exits, 0), full = rows.reduce((a, r) => a + r.full, 0);
+  act.go('plan');
+  const k = (n: number) => (n / 1e6).toFixed(1).replace('.', LANG === 'en' ? '.' : ',');
+  return { text: L(`Avec une croissance de ${g} %, il faut ${hires} recrutements en 2027, dont ${exits} pour remplacer les départs attendus, soit ${k(full)} M€ de masse salariale en plus en année pleine. Je t’ouvre le plan pour comparer les scénarios.`, `With ${g}% growth, you need ${hires} hires in 2027, ${exits} of them to replace expected leavers, i.e. €${k(full)}M of extra payroll on a full-year basis. Opening the plan so you can compare scenarios.`) };
+}
+
+function mcp(t: string, c: VCtx): VReply | null {
+  if (!/\bmcp\b|chatgpt|copilot|(orla|vela) dans claude|depuis claude/.test(t)) return null;
+  const { s, act } = c;
+  if (!['rh', 'drh'].includes(s.role)) return { text: L('Orla est disponible dans les assistants IA autorisés par ton entreprise, avec tes droits habituels. Demande à ton Admin HRIS si tu ne la vois pas.', 'Orla is available in the AI assistants your company allows, with your usual rights. Ask your HRIS admin if you cannot see it.') };
+  act.go('parametrage', 'integrations/mcp');
+  return { text: L(`Le serveur MCP est ${s.config.mcp?.on ? 'actif' : 'désactivé'}. Je t’ouvre la page pour choisir les assistants autorisés et tester une question.`, `The MCP server is ${s.config.mcp?.on ? 'on' : 'off'}. Opening the page so you can pick the allowed assistants and test a question.`) };
+}
+
 export function veilleVoice(t: string, c: VCtx): VReply | null {
-  return calibration(t, c) ?? stale(t, c) ?? pool(t, c) ?? payroll(t, c) ?? priorities(t, c);
+  return calibration(t, c) ?? stale(t, c) ?? pool(t, c) ?? payroll(t, c) ?? priorities(t, c) ?? oneOnOne(t, c) ?? workforce(t, c) ?? mcp(t, c);
 }

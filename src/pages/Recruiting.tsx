@@ -4,6 +4,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore, Job, candsOf, fillTpl, State, ROLE_PERSON } from '../store';
 import { Candidate, suggestionsFor, Suggestion, personById, Offer, CONTRACTS } from '../data';
 import { OriginTag, SuggestName, LiLink, openCv } from '../sourcing';
+import { AddCandButton, ConsentBox, ConsentSummary, VisibilityCard } from './CandAdd';
+import { consentOf, visOf, externalFrom } from '../candidates';
 import { BASE_SALARY } from '../journey';
 import { Avatar, Stars, Modal, Drawer, Field, Empty, Logo } from '../ui';
 import { MicButton } from '../voice';
@@ -179,6 +181,7 @@ function RecruitHome() {
           ); })}</div>
         )}
       </section>
+      {canAct && <ConsentSummary />}
     </>
   );
 }
@@ -223,6 +226,7 @@ function JobView({ job }: { job: Job }) {
           </div>
         </div>
         {!readOnly && job.status !== 'brouillon' && <div className="row">
+          <AddCandButton job={job} />
           <button className="btn" onClick={() => setModal({ kind: 'update' })}>Point au hiring manager</button>
           {visible.some(c => c.stage === 'embauche') && <button className="btn" onClick={() => setModal({ kind: 'reject' })}>Répondre aux autres candidats</button>}
         </div>}
@@ -300,6 +304,7 @@ function AdTab({ job, onPublish, readOnly }: { job: Job; onPublish: () => void; 
             {job.status === 'brouillon' && <button className="btn primary" onClick={onPublish}>Choisir les canaux</button>}
           </div>}
         </div>
+        <VisibilityCard job={job} readOnly={readOnly} />
         <div className="card"><h4 style={{ marginBottom: 6 }}>Positions couvertes</h4><PositionsList ids={job.positionIds} /></div>
       </div>
     </div>
@@ -329,7 +334,8 @@ function DiffusionTab({ job, readOnly, onDone }: { job: Job; readOnly: boolean; 
   const sugg = suggestionsFor(job.id);
   const [msgs, setMsgs] = useState<Record<string, string>>(() => Object.fromEntries(sugg.map(l => [l.id, approachMsg(l, job)])));
   const [open, setOpen] = useState<string | null>(null);
-  const ch = job.channels;
+  const vis = visOf(job);
+  const ch = vis === 'interne' ? { linkedin: false, wttj: false, indeed: false } : job.channels;
   const chans: { k: keyof Job['channels']; name: string; logo: 'linkedin' | 'wttj' | 'indeed'; note: string; views: number }[] = [
     { k: 'linkedin', name: 'LinkedIn Jobs', logo: 'linkedin', note: 'Annonce sponsorisée 15 jours, ciblage Product en Auvergne-Rhône-Alpes', views: 1240 },
     { k: 'wttj', name: 'Welcome to the Jungle', logo: 'wttj', note: 'Page entreprise Orféo, rubrique Produit', views: 860 },
@@ -339,11 +345,14 @@ function DiffusionTab({ job, readOnly, onDone }: { job: Job; readOnly: boolean; 
     <div className="stack">
       <div className="card">
         <div className="card-h"><h3>Diffusion</h3>{job.status === 'publiee' && <span className="pill good">En ligne depuis le {fmtDate(job.publishedAt!)}</span>}</div>
+        {vis !== 'externe' && <div className="callout" style={{ marginBottom: 12 }} data-testid="vis-note"><span className="ico">⇄</span><div>{vis === 'interne'
+          ? 'Offre réservée aux collaborateurs : publiée dans Offres ouvertes et poussée à ceux dont les compétences correspondent. Aucun job board, pas de cooptation de personnes extérieures.'
+          : job.status === 'publiee' ? `Interne d’abord : les job boards cochés partent le ${fmtDate(externalFrom(job)!, { day: true })}, la cooptation s’ouvre le même jour.` : `Interne d’abord pendant ${job.internalDays ?? 15} jours, puis les job boards cochés.`}</div></div>}
         <div className="grid3">
           {chans.map(c => (
             <label key={c.k} className="card flat col" style={{ gap: 8, cursor: readOnly || job.status !== 'brouillon' ? 'default' : 'pointer', borderColor: ch[c.k] ? 'var(--accent)' : undefined }}>
               <div className="row" style={{ justifyContent: 'space-between' }}><span className="row"><Logo name={c.logo} /><b>{c.name}</b></span>
-                <input type="checkbox" checked={ch[c.k]} disabled={readOnly || job.status !== 'brouillon'} onChange={e => act.updateJob(job.id, { channels: { ...ch, [c.k]: e.target.checked } })} style={{ accentColor: 'var(--accent)', width: 18, height: 18 }} /></div>
+                <input type="checkbox" checked={ch[c.k]} disabled={readOnly || job.status !== 'brouillon' || vis === 'interne'} onChange={e => act.updateJob(job.id, { channels: { ...ch, [c.k]: e.target.checked } })} style={{ accentColor: 'var(--accent)', width: 18, height: 18 }} /></div>
               <span className="faint">{c.note}</span>
               {job.status === 'publiee' && ch[c.k] && <span className="num faint">{c.views} vues · {candsOf(s, job).filter(x => x.source === c.name.replace(' Jobs', '')).length} candidatures</span>}
             </label>
@@ -352,7 +361,7 @@ function DiffusionTab({ job, readOnly, onDone }: { job: Job; readOnly: boolean; 
         {(() => { const extra = s.config.jobBoards.filter(b => b.on && !['linkedin', 'wttj', 'indeed'].includes(b.id)); const mp = s.config.multiposting; return (extra.length > 0 || mp.on) && (
           <p className="faint" style={{ marginTop: 10 }}>{extra.length > 0 && <>Aussi activés dans le paramétrage : {extra.map(b => b.name).join(', ')}. </>}{mp.on && <>Multiposting via {mp.partner} : l’annonce part aussi sur les sites partenaires et les candidatures reviennent ici.</>}</p>
         ); })()}
-        {!readOnly && job.status === 'brouillon' && <div className="row" style={{ marginTop: 14 }}><button className="btn primary" onClick={() => { act.publishJob(job.id); }}>Diffuser l’annonce</button><span className="faint">Publication immédiate sur les canaux cochés.</span></div>}
+        {!readOnly && job.status === 'brouillon' && <div className="row" style={{ marginTop: 14 }}><button className="btn primary" onClick={() => { act.publishJob(job.id); }}>{vis === 'interne' ? 'Publier en interne' : 'Diffuser l’annonce'}</button><span className="faint">Publication immédiate sur les canaux cochés.</span></div>}
       </div>
       <div className="card" data-testid="suggested">
         <div className="card-h"><div><h3>Profils suggérés</h3><p className="faint">Orla cherche d’abord dans le vivier Orféo (anciens candidats qui ont accepté d’être recontactés) et parmi les collaborateurs, puis sur LinkedIn via l’intégration LinkedIn Recruiter. Clique sur un nom pour ouvrir le CV, ou le profil LinkedIn pour un profil hors de la base.</p></div></div>
@@ -425,6 +434,8 @@ function Board({ cands, onOpen, onDrop }: { cands: Candidate[]; onOpen: (id: str
                   <div className="top"><Avatar name={c.name} hue={c.hue} size="sm" /><div style={{ minWidth: 0 }}><div className="nm">{isNew && <span className="dot-new" aria-hidden="true" />}{c.name}</div><div className="sub">{c.current}, {c.company}</div></div></div>
                   <div className="row" style={{ justifyContent: 'space-between' }}><Stars n={c.stars} /><span className="faint num">{c.match} %</span></div>
                   {c.internal && <span className="pill accent" style={{ alignSelf: 'flex-start' }}>Candidature interne</span>}
+                  {c.referral && <span className="pill accent" style={{ alignSelf: 'flex-start' }}>Cooptation</span>}
+                  {consentOf(s, c) === 'attente' && <span className="pill warn" style={{ alignSelf: 'flex-start' }}>Accord RGPD en attente</span>}
                   {c.stage === 'entretien' && <span className="faint">{c.interview?.form || c.notes?.some(n => n.stage === 'entretien') ? '✓ Compte rendu' : c.interview?.slot ? 'Entretien ' + c.interview.slot : ''}</span>}
                   {c.stage !== 'entretien' && c.stage !== 'refuse' && c.notes?.some(n => n.stage === c.stage) && <span className="faint">✓ Compte rendu</span>}
                   {c.stage === 'offre' && c.offer && <span className="faint num">{euros(c.offer.salary)} + {c.offer.bonus} %</span>}
@@ -473,6 +484,7 @@ function CandidateDrawer({ c, onClose, open, readOnly }: { c: Candidate; onClose
       </div>
       <div className="row"><span className="pill info">{label(c.stage)}</span><Stars n={c.stars} /><span className="pill accent num">Correspondance {c.match} %</span><span className="pill">{c.source}</span><span className="faint">Candidature du {fmtDate(c.appliedAt)}</span></div>
       {c.internal && <InternalBox c={c} />}
+      <ConsentBox c={c} />
       <div className="stepper" aria-label="Étapes">{L.filter(l => l.kind !== 'refuse').map((l, j) => <span key={l.k} className={'st' + (l.k === c.stage ? ' on' : j < i && c.stage !== 'refuse' ? ' done' : '')}>{l.label}</span>)}</div>
       {c.offer && (
         <div className="card flat col" style={{ gap: 6 }}>

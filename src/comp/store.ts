@@ -1,7 +1,7 @@
 // État de la revue de rémunération, gardé à part du store principal pour rester autonome.
 import { useSyncExternalStore } from 'react';
 import type { State } from '../store';
-import { CompCfg, DEFAULT_CFG, Campaign, Entry, Sheet, CRow, population, eligible, cmOf, seededSheet, seededEntry, Ctry, CAMP_DEFAULTS, toEur, bonusOf, guideOf, PROMO_RANGE, StepId } from './model';
+import { CompCfg, DEFAULT_CFG, Campaign, Entry, Sheet, CRow, population, eligible, cmOf, seededSheet, seededEntry, Ctry, CAMP_DEFAULTS, toEur, bonusOf, guideOf, PROMO_RANGE, StepId, Cur, prevBonusOf } from './model';
 
 export type CompState = {
   cfg: CompCfg; campaigns: Campaign[];
@@ -9,8 +9,15 @@ export type CompState = {
   entries: Record<string, Entry>;
   sheets: Record<string, Sheet>;
   log: { date: string; by: string; text: string }[];
+  /** Entrées créées dans le dossier de chaque collaborateur à la clôture, modifiables ensuite par les RH. */
+  applied: Record<string, Applied>;
 };
-const init = (): CompState => ({ cfg: DEFAULT_CFG(), campaigns: [], entries: {}, sheets: {}, log: [] });
+export type Applied = {
+  cycle: string; ctry: Ctry; cur: Cur; date: string; from: number; to: number; pct: number; promo?: boolean;
+  bonus: number | null; bonusYear: number; bonusDate: string; prevBonus: number | null; createdAt: string;
+  edits: { by: string; date: string; text: string }[];
+};
+const init = (): CompState => ({ cfg: DEFAULT_CFG(), campaigns: [], entries: {}, sheets: {}, log: [], applied: {} });
 let st: CompState = init();
 const subs = new Set<() => void>();
 const emit = () => subs.forEach(f => f());
@@ -33,7 +40,28 @@ export function launch(c: Ctry, by: string, today: string, dates: Partial<Campai
   setComp(s => ({ ...s, campaigns: [...s.campaigns.filter(x => x.id !== camp.id), camp] }));
   return camp;
 }
-export const closeCycle = (cycle: string) => setComp(s => ({ ...s, campaigns: s.campaigns.map(c => c.cycle === cycle ? { ...c, status: 'cloturee' } : c) }));
+/** Clôture : chaque proposition retenue devient une entrée datée (salaire et bonus) dans le dossier de la personne. */
+export function closeCycle(cycle: string, s: State) {
+  const cs = getComp();
+  const applied: Record<string, Applied> = {};
+  for (const r of rowsIn(s, cs, { launchedOnly: true })) {
+    const c = campOf(cs, r.ctry);
+    if (!c || c.cycle !== cycle) continue;
+    const l = lineOf(cs, r, s.today);
+    applied[r.id] = { cycle, ctry: r.ctry, cur: r.cur, date: c.effective, from: r.salary, to: l.newSal, pct: l.e?.pct ?? 0, promo: l.e?.promo,
+      bonus: l.bonus.on ? Math.round(l.bonus.amount) : null, bonusYear: cs.cfg.country[r.ctry].bonus.year, bonusDate: c.bonusPay, prevBonus: prevBonusOf(r, cs.cfg)?.amount ?? null, createdAt: s.today, edits: [] };
+  }
+  setComp(x => ({ ...x, applied: { ...x.applied, ...applied }, campaigns: x.campaigns.map(c => c.cycle === cycle ? { ...c, status: 'cloturee' } : c) }));
+  return Object.keys(applied).length;
+}
+/** Correction par les RH d'une entrée créée par la revue (montant, pourcentage, date ou bonus), tracée. */
+export function editApplied(id: string, p: Partial<Pick<Applied, 'to' | 'date' | 'bonus'>>, by: string, today: string, text: string) {
+  setComp(x => {
+    const a = x.applied[id]; if (!a) return x;
+    const to = p.to ?? a.to;
+    return { ...x, applied: { ...x.applied, [id]: { ...a, ...p, to, pct: a.from ? Math.round((to / a.from - 1) * 1000) / 10 : 0, edits: [...a.edits, { by, date: today, text }] } } };
+  });
+}
 
 // ---------- Lectures ----------
 

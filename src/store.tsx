@@ -11,7 +11,7 @@ import { byId as teamById } from './team';
 import { seedObjectives, seedTeamObjs, Obj, TeamObj } from './objectives';
 import { seedForms, FormInst } from './forms';
 import { COURSES, SEED_ENROLL, Course, Enroll, AbsFile } from './catalog';
-import { addDays, fmtDate, nextBusinessDay, uid, firstName, prevBusinessDay } from './util';
+import { addDays, fmtDate, nextBusinessDay, uid, firstName, prevBusinessDay, norm } from './util';
 import { SEED_KUDOS, SEED_GRANTS, Kudo, BadgeGrant, Prefs } from './gamifConfig';
 import { initialTalent, Talent, SkillE, Endorse, Aspiration, SkillCfg, MOB_JOB, Level, sameSkill, skillsOf } from './skills';
 import { seedTalentReview, TRState, TRCfg, TReview, Draft, Risk } from './talentReview';
@@ -29,11 +29,15 @@ export interface Job {
   publishedAt?: string; filled: number; location: string; contract: string; grade: string;
   /** Ouverte d'abord en mobilité interne, sans diffusion externe. */
   internalOnly?: boolean;
+  /** Qui voit l'offre : interne et externe, interne d'abord pendant internalDays jours, ou interne uniquement. */
+  visibility?: 'externe' | 'interne_dabord' | 'interne'; internalDays?: number;
 }
 
 /** Candidats rattachés à une offre : ceux sans jobId appartiennent à l'offre du scénario de démo. */
-export const candsOf = (s: { candidates: Candidate[]; today: string }, job: { id: string }) =>
-  s.candidates.filter(c => (c.jobId ? c.jobId === job.id : !SEEDED_JOBS.includes(job.id)) && s.today >= c.appliedAt);
+export const candsOf = (s: { candidates: Candidate[]; today: string; config?: Config }, job: { id: string }) =>
+  s.candidates.filter(c => (c.jobId ? c.jobId === job.id : !SEEDED_JOBS.includes(job.id)) && s.today >= c.appliedAt && !removedCand(s, c) && !(c.referral && (s.config?.referral?.waitConsent ?? true) && c.consent?.status !== 'accepte'));
+/** Profil retiré de la base : refus de l'accord RGPD, ou pas de réponse dans le délai tant que personne ne l'a rencontré (voir candidates.ts). */
+export const removedCand = (s: { today: string; config?: Config }, c: Candidate) => !!c.consent && (c.consent.status === 'refuse' || (c.consent.status === 'attente' && s.today > c.consent.deadline && (s.config?.cands?.autoDelete ?? true) && ['nouveau', 'preselection'].includes(c.stage)));
 export const isDemoCand = (c: Candidate) => !c.jobId;
 
 /** Remplit un modèle ({prenom}, {poste}...) avec les valeurs données. */
@@ -566,8 +570,49 @@ function makeActions(set: (u: Updater) => void, get: () => State) {
       set(s => ({ ...s, jobs: s.jobs.map(j => j.id === id ? { ...j, status: 'publiee', publishedAt: s.today } : j) }));
       const j = get().jobs.find(x => x.id === id)!;
       const ch = [j.channels.linkedin && 'LinkedIn', j.channels.wttj && 'Welcome to the Jungle', j.channels.indeed && 'Indeed'].filter(Boolean).join(', ');
-      toast(`Annonce diffusée sur ${ch}`);
+      const v = j.visibility ?? (j.internalOnly ? 'interne' : 'externe');
+      toast(v === 'interne' ? 'Offre publiée en interne uniquement : Offres ouvertes et collaborateurs dont les compétences correspondent' : v === 'interne_dabord' ? `Offre publiée en interne, puis sur ${ch} le ${fmtDate(addDays(get().today, j.internalDays ?? 15), { short: true })}` : `Annonce diffusée sur ${ch}`);
     },
+    /** Visibilité choisie à la création de l'offre. Interne uniquement : pas de job board ni de cooptation de personnes extérieures. */
+    setJobVisibility: (id: string, v: 'externe' | 'interne_dabord' | 'interne', days?: number) => set(s => ({ ...s, jobs: s.jobs.map(j => j.id === id ? { ...j, visibility: v, internalOnly: v === 'interne', internalDays: v === 'interne_dabord' ? days ?? j.internalDays ?? 15 : j.internalDays } : j) })),
+    /** Candidat ajouté par un recruteur ou proposé par un collaborateur, avec la demande d'accord RGPD envoyée au candidat. */
+    addCandidate: (c: Candidate, mail: { subject: string; body: string; cta: string }) => {
+      set(s => {
+        const job = s.jobs.find(j => j.id === c.jobId);
+        const recruiter = job ? s.positions.find(p => p.id === job.positionIds[0])?.recruiterId : undefined;
+        const notifs = [...s.notifs];
+        if (c.referral) notifs.push({ id: uid('n'), date: s.today, role: recruiter === 'lucie' ? 'recruteur' : 'rh', text: `${personById(c.referral.by)?.name ?? 'Un collaborateur'} recommande ${c.name}${job ? ` pour l’offre ${job.title}` : ''}. Le profil arrive dans le pipeline dès que ${firstName(c.name)} donne son accord.`, page: 'recrutement' });
+        return {
+          ...s, candidates: [...s.candidates, c], notifs,
+          mails: [...s.mails, { id: uid('m'), date: s.today, to: c.email ?? (c.linkedin ? 'InMail LinkedIn' : norm(c.name).replace(/[^a-z]+/g, '.') + '@exemple.fr'), toLabel: c.name, audience: 'candidat', kind: 'Accord RGPD', cta: mail.cta, batch: 'consent-' + c.id, subject: mail.subject, body: mail.body }],
+        };
+      });
+    },
+    /** Réponse du candidat à la demande d'accord (lien du mail, simulé dans la démo). */
+    consentAnswer: (id: string, ok: boolean) => {
+      const c0 = get().candidates.find(c => c.id === id);
+      set(s => {
+        const c = s.candidates.find(x => x.id === id); if (!c?.consent) return s;
+        const keep = s.config.cands?.keepMonths ?? 24;
+        const until = addDays(s.today, Math.round(keep * 30.44));
+        const notifs = [...s.notifs];
+        if (c.referral) {
+          const role = (Object.entries(ROLE_PERSON).find(([, p]) => p === c.referral!.by)?.[0] ?? 'collab') as Role;
+          notifs.push({ id: uid('n'), date: s.today, role, text: ok ? `${firstName(c.name)} a accepté : son profil est transmis au recrutement. Merci pour ta recommandation !` : `${firstName(c.name)} n’a pas souhaité donner suite. Son profil est supprimé.`, page: 'offres' });
+          if (ok) notifs.push({ id: uid('n'), date: s.today, role: 'recruteur', text: `${c.name}, recommandé par ${personById(c.referral.by)?.name ?? 'un collaborateur'}, a donné son accord : nouveau profil dans le pipeline.`, page: 'recrutement' });
+        }
+        return { ...s, notifs, candidates: s.candidates.map(x => x.id === id ? { ...x, consent: { ...x.consent!, status: ok ? 'accepte' : 'refuse', answered: s.today, until: ok ? until : undefined } } : x) };
+      });
+      if (c0) toast(ok ? `${c0.name} a donné son accord` : `${c0.name} a refusé : profil supprimé`);
+    },
+    /** Relance des candidats qui n'ont pas répondu à la demande d'accord. */
+    consentRemind: (ids: string[]) => {
+      set(s => ({ ...s, candidates: s.candidates.map(c => ids.includes(c.id) && c.consent ? { ...c, consent: { ...c.consent, reminded: s.today } } : c),
+        mails: [...s.mails, ...s.candidates.filter(c => ids.includes(c.id)).map(c => ({ id: uid('m'), date: s.today, to: c.email ?? 'InMail LinkedIn', toLabel: c.name, audience: 'candidat' as const, kind: 'Accord RGPD', cta: 'Donner mon accord', batch: 'consent-' + c.id, subject: 'Rappel : pouvons-nous garder votre profil ?', body: `Bonjour ${firstName(c.name)},\n\nPetit rappel : sans réponse de votre part avant le ${fmtDate(c.consent!.deadline)}, nous supprimerons votre profil de notre base candidats.\n\nBien cordialement,\nL’équipe recrutement Orféo` }))] }));
+      toast(`${ids.length} relance${ids.length > 1 ? 's' : ''} envoyée${ids.length > 1 ? 's' : ''}`);
+    },
+    setCandCfg: (patch: Partial<Config['cands']>) => set(s => ({ ...s, config: { ...s.config, cands: { ...s.config.cands, ...patch } } })),
+    setReferralCfg: (patch: Partial<Config['referral']>) => set(s => ({ ...s, config: { ...s.config, referral: { ...s.config.referral, ...patch } } })),
     /** Export d'un profil LinkedIn Recruiter vers le pipeline d'une annonce (One-Click Export de Recruiter System Connect). */
     exportLi: (sugId: string, jobId?: string) => {
       const p = Object.values(SUGGESTIONS).flat().find(x => x.id === sugId);

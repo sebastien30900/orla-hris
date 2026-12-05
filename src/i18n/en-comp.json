@@ -158,7 +158,6 @@
 "Grade": "Grade",
 "Masse salariale": "Payroll",
 "Proposé": "Proposed",
-"Moyenne": "Average",
 "Bonus 2026": "2026 bonus",
 "Montants en euros, les livres converties au taux de la maquette. Touche une ligne pour filtrer le détail.": "Amounts in euros, pounds converted at the mock-up rate. Tap a row to filter the details.",
 "Perf.": "Perf.",
@@ -310,7 +309,6 @@
 "Commentaire obligatoire hors fourchette": "Comment required outside the range",
 "Bloquante : impossible de soumettre hors fourchette": "Blocking: cannot submit outside the range",
 "N+1 du compensation manager": "Compensation manager’s manager",
-"HRBP du périmètre": "HRBP in scope",
 "Bonus annuel Orféo SAS": "Orféo SAS annual bonus",
 "Annual bonus Orféo UK Ltd": "Orféo UK Ltd annual bonus",
 "Executive review": "Executive review",
@@ -350,5 +348,7 @@
 "Ajouter une colonne": "Add a column",
 "Retirer une colonne": "Remove a column",
 "Hors fourchette ": "Outside range",
-"Budget {0}": "Budget {0}"
+"Budget {0}": "Budget {0}",
+"Augmentation moyenne ": "Average raise",
+"% moyen": "Average %"
 }

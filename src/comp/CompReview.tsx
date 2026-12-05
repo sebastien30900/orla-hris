@@ -457,7 +457,7 @@ function Executive() {
         <div className="card-h" style={{ flexWrap: 'wrap', gap: 8 }}><h3>Vue consolidée</h3>
           <div className="seg wrap" role="group" aria-label="Regrouper par">{GB.map(([k, l]) => <button key={k} className={gb === k ? 'on' : ''} onClick={() => setGb(k)}>{l}</button>)}</div></div>
         <div className="cr-tablec"><table className="t cr-t">
-          <thead><tr><th>{GB.find(g => g[0] === gb)![1]}</th><th>Effectif</th>{!narrow && <th>Masse salariale</th>}<th>Proposé</th><th>Moyenne</th>{!narrow && <th>Budget</th>}<th>Hors guideline</th>{!narrow && <th>Bonus</th>}</tr></thead>
+          <thead><tr><th>{GB.find(g => g[0] === gb)![1]}</th><th>Effectif</th>{!narrow && <th>Masse salariale</th>}<th>Proposé</th><th>% moyen</th>{!narrow && <th>Budget</th>}<th>Hors guideline</th>{!narrow && <th>Bonus</th>}</tr></thead>
           <tbody>{groups.map(g => { const b = budgetOf(cs, g.l, true); const o = g.l.filter(l => l.out).length; return (
             <tr key={g.k} className={'cr-click' + (sel === g.k ? ' on' : '')} onClick={() => setSel(sel === g.k ? null : g.k)}>
               <td><b>{g.k}</b></td><td className="num">{g.l.length}</td>{!narrow && <td className="num">{fmt(b.base)}</td>}<td className="num">{fmt(b.used)}</td><td className="num">{pct(b.avg)}</td>

@@ -31,7 +31,7 @@ export function DemoPersona({ compact }: { compact?: boolean }) {
 /** Talent : recrutement, onboarding et formation réunis sous une seule entrée de navigation. */
 export function TalentTabs() {
   const { s, act } = useStore();
-  const tabs: [string, string][] = [['recrutement', 'Recrutement'], ['onboarding', 'Onboarding'], ['formation', 'Formation']];
+  const tabs: [string, string][] = [['recrutement', 'Recrutement'], ['onboarding', 'Onboarding'], ['formation', 'Formation'], ['talentreview', 'Talent review']];
   return (
     <div className="talent-tabs" role="tablist" aria-label="Talent">
       {tabs.map(([id, l]) => <button key={id} role="tab" aria-selected={s.page === id} className={s.page === id ? 'on' : ''} onClick={() => act.go(id)}>{l}</button>)}

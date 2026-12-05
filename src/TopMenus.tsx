@@ -12,6 +12,7 @@ import { MailView, Modal, Avatar } from './ui';
 import { replyProps } from './pages/Outbox';
 import { byId } from './team';
 import { Icon } from './icons';
+import { canIdeas } from './ideas';
 
 // Rendu dans le body : la barre du haut (sticky, flou) créerait sinon un bloc conteneur pour les éléments fixes.
 const Pop = ({ onClose, children, label }: { onClose: () => void; children: React.ReactNode; label: string }) => {
@@ -97,6 +98,7 @@ export function Settings() {
           <div className="pop-sec">
             <button className="btn sm" onClick={() => { setOpen(false); setNp(true); }}>Mes notifications</button>
           </div>
+          {canIdeas(s.config.ideas, s.role) && <div className="pop-sec"><button className="btn sm" onClick={() => { setOpen(false); act.go('idees'); }} data-testid="me-ideas">Boîte à idées et nouveautés</button></div>}
           {admin && (
             <div className="pop-sec">
               <button className="btn sm" onClick={() => { setOpen(false); setPick(true); }}>Prendre le rôle de…</button>

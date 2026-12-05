@@ -1,3 +1,4 @@
+import { mgrOnbTasks } from '../onboard';
 import React, { useState } from 'react';
 import { balances } from '../selfservice';
 import { leilaOf, journeyTodos } from '../journey';
@@ -174,7 +175,13 @@ function Todo({ me }: { me: Mini }) {
   const items: T[] = [];
   if (posGroups.length) items.push({ id: 'approve', label: 'Valider des créations de positions', n: toApprove.length, tag: 'Positions', go: () => setOpen(open === 'approve' ? null : 'approve') });
   if (s.role === 'manager') {
-    if (o?.checklist.some(c => !c.done)) items.push({ id: 'chk', label: `Préparer l’arrivée de Leïla`, n: o.checklist.filter(c => !c.done).length, tag: 'Onboarding', go: () => act.go('equipe') });
+    if (o?.checklist.some(c => !c.done)) {
+      // Les actions du plan d'onboarding qui arrivent à échéance remontent une par une, les autres restent groupées.
+      const due = mgrOnbTasks(s).filter(k => k.late || k.soon);
+      for (const k of due.slice(0, 3)) items.push({ id: 'onb-' + k.id, label: `${k.title} (arrivée de Leïla)`, n: 1, tag: k.late ? `Onboarding · en retard` : `Onboarding · avant le ${fmtDate(k.due, { short: true })}`, go: () => act.go('equipe') });
+      const rest = o.checklist.filter(c => !c.done).length - Math.min(3, due.length);
+      if (rest > 0) items.push({ id: 'chk', label: `Préparer l’arrivée de Leïla`, n: rest, tag: 'Onboarding', go: () => act.go('equipe') });
+    }
   }
   if (s.role === 'rh' || s.role === 'recruteur') {
     const mineBd = s.role === 'recruteur';

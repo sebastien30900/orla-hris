@@ -12,6 +12,7 @@ import { IdeasSettings } from './SettingsIdeas';
 import { GamifKudos, GamifBadges, GamifRhythm, GamifNotifs } from './Recognition';
 import { SkillsSettings } from './Skills';
 import { CandSettings } from './CandAdd';
+import { CandAnon, AlumniPurge, MovesSettings, RetroSettings } from './SettingsPrivacy';
 import { JourneyPlans, ActorChecklists } from './SettingsJourney';
 import { PolicyDocs, PolicyGaps, PolicyQuestions, PolicyNote, PolicyAssistant } from './SettingsPolicies';
 import { RepIndicators, RepRoles } from './SettingsReporting';
@@ -20,7 +21,7 @@ import { useStore, ROLE_PERSON } from '../store';
 import { Icon, IconName } from '../icons';
 import { askVela } from '../askVela';
 import { byId } from '../team';
-import { SUBREASONS, GRADES, DEPARTMENTS, ABSENCE_POLICIES, COMPANY, Role } from '../data';
+import { SUBREASONS, GRADES, DEPARTMENTS, ABSENCE_POLICIES, COMPANY, Role, InterviewField, FOURCHETTE_FIELD } from '../data';
 import { Field } from '../ui';
 import { RecruitStages, OfferTemplates, JobBoards, CountryFields, Integrations } from './SettingsMore';
 import { TPL_L } from '../forms';
@@ -41,8 +42,8 @@ export const MODULES: Mod[] = [
     { id: 'flows', label: 'Circuits', keys: 'validation approbation workflow position offre absence augmentation ceo drh seuil grade pays entité royaume-uni france' }, { id: 'groupes', label: 'Groupes de validateurs', keys: 'groupe comité validateur membre réutiliser recrutement direction' }, { id: 'relances', label: 'Relance des validations bloquées', keys: 'relance bloquée attente délai jours n+2 délégation' }] },
   { id: 'actions', label: 'Actions RH', ico: '✓', desc: 'Ce qui remonte dans « À traiter », alertes poussées par Orla, mails et invitations proposés', secs: [
     { id: 'hra', label: 'Actions et modèles', keys: 'à traiter tâche hrbp mail réunion invitation modèle entretien de sortie période d’essai cdd' }, { id: 'orla', label: 'Suggestions d’Orla', keys: 'suggestion alerte proactive orla pousse proposer masquer manager signal point d’attention' }] },
-  { id: 'core', label: 'Core HR et organisation', ico: '▦', desc: 'Champs par pays, départements, motifs d’événements', secs: [
-    { id: 'pays', label: 'Champs par pays', keys: 'champ personnalisé pays france royaume-uni sécurité sociale national insurance' }, { id: 'orga', label: 'Structure', keys: 'département organisation' }, { id: 'motifs', label: 'Motifs d’événements', keys: 'sous-motif hire mobilité départ' }, { id: 'impact', label: 'Impacts et plan d’effectifs', keys: 'impact contrôle réorganisation taille équipe span plan effectifs workforce planning scénario budget masse salariale 2027' }] },
+  { id: 'core', label: 'Core HR et organisation', ico: '▦', desc: 'Champs par pays, départements, motifs d’événements, promotion et évolution, dates rétroactives, purge des anciens salariés', secs: [
+    { id: 'pays', label: 'Champs par pays', keys: 'champ personnalisé pays france royaume-uni sécurité sociale national insurance' }, { id: 'orga', label: 'Structure', keys: 'département organisation' }, { id: 'motifs', label: 'Motifs d’événements', keys: 'sous-motif hire mobilité départ' }, { id: 'retro', label: 'Dates d’effet rétroactives', keys: 'rétroactif rétroactivité date d’effet rappel de salaire paie bulletin trop-perçu validation' }, { id: 'mouvements', label: 'Promotion et évolution', keys: 'promotion évolution mobilité qualification événement grade augmentation seuil définition' }, { id: 'purge', label: 'Purge des anciens salariés', keys: 'purge conservation rgpd ancien salarié départ anonymiser anonymisation durée pays blocage contentieux données personnelles' }, { id: 'impact', label: 'Impacts et plan d’effectifs', keys: 'impact contrôle réorganisation taille équipe span plan effectifs workforce planning scénario budget masse salariale 2027' }] },
   { id: 'absences', label: 'Absences', ico: '◷', desc: 'Types d’absence par pays, compteurs, circuits de validation', secs: [
     { id: 'types', label: 'Types d’absence', keys: 'congés rtt télétravail mariage déménagement maladie validation information justificatif demi-journée pays' }, { id: 'politiques', label: 'Politiques et compteurs', keys: 'congés rtt annual leave compteur politique' }] },
   { id: 'formation', label: 'Formation', ico: '✎', desc: 'Enquêtes de satisfaction, sources de contenus, rôle Admin learning', secs: [
@@ -51,8 +52,8 @@ export const MODULES: Mod[] = [
     { id: 'kudos', label: 'Kudos', keys: 'kudos merci remerciement valeur valeurs reconnaissance shoutout' }, { id: 'badges', label: 'Badges de compétence', keys: 'badge certification compétence buddy gamification' }, { id: 'rythme', label: 'Rythme d’apprentissage', keys: 'rythme série streak hebdomadaire semaine apprentissage gamification' }, { id: 'notif', label: 'Notifications', keys: 'notification plage horaire déconnexion week-end rappel mail mobile' }] },
   { id: 'competences', label: 'Compétences et mobilité', ico: '✦', desc: 'Compétences sur les profils, recommandations, points forts en revue, offres de mobilité interne', secs: [
     { id: 'profil', label: 'Compétences et recommandations', keys: 'compétence skill niveau débutant avancé expert recommandation endorsement test formation' }, { id: 'revue', label: 'Points forts en revue', keys: 'points forts revue annuelle évaluation compétence manager' }, { id: 'mobilite', label: 'Mobilité interne', keys: 'mobilité interne offre poste candidature ancienneté mois manager politique marketplace' }] },
-  { id: 'recrutement', label: 'Recrutement', ico: '◇', desc: 'Candidats et RGPD, cooptation, étapes, fiche d’entretien, modèles d’annonce et de lettre d’offre, job boards', secs: [
-    { id: 'rgpd', label: 'Candidats et RGPD', keys: 'rgpd accord consentement candidat base vivier conservation suppression relance ajout linkedin cv' }, { id: 'cooptation', label: 'Cooptation', keys: 'cooptation recommandation prime parrainage referral collaborateur' },
+  { id: 'recrutement', label: 'Recrutement', ico: '◇', desc: 'Candidats et RGPD, anonymisation, cooptation, étapes, fiche d’entretien, modèles d’annonce et de lettre d’offre, job boards', secs: [
+    { id: 'rgpd', label: 'Candidats et RGPD', keys: 'rgpd accord consentement candidat base vivier conservation suppression relance ajout linkedin cv' }, { id: 'cooptation', label: 'Cooptation', keys: 'cooptation recommandation prime parrainage referral collaborateur' }, { id: 'anonymiser', label: 'Anonymiser un dossier', keys: 'anonymiser anonymisation effacer supprimer droit à l’oubli rgpd candidat dossier données personnelles cv mail' },
     { id: 'etapes', label: 'Étapes du pipeline', keys: 'étape présélection entretien offre embauche pipeline' }, { id: 'fiche', label: 'Fiche d’entretien', keys: 'compte rendu champ entretien' }, { id: 'annonce', label: 'Modèle d’annonce', keys: 'annonce template job ad avantages processus' }, { id: 'offre', label: 'Lettre d’offre', keys: 'lettre offre template mail' }, { id: 'boards', label: 'Job boards et multiposting', keys: 'linkedin indeed apec multiposting talentplug' }] },
   { id: 'onboarding', label: 'Onboarding et offboarding', ico: '➜', desc: 'Plans d’actions par rapport à la date d’arrivée ou de départ, checklists par acteur, questionnaire', secs: [
     { id: 'plan', label: 'Plans d’actions', keys: 'onboarding offboarding action tâche événement formation formulaire document date pivot arrivée départ responsable informé' },
@@ -209,6 +210,10 @@ function Section({ mod, sec }: { mod: string; sec: string }) {
     case 'core/motifs': return <ListCard title="Sous-motifs d’événement" items={SUBREASONS} note="Référentiel propre à Orféo, utilisé sur les événements Hire, mobilité et départ." />;
     case 'absences/politiques': return <Absences />;
     case 'recrutement/rgpd': return <CandSettings sec="rgpd" />;
+    case 'recrutement/anonymiser': return <CandAnon />;
+    case 'core/purge': return <AlumniPurge />;
+    case 'core/mouvements': return <MovesSettings />;
+    case 'core/retro': return <RetroSettings />;
     case 'recrutement/cooptation': return <CandSettings sec="cooptation" />;
     case 'recrutement/etapes': return <RecruitStages />;
     case 'recrutement/fiche': return <InterviewForm />;
@@ -338,16 +343,37 @@ function Absences() {
 function InterviewForm() {
   const { s, act } = useStore();
   const c = s.config;
-  const [nf, setNf] = useState({ label: '', type: 'texte' as 'texte' | 'note' | 'nombre' | 'liste' });
+  const [nf, setNf] = useState({ label: '', type: 'texte' as InterviewField['type'], options: '' });
+  const set = (list: InterviewField[]) => act.setConfig({ interviewFields: list });
+  const upd = (id: string, p: Partial<InterviewField>) => set(c.interviewFields.map(f => f.id === id ? { ...f, ...p } : f));
+  const move = (i: number, d: number) => { const l = [...c.interviewFields]; const [x] = l.splice(i, 1); l.splice(i + d, 0, x); set(l); };
+  const hasPret = c.interviewFields.some(f => f.id === 'pretentions' && f.on !== false);
+  const hasFour = c.interviewFields.some(f => f.id === 'fourchette');
+  const TYPE_L: Record<string, string> = { texte: 'Texte', note: 'Note sur 5', nombre: 'Nombre', liste: 'Liste de choix' };
   return (
-    <div className="card col">
+    <div className="card col" data-testid="adm-interview">
       <h3>Fiche d’entretien</h3>
-      {c.interviewFields.map((f, i) => <div key={f.id} className="adm-row"><span>{f.label}</span><span className="row"><span className="pill">{f.type}</span><button className="btn ghost sm" onClick={() => act.setConfig({ interviewFields: c.interviewFields.filter((_, j) => j !== i) })} aria-label="Retirer">✕</button></span></div>)}
-      <div className="row">
+      <p className="muted">Les champs que le recruteur et le manager remplissent après un entretien, à la voix ou au clavier. Un champ masqué n’apparaît plus dans la fiche, mais les réponses déjà saisies sont gardées.</p>
+      {hasPret && !hasFour && <div className="callout" data-testid="pret-suggest"><span className="ico">✦</span><div><b>Suggestion d’Orla</b><div className="faint">Beaucoup d’entreprises ne demandent plus les prétentions et annoncent la fourchette dans l’offre. Tu peux remplacer le champ par « À l’aise avec la fourchette proposée » : oui, plutôt oui, non. Le benchmark garde alors la rémunération actuelle.</div>
+        <div className="row" style={{ gap: 6, marginTop: 6 }}><button className="btn sm primary" onClick={() => { set(c.interviewFields.flatMap(f => f.id === 'pretentions' ? [{ ...f, on: false }, FOURCHETTE_FIELD] : [f])); act.toast('Prétentions remplacées par la fourchette proposée'); }}>Remplacer les prétentions</button><button className="btn sm ghost" onClick={() => askVela('Masque les prétentions salariales dans la fiche d’entretien')}>Les masquer seulement</button></div></div></div>}
+      {c.interviewFields.map((f, i) => (
+        <div key={f.id} className={'adm-row' + (f.on === false ? ' off' : '')} data-field={f.id}>
+          <span className="col" style={{ gap: 2 }}><span>{f.label}</span>{f.type === 'liste' && <small className="faint">{(f.options ?? []).join(' · ')}</small>}</span>
+          <span className="row" style={{ gap: 4 }}>
+            <span className="pill">{TYPE_L[f.type]}</span>
+            <label className="switch" title="Affiché dans la fiche"><input type="checkbox" aria-label={`Afficher ${f.label}`} checked={f.on !== false} onChange={e => upd(f.id, { on: e.target.checked })} /><span>{f.on !== false ? 'Affiché' : 'Masqué'}</span></label>
+            <button className="btn ghost sm" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Monter">↑</button>
+            <button className="btn ghost sm" disabled={i === c.interviewFields.length - 1} onClick={() => move(i, 1)} aria-label="Descendre">↓</button>
+            <button className="btn ghost sm" onClick={() => set(c.interviewFields.filter((_, j) => j !== i))} aria-label="Retirer">✕</button>
+          </span>
+        </div>))}
+      <div className="row" style={{ flexWrap: 'wrap' }}>
         <input className="input" style={{ flex: 1, minWidth: 140 }} value={nf.label} onChange={e => setNf({ ...nf, label: e.target.value })} placeholder="Ex. Disponibilité" />
-        <select className="input" style={{ width: 110 }} value={nf.type} onChange={e => setNf({ ...nf, type: e.target.value as any })}><option value="texte">Texte</option><option value="note">Note</option><option value="nombre">Nombre</option></select>
-        <button className="btn sm" disabled={!nf.label} onClick={() => { act.setConfig({ interviewFields: [...c.interviewFields, { id: 'f' + Date.now(), ...nf }] }); setNf({ label: '', type: 'texte' }); }}>Ajouter</button>
+        <select className="input" style={{ width: 130 }} value={nf.type} onChange={e => setNf({ ...nf, type: e.target.value as InterviewField['type'] })}><option value="texte">Texte</option><option value="note">Note sur 5</option><option value="nombre">Nombre</option><option value="liste">Liste de choix</option></select>
+        {nf.type === 'liste' && <input className="input" style={{ flex: 1, minWidth: 160 }} value={nf.options} onChange={e => setNf({ ...nf, options: e.target.value })} placeholder="Choix séparés par des virgules" />}
+        <button className="btn sm" disabled={!nf.label} onClick={() => { set([...c.interviewFields, { id: 'f' + Date.now(), label: nf.label, type: nf.type, ...(nf.type === 'liste' ? { options: nf.options.split(',').map(x => x.trim()).filter(Boolean) } : {}) }]); setNf({ label: '', type: 'texte', options: '' }); }}>Ajouter</button>
       </div>
+      <p className="faint" style={{ margin: 0 }}>À la voix : « Remplace les prétentions par l’aise avec la fourchette proposée », « Masque le variable actuel dans la fiche d’entretien ».</p>
     </div>
   );
 }

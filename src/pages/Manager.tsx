@@ -3,6 +3,7 @@ import { useStore } from '../store';
 import { PEOPLE, personById } from '../data';
 import { Avatar, Modal, Field, Empty } from '../ui';
 import { fmtDate, diffDays, addDays } from '../util';
+import { mgrOnbTasks } from '../onboard';
 
 export function ManagerTeam({ embedded }: { embedded?: boolean } = {}) {
   const { s, act } = useStore();
@@ -10,6 +11,7 @@ export function ManagerTeam({ embedded }: { embedded?: boolean } = {}) {
   const team = PEOPLE.filter(p => p.managerId === 'marc');
   const [evOpen, setEvOpen] = useState(false);
   const showOnb = o && o.sent.manager;
+  const tasks = mgrOnbTasks(s);
   if (embedded) return o && showOnb ? (
     <div className="grid2">
       <div>
@@ -17,7 +19,7 @@ export function ManagerTeam({ embedded }: { embedded?: boolean } = {}) {
         {o.checklist.map((c, i) => (
           <label key={i} className={'check' + (c.done ? ' done' : '')}>
             <input type="checkbox" checked={c.done} onChange={() => act.updateOnb({ checklist: o.checklist.map((x, j) => j === i ? { ...x, done: !x.done } : x) })} />
-            <span>{c.label}</span>
+            <span>{c.label}{(() => { const k = tasks.find(x => x.title === c.label); return k ? <small className={'faint' + (k.late ? ' late-t' : '')} style={{ display: 'block' }} data-testid="onb-due">{k.done ? `Fait` : k.late ? `En retard, prévu le ${fmtDate(k.due, { short: true })}` : `Avant le ${fmtDate(k.due, { short: true })}`}</small> : null; })()}</span>
             {/accueil/i.test(c.label) && <button className="btn sm" style={{ marginLeft: 'auto' }} onClick={e => { e.preventDefault(); setEvOpen(true); }}>Créer l’événement</button>}
           </label>
         ))}

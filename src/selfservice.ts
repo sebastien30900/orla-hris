@@ -218,7 +218,7 @@ export function departSim(s: State): string {
   }
   const daily = m.monthly / 21.67;
   const cp = Math.max(0, m.cp.left), rtt = Math.max(0, m.rtt.left);
-  const end = addDays(s.today, m.uk ? 30 : 91);
+  const end = ((d: string, n: number) => { const [y, mo, dd] = d.split('-').map(Number); const t = new Date(Date.UTC(y, mo - 1 + n, dd)); let r = t.toISOString().slice(0, 10); while (weekday(r) === 0 || weekday(r) === 6) r = addDays(r, -1); return r; })(s.today, m.uk ? 1 : 3);
   const after30June = end >= `${end.slice(0, 4)}-06-30`;
   return `Ta simulation, qui reste privée (ton manager n’est pas informé) : avec un préavis de ${m.uk ? 'un mois' : '3 mois'}, ton dernier jour serait vers le ${fmtDate(end)}. Il te reste aujourd’hui ${cp} jours de congés payés et ${rtt} RTT. S’ils ne sont pas pris, ils te seraient payés environ ${euros(daily * cp)} bruts pour les congés et ${euros(daily * rtt)} pour les RTT, soit ${euros(daily * (cp + rtt))} au total, sur la base de ton salaire de ${euros(m.salary)} par an. Tu continues d’acquérir des jours pendant le préavis. Ton bonus ne serait versé au prorata que si tu es encore présent au 30 juin${after30June ? ', ce qui serait le cas' : ', ce qui ne serait pas le cas'}, et ton intéressement et ta participation restent dus.`;
 }

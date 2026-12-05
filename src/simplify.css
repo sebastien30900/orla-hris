@@ -159,3 +159,11 @@
 .grp { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-top: 1px solid var(--line); }
 .grp .chip .btn { padding: 0 4px; min-height: 0; }
 .flow-ro { opacity: .6; }
+.adm-row.off > span:first-child { opacity: .5; text-decoration: line-through; }
+.switch { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); cursor: pointer; }
+.anon-name { font-style: italic; color: var(--muted); }
+.mkt-bars { display: flex; flex-direction: column; gap: 2px; min-width: 80px; }
+.mkt-bars i { display: block; height: 6px; border-radius: 3px; }
+.mkt-bars .b0, .sw.mkt-b0 { background: var(--line-2, #c9ced6); }
+.mkt-bars .b1, .sw.mkt-b1 { background: var(--accent); }
+.late-t { color: var(--warn, #b45309) !important; }

@@ -40,7 +40,7 @@ export const chapterAt = (today: string) => { let k = 0; CHAPTERS.forEach((c, i)
 export type Done = {
   secu?: boolean; survey?: boolean; leaveAsked?: boolean; leaveOk?: boolean; annivKudos?: boolean; fbTraining?: boolean; selfReview?: { perf: number; text: string }; upward?: string; mgrReview?: number;
   raiseProposed?: number; raiseOk?: boolean; keyNom?: boolean; hipo?: boolean; pathOn?: boolean; pathApproved?: boolean; pathDone?: number;
-  promoProposed?: boolean; promoOk?: boolean; moved?: boolean; iban?: boolean; reorg?: boolean; pulse?: number[]; stay?: boolean;
+  promoProposed?: boolean; promoOk?: boolean; promoKind?: 'promotion' | 'evolution' | 'mobilite'; moved?: boolean; iban?: boolean; reorg?: boolean; pulse?: number[]; stay?: boolean;
   evalCampaign?: boolean; compCampaign?: boolean; sophieMkt?: boolean; teamMoved?: boolean; mktMerge?: boolean; sophiePos?: boolean;
   resigned?: boolean; offChecklist?: string[]; offSurvey?: Record<string, string>; alumni?: boolean; rehireOffer?: boolean; rehired?: boolean;
   /** Compétences et mobilité : points forts choisis par Marc en revue, formation avec test, envie, offre interne. */
@@ -63,7 +63,8 @@ export function leilaOf(s: State): Leila {
   if (L.status === 'actif' && s.today >= TRIAL_RAISE_DATE) L.salary = Math.round(L.salary * 1.03 / 100) * 100;
   if (d.raiseOk) L.salary = Math.round(L.salary * (1 + (d.raiseProposed ?? 6) / 100) / 100) * 100;
   if (d.promoOk) { L = { ...L, title: 'Product manager', grade: 'G9', salary: Math.round(L.salary * 1.08 / 100) * 100 }; }
-  if (d.reorg || d.teamMoved) L = { ...L, managerId: 'claire', dept: 'Product & Engineering' };
+  if (d.teamMoved) L = { ...L, managerId: 'claire' };
+  if (d.reorg) L = { ...L, managerId: 'claire', dept: 'Product & Engineering' };
   if (d.resigned) { L.lastDay = '2030-04-12'; if (s.today > L.lastDay) L.status = 'alumni'; }
   if (d.rehired) { L = { ...L, title: 'Senior product manager', grade: 'G10', salary: 64000, currency: '£', location: 'Londres', entity: 'Orféo UK Ltd', managerId: 'claire', status: s.today >= '2031-04-01' ? 'actif' : 'preboarding', start: '2031-04-01', lastDay: undefined }; }
   return L;
@@ -146,7 +147,8 @@ export function ensureHired(s: State): State {
       candidateId: 'cand-journeh', employeeId: 'emp-journeh', hireDate: '2026-12-18', startDate: START, sent, esigned: '2026-12-19', videoSeen: true, presentationSeen: true,
       info: { address: '3 rue Paul Bert, 69003 Lyon', ssn: '2 91 04 69 ••• •••' }, dependents: [],
       hr: { salary: String(BASE_SALARY), bonus: '5', policy: 'cadre-fj', subreason: 'Création de poste', contract: 'CDI' },
-      checklist: DEFAULT_CONFIG.managerChecklist.map(label => ({ label, done: true })), events: [], elearning: { onboarding: 100, securite: 0 },
+      // Au jour d'arrivée, les actions du manager prévues avant sont faites, celles d'après restent à faire.
+      checklist: s.config.journeyPlans.onboarding.filter(x => x.owner === 'manager').map(x => ({ label: x.title, done: x.offset < 0 })), events: [], elearning: { onboarding: 100, securite: 0 },
     },
   };
 }
@@ -164,7 +166,7 @@ export const JOURNEY_STEPS = (s: State) => {
   if (d.mgrReview) out.push({ date: '2028-02-28', kind: 'revue', title: 'Revue annuelle 2027', detail: 'Au-dessus des attentes' });
   if (d.raiseOk) out.push({ date: '2028-04-01', kind: 'rem', title: `Augmentation de ${d.raiseProposed ?? 6} %`, detail: 'Revue de rémunération 2028' });
   if (d.pathDone && d.pathDone >= 6) out.push({ date: '2028-10-27', kind: 'formation', title: 'Parcours futurs managers terminé', detail: '6 modules sur 6 mois' });
-  if (d.promoOk) out.push({ date: '2028-11-02', kind: 'promo', title: 'Promotion Product manager', detail: 'G8 vers G9, +8 %' });
+  if (d.promoOk) out.push({ date: '2028-11-02', kind: 'promo', title: d.promoKind === 'evolution' ? 'Évolution Product manager' : d.promoKind === 'mobilite' ? 'Mobilité Product manager' : 'Promotion Product manager', detail: 'G8 vers G9, +8 %' });
   if (d.reorg) out.push({ date: '2029-06-04', kind: 'mobilite', title: 'Rattachée à Claire Moreau', detail: 'Fusion Produit et Tech en Product & Engineering' });
   if (d.resigned) out.push({ date: '2030-04-12', kind: 'poste', title: 'Départ d’Orféo', detail: 'Démission, alumni' });
   if (d.rehired) out.push({ date: '2031-04-01', kind: 'entree', title: 'Retour chez Orféo UK Ltd', detail: 'Senior product manager, Londres' });

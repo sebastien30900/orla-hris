@@ -1,3 +1,6 @@
+import { DEFAULT_PURGE, PurgeCfg } from './privacy';
+import { DEFAULT_MOVES, MoveCfg } from './moves';
+import { DEFAULT_RETRO, RetroCfg } from './retro';
 import { DEFAULT_GAMIF, GamifCfg } from './gamifConfig';
 import { DEFAULT_NUDGES, NudgesCfg } from './nudges';
 import { DEFAULT_TONE, ToneCfg } from './mailTone';
@@ -178,6 +181,8 @@ export interface Candidate {
   consent?: { status: 'attente' | 'accepte' | 'refuse'; sent: string; deadline: string; until?: string; answered?: string; reminded?: string };
   /** Cooptation : collaborateur qui a proposé le profil, lien et avis. */
   referral?: { by: string; relation: string; why: string; date: string };
+  /** Dossier anonymisé par l'admin : données personnelles effacées, statistiques gardées. */
+  anon?: { date: string; by: string };
 }
 
 const c = (id: string, name: string, current: string, company: string, location: string, years: number, source: Candidate['source'], stars: number, match: number, reasons: string[], gaps: string[], hue: number, appliedAt: string): Candidate => ({ id, name, current, company, location, years, source, stars, match, reasons, gaps, stage: 'nouveau', hue, appliedAt });
@@ -288,6 +293,11 @@ export const SUGGESTIONS: Record<string, Suggestion[]> = {
 };
 export const suggestionsFor = (jobId: string) => SUGGESTIONS[jobId] ?? SUGGESTIONS.default;
 
+/** Champ de la fiche d'entretien : masquable sans être supprimé ; une liste propose des choix fermés. */
+export type InterviewField = { id: string; label: string; type: 'texte' | 'note' | 'nombre' | 'liste'; on?: boolean; options?: string[] };
+/** Remplaçant proposé par Orla pour les prétentions salariales. */
+export const FOURCHETTE_FIELD: InterviewField = { id: 'fourchette', label: 'À l’aise avec la fourchette proposée', type: 'liste', options: ['Oui', 'Plutôt oui, à préciser', 'Non'] };
+
 export const DEFAULT_CONFIG = {
   ceoGradeThreshold: 'G10',
   /** Suggestions proactives d'Orla : types affichés, masquables par l'utilisateur, ou proposés par Orla en attente (voir nudges.ts). */
@@ -297,6 +307,11 @@ export const DEFAULT_CONFIG = {
   mailTpls: {} as Record<string, { subject?: string; body?: string }>,
   /** Candidats ajoutés par les recruteurs : délai de réponse à la demande d'accord, relance, durée de conservation, suppression automatique. */
   cands: { consentDays: 30, reminderDays: 7, keepMonths: 24, autoDelete: true },
+  purge: DEFAULT_PURGE as PurgeCfg,
+  moves: DEFAULT_MOVES as MoveCfg,
+  retro: DEFAULT_RETRO as RetroCfg,
+  /** Tranches de positionnement marché (% de la médiane), réglées par l'Admin HRIS. */
+  marketBands: [80, 90, 100, 110, 120],
   /** Cooptation : ouverte aux collaborateurs, prime après la période d'essai, profil transmis au recruteur après l'accord du candidat. */
   referral: { on: true, bonus: 1000, afterTrial: true, waitConsent: true },
   /** Repère sur les champs du dossier modifiés depuis moins de N jours (0 : désactivé). */
@@ -354,7 +369,7 @@ export const DEFAULT_CONFIG = {
     { id: 'employeur', label: "Type d'employeur actuel", type: 'texte' },
     { id: 'pretentions', label: 'Prétentions salariales (k€ brut annuel)', type: 'nombre' },
     { id: 'objectif', label: 'Objectif à long terme', type: 'texte' },
-  ] as { id: string; label: string; type: 'texte' | 'note' | 'nombre' | 'liste' }[],
+  ] as InterviewField[],
   managerChecklist: [
     'Préparer le planning de la première semaine',
     'Désigner un buddy dans l’équipe',

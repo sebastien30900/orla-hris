@@ -7,7 +7,7 @@ import { OriginTag, SuggestName, LiLink, openCv } from '../sourcing';
 import { AddCandButton, ConsentBox, ConsentSummary, VisibilityCard } from './CandAdd';
 import { consentOf, visOf, externalFrom } from '../candidates';
 import { BASE_SALARY } from '../journey';
-import { Avatar, Stars, Modal, Drawer, Field, Empty, Logo } from '../ui';
+import { Avatar, Modal, Drawer, Field, Empty, Logo } from '../ui';
 import { MicButton } from '../voice';
 import { structureInterview, DEMO_INTERVIEW } from '../ai';
 import { fmtDate, nextBusinessDay, firstName, euros, norm } from '../util';
@@ -63,7 +63,7 @@ export function parseOffer(t: string, base: Omit<Offer, 'sentAt' | 'status' | 'l
 }
 
 /** Lien vers le CV d'un candidat, cliquable dans les mails d’Orla. */
-export const cvLink = (c: Candidate) => `https://vela.orfeo.io/cv/${c.id}`;
+export const cvLink = (c: Candidate) => `https://orla.orfeo.io/cv/${c.id}`;
 const SCHOOLS = ['Master, IAE Lyon', 'Diplôme d’ingénieur, INSA Lyon', 'Master, école de commerce (Grenoble EM)', 'Licence professionnelle, Université de Nantes', 'Master, Sorbonne Université'];
 const PREV = ['Chargé de projet', 'Consultant', 'Analyste', 'Chef de projet junior', 'Assistant chef de produit'];
 const PREV_CO = ['Transalys', 'Novacap Conseil', 'Kerlog Systèmes', 'Brevia Software', 'Sylvane Retail'];
@@ -85,7 +85,7 @@ export function CvSheet({ c, onClose }: { c: Candidate; onClose: () => void }) {
   const f = c.interview?.form;
   return (
     <Modal wide title={`CV de ${c.name}`} sub={c.pool?.kind === 'interne' ? `${c.current} chez ${c.company} · ${c.location} · collaborateur Orféo` : `${c.current} chez ${c.company} · ${c.location} · candidature via ${c.source}`} onClose={onClose} footer={<button className="btn primary" onClick={onClose}>Fermer</button>}>
-      <div className="row" style={{ gap: 12 }} data-testid="cv-sheet"><Avatar name={c.name} hue={c.hue} size="lg" /><div className="col" style={{ gap: 2 }}><b>{c.name}</b><Stars n={c.stars} /><span className="faint">{c.match} % de correspondance avec l’annonce</span></div></div>
+      <div className="row" style={{ gap: 12 }} data-testid="cv-sheet"><Avatar name={c.name} hue={c.hue} size="lg" /><div className="col" style={{ gap: 2 }}><b>{c.name}</b><span className="faint">{c.match} % de correspondance avec l’annonce</span>{noteOf(c) && <span className="pill num" data-testid="cand-note">{`Note d’entretien ${noteOf(c)}/5`}</span>}</div></div>
       {c.pool && <div className="callout"><span className="ico">{c.pool.kind === 'interne' ? '⇄' : '◎'}</span><div>{c.pool.kind === 'interne'
         ? `Mobilité interne : ${c.pool.job} depuis le ${fmtDate(c.pool.date)}, ${c.pool.outcome}. Parcours lu dans son dossier Orla.`
         : `Dans le vivier Orféo : candidature au poste ${c.pool.job} le ${fmtDate(c.pool.date)}, ${c.pool.outcome}. Accord pour être recontacté jusqu’au ${fmtDate(c.pool.until!)}.`}</div></div>}
@@ -103,7 +103,7 @@ export function managerUpdate(s: ReturnType<typeof useStore>['s'], job: Job) {
   const en = LANG === 'en'; const L = (fr: string, e: string) => (en ? e : fr); const T = (x: string) => (en ? tl(x) : x);
   const cands = candsOf(s, job);
   const seen = cands.filter(c => !['nouveau', 'preselection', 'refuse'].includes(c.stage) || c.interview?.form);
-  const top = cands.filter(c => c.stage === 'nouveau' && c.stars >= 4);
+  const top = cands.filter(c => c.stage === 'nouveau' && c.match >= 75);
   const lines = seen.map(c => {
     const f = c.interview?.form;
     const cr = [
@@ -414,7 +414,7 @@ function Board({ cands, onOpen, onDrop }: { cands: Candidate[]; onOpen: (id: str
   const unseen = cands.filter(c => !s.seenCands.includes(c.id) && c.stage !== 'refuse').length;
   return (
     <>
-      <p className="faint" style={{ marginBottom: 10 }}>Classement par pertinence : Orla compare chaque CV à la fiche de poste (expériences, compétences, secteur, mobilité) et attribue de 1 à 5 étoiles.{onDrop ? ' Glisse une carte vers une autre colonne pour changer d’étape.' : ''}{unseen ? <> <b className="unseen-n" data-noi18n>{LANG === 'en' ? `${unseen} unseen` : `${unseen} non ${unseen > 1 ? 'vus' : 'vu'}`}</b></> : null}</p>
+      <p className="faint" style={{ marginBottom: 10 }}>Classement par pertinence : Orla compare chaque CV à la fiche de poste (expériences, compétences, secteur, mobilité) et donne un pourcentage de correspondance. La note vient après l’entretien.{onDrop ? ' Glisse une carte vers une autre colonne pour changer d’étape.' : ''}{unseen ? <> <b className="unseen-n" data-noi18n>{LANG === 'en' ? `${unseen} unseen` : `${unseen} non ${unseen > 1 ? 'vus' : 'vu'}`}</b></> : null}</p>
       <div className="board">
         {LANES.map(l => {
           const list = cands.filter(c => c.stage === l.k).sort((a, b) => Number(s.seenCands.includes(a.id)) - Number(s.seenCands.includes(b.id)) || b.match - a.match);
@@ -432,7 +432,7 @@ function Board({ cands, onOpen, onDrop }: { cands: Candidate[]; onOpen: (id: str
                   draggable={!!onDrop} onDragStart={e => { e.dataTransfer.setData('text/plain', c.id); e.dataTransfer.effectAllowed = 'move'; setDrag(c.id); }} onDragEnd={() => { setDrag(null); setOver(null); }}
                   aria-label={`${c.name}${isNew ? (LANG === 'en' ? ', unseen' : ', non vu') : ''}`}>
                   <div className="top"><Avatar name={c.name} hue={c.hue} size="sm" /><div style={{ minWidth: 0 }}><div className="nm">{isNew && <span className="dot-new" aria-hidden="true" />}{c.name}</div><div className="sub">{c.current}, {c.company}</div></div></div>
-                  <div className="row" style={{ justifyContent: 'space-between' }}><Stars n={c.stars} /><span className="faint num">{c.match} %</span></div>
+                  <div className="row" style={{ justifyContent: 'space-between' }}><span className="pill accent num" data-testid="cand-match">{`${c.match} % match`}</span>{noteOf(c) && <span className="faint num">{`Entretien ${noteOf(c)}/5`}</span>}</div>
                   {c.internal && <span className="pill accent" style={{ alignSelf: 'flex-start' }}>Candidature interne</span>}
                   {c.referral && <span className="pill accent" style={{ alignSelf: 'flex-start' }}>Cooptation</span>}
                   {consentOf(s, c) === 'attente' && <span className="pill warn" style={{ alignSelf: 'flex-start' }}>Accord RGPD en attente</span>}
@@ -482,7 +482,7 @@ function CandidateDrawer({ c, onClose, open, readOnly }: { c: Candidate; onClose
         <a className="btn sm" href={telOf(c)}>Appeler</a>
         {!readOnly && <button className="btn sm ghost" onClick={() => { act.markSeen(c.id, false); onClose(); }}>Marquer comme non vu</button>}
       </div>
-      <div className="row"><span className="pill info">{label(c.stage)}</span><Stars n={c.stars} /><span className="pill accent num">Correspondance {c.match} %</span><span className="pill">{c.source}</span><span className="faint">Candidature du {fmtDate(c.appliedAt)}</span></div>
+      <div className="row"><span className="pill info">{label(c.stage)}</span><span className="pill accent num">Correspondance {c.match} %</span>{noteOf(c) && <span className="pill num">{`Note d’entretien ${noteOf(c)}/5`}</span>}<span className="pill">{c.source}</span><span className="faint">Candidature du {fmtDate(c.appliedAt)}</span></div>
       {c.internal && <InternalBox c={c} />}
       <ConsentBox c={c} />
       <div className="stepper" aria-label="Étapes">{L.filter(l => l.kind !== 'refuse').map((l, j) => <span key={l.k} className={'st' + (l.k === c.stage ? ' on' : j < i && c.stage !== 'refuse' ? ' done' : '')}>{l.label}</span>)}</div>
@@ -517,7 +517,7 @@ function CandidateDrawer({ c, onClose, open, readOnly }: { c: Candidate; onClose
         <div className="card flat">
           <h4 style={{ marginBottom: 8 }}>Fiche d’entretien</h4>
           <dl className="kv">
-            {s.config.interviewFields.map(f => <React.Fragment key={f.id}><dt>{f.label}</dt><dd>{f.type === 'note' ? <Stars n={Number(c.interview!.form![f.id]) || 0} /> : c.interview!.form![f.id] || <span className="faint">Non renseigné</span>}{c.interview!.form![f.id] && (f.id === 'pretentions' || f.id === 'remu_actuelle') ? ' k€' : c.interview!.form![f.id] && f.id === 'variable_actuel' ? ' %' : ''}</dd></React.Fragment>)}
+            {s.config.interviewFields.filter(f => f.on !== false || c.interview!.form![f.id]).map(f => <React.Fragment key={f.id}><dt>{f.label}</dt><dd>{f.type === 'note' ? (c.interview!.form![f.id] ? `${c.interview!.form![f.id]}/5` : <span className="faint">Non renseigné</span>) : c.interview!.form![f.id] || <span className="faint">Non renseigné</span>}{c.interview!.form![f.id] && (f.id === 'pretentions' || f.id === 'remu_actuelle') ? ' k€' : c.interview!.form![f.id] && f.id === 'variable_actuel' ? ' %' : ''}</dd></React.Fragment>)}
           </dl>
         </div>
       )}
@@ -544,9 +544,12 @@ function InviteModal({ c, onClose }: { c: Candidate; onClose: () => void }) {
   );
 }
 
+/** Note d'entretien : n'existe qu'une fois le candidat vu. Avant, seul le pourcentage de correspondance s'affiche. */
+export const noteOf = (c: Candidate) => c.interview?.form?.note || '';
+
 function InterviewModal({ c, onClose }: { c: Candidate; onClose: () => void }) {
   const { s, act } = useStore();
-  const fields = s.config.interviewFields;
+  const fields = s.config.interviewFields.filter(f => f.on !== false);
   const [form, setForm] = useState<Record<string, string>>(c.interview?.form ?? {});
   const [tr, setTr] = useState(c.interview?.transcript ?? '');
   const [busy, setBusy] = useState(false);
@@ -577,13 +580,15 @@ function InterviewModal({ c, onClose }: { c: Candidate; onClose: () => void }) {
         {fields.map(f => (
           <Field key={f.id} label={f.label}>
             {              f.type === 'note' ? (
-                <div className="row">{[1, 2, 3, 4, 5].map(n => <button key={n} className={'btn sm' + (Number(form[f.id]) === n ? ' primary' : '')} onClick={() => setForm({ ...form, [f.id]: String(n) })}>{n} ★</button>)}</div>
+                <div className="row">{[1, 2, 3, 4, 5].map(n => <button key={n} className={'btn sm' + (Number(form[f.id]) === n ? ' primary' : '')} onClick={() => setForm({ ...form, [f.id]: String(n) })}>{n}</button>)}</div>
+              ) : f.type === 'liste' ? (
+                <div className="row" style={{ flexWrap: 'wrap', gap: 6 }}>{(f.options ?? []).map(o => <button key={o} className={'btn sm' + (form[f.id] === o ? ' primary' : '')} onClick={() => setForm({ ...form, [f.id]: o })}>{o}</button>)}{f.id === 'fourchette' && <small className="faint" style={{ width: '100%' }}>{`Fourchette annoncée : ${euros(gradeOf('G9')!.min)} à ${euros(gradeOf('G9')!.max)}`}</small>}</div>
               ) : f.type === 'nombre' ? <input className={'input' + (filled.includes(f.id) ? ' filled' : '')} type="number" value={form[f.id] ?? ''} onChange={e => setForm({ ...form, [f.id]: e.target.value })} /> :
                 <textarea className={'input' + (filled.includes(f.id) ? ' filled' : '')} rows={3} value={form[f.id] ?? ''} onChange={e => setForm({ ...form, [f.id]: e.target.value })} />}
           </Field>
         ))}
       </div>
-      <div className="callout"><span className="ico">€</span><div><b>Benchmark marché</b><div className="faint">La rémunération actuelle, le variable et les prétentions alimentent le benchmark d’Orféo, sans nom ni employeur. Le candidat en est informé dans le mail d’invitation.</div></div></div>
+      <div className="callout"><span className="ico">€</span><div><b>Benchmark marché</b><div className="faint">{fields.some(f => f.id === 'pretentions') ? 'La rémunération actuelle, le variable et les prétentions alimentent le benchmark d’Orféo, sans nom ni employeur. Le candidat en est informé dans le mail d’invitation.' : 'La rémunération actuelle et le variable alimentent le benchmark d’Orféo, sans nom ni employeur. Le candidat en est informé dans le mail d’invitation.'}</div></div></div>
       {form.pretentions && !hideComp && <p className="faint">Prétentions de {form.pretentions} k€ : {Number(form.pretentions) * 1000 <= gradeOf('G9')!.max ? 'dans la bande du grade G9' : 'au-dessus de la bande du grade G9'} ({euros(gradeOf('G9')!.min)} à {euros(gradeOf('G9')!.max)}).</p>}
     </Modal>
   );
@@ -618,7 +623,7 @@ function RejectModal({ job, onClose }: { job: Job; onClose: () => void }) {
         <table className="t"><tbody>
           {others.map(c => (
             <tr key={c.id}><td style={{ width: 30 }}><input type="checkbox" checked={sel.includes(c.id)} onChange={e => setSel(e.target.checked ? [...sel, c.id] : sel.filter(x => x !== c.id))} style={{ accentColor: 'var(--accent)' }} /></td>
-              <td><button className="link name-link" onClick={() => openCv(c.id)}>{c.name}</button> <span className="faint">{c.current}</span></td><td><Stars n={c.stars} /></td>
+              <td><button className="link name-link" onClick={() => openCv(c.id)}>{c.name}</button> <span className="faint">{c.current}</span></td><td className="num">{`${c.match} %`}{noteOf(c) ? <small className="faint" style={{ display: 'block' }}>{`Entretien ${noteOf(c)}/5`}</small> : null}</td>
               <td><span className={'pill ' + (c.stage === 'entretien' ? 'warn' : '')}>{c.stage === 'entretien' ? 'Vu en entretien' : 'Non rencontré'}</span></td></tr>
           ))}
         </tbody></table>
@@ -657,7 +662,7 @@ function NoteModal({ c, onClose }: { c: Candidate; onClose: () => void }) {
       footer={<><button className="btn ghost" onClick={onClose}>Annuler</button><button className="btn primary" disabled={!text.trim()} onClick={() => { act.addNote(c.id, c.stage, text.trim(), note || undefined); onClose(); }}>Enregistrer le compte rendu</button></>}>
       <div className="row" style={{ justifyContent: 'space-between' }}><span className="faint">Dicte ou tape ton compte rendu.</span><MicButton demoText={demo} onText={setText} onDone={setText} label="Dicter" /></div>
       <textarea className="input" rows={6} value={text} onChange={e => setText(e.target.value)} placeholder="Points forts, points d’attention, avis" />
-      <Field label="Avis global"><div className="row">{[1, 2, 3, 4, 5].map(n => <button key={n} className={'btn sm' + (note === n ? ' primary' : '')} onClick={() => setNote(n)}>{n} ★</button>)}</div></Field>
+      <Field label="Note de l’entretien, sur 5"><div className="row">{[1, 2, 3, 4, 5].map(n => <button key={n} className={'btn sm' + (note === n ? ' primary' : '')} onClick={() => setNote(n)}>{n}</button>)}</div></Field>
     </Modal>
   );
 }

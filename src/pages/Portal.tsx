@@ -82,7 +82,7 @@ function SignModal({ onClose, onSigned }: { onClose: () => void; onSigned: () =>
       footer={<><button className="btn ghost" onClick={onClose}>Plus tard</button><button className="btn primary" disabled={!ok || name.trim().length < 3} onClick={() => { act.sign(); onSigned(); }}><Logo name="yousign" />Signer</button></>}>
       <div className="card flat" style={{ background: 'var(--surface-2)', lineHeight: 1.7 }}>
         <b>Orféo SAS</b>, 12 quai Rambaud, 69002 Lyon, propose à <b>Madame Leïla Karimi</b> un contrat à durée indéterminée au poste de <b>product project manager</b>, statut cadre, grade G9, à compter du <b>{fmtDate(o.startDate)}</b>.<br />
-        Rémunération annuelle brute : <b>{o.hr?.salary ? Number(o.hr.salary).toLocaleString('fr-FR') : '60 000'} €</b>, assortie d’un bonus cible de {o.hr?.bonus || 10} %. Forfait annuel de 218 jours. Période d’essai de 4 mois renouvelable une fois.<br />
+        Rémunération annuelle brute : <b>{o.hr?.salary ? Number(o.hr.salary).toLocaleString('fr-FR') : '50 000'} €</b>, assortie d’un bonus cible de {o.hr?.bonus || 10} %. Forfait annuel de 218 jours. Période d’essai de 4 mois renouvelable une fois.<br />
         Lieu de travail : Lyon, avec 2 jours de télétravail par semaine.
       </div>
       <label className="check"><input type="checkbox" checked={ok} onChange={e => setOk(e.target.checked)} /><span>J’ai lu et j’accepte les termes de cette promesse d’embauche.</span></label>

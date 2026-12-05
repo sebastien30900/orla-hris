@@ -53,6 +53,7 @@ As an employee, when I pass the test of a course linked to skills, the skill alr
 Acceptance criteria
 - Only courses with a scored test count (SCORM or xAPI score, pass mark set on the course).
 - The proposal stays in my to-do list for 90 days, then disappears.
+- Badges and skills are one concept: a badge earned through a course that builds a profile skill shows as proof on that skill; other badges (certifications, mandatory courses, buddy) are listed under the skills as certifications.
 
 Starter code
 ```ts

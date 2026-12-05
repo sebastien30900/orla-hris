@@ -9,9 +9,10 @@ import { askVela } from '../askVela';
 import {
   skillsOf, proofOf, levelL, suggestFor, toAdd, weight, offersFor, matchJob, openJobs, slotsFor, meetingOf, draftMotivation, personOf, strengthCandidates, proofLine,
   Level, SkillE, Proof, Match, sameSkill,
-  reasonsOf, gapsOf,
+  reasonsOf, gapsOf, otherBadges,
 } from '../skills';
 import './skills.css';
+import { BadgeChip, GrantModal } from './Recognition';
 
 const nm = (s: ReturnType<typeof useStore>['s'], id: string) => (id === 'journeh' ? 'Leïla Karimi' : personOf(s, id)?.name ?? id);
 const hueOf = (s: ReturnType<typeof useStore>['s'], id: string) => personOf(s, id)?.hue ?? 200;
@@ -26,6 +27,7 @@ export function ProofPills({ p }: { p: Proof }) {
       {p.endorse.length > 0 && <span className="sk-pr" title="Recommandations">{p.endorse.length} {p.endorse.length > 1 ? 'recommandations' : 'recommandation'}</span>}
       {p.mgr && <span className="sk-pr mgr">✓ Manager</span>}
       {p.test && <span className="sk-pr test" title={p.test.title}>{`✓ Test ${p.test.score} %`}</span>}
+      {p.badge && !p.test && <span className="sk-pr test" title={p.badge.until ? `Valable jusqu’au ${fmtDate(p.badge.until, { short: true })}` : `Obtenu le ${fmtDate(p.badge.date, { short: true })}`}>{`${p.badge.ico} Badge ${p.badge.label}`}</span>}
       {p.review && <span className="sk-pr rev">★ Point fort</span>}
     </span>
   );
@@ -99,7 +101,27 @@ export function SkillsCard({ who, mine }: { who: string; mine: boolean }) {
           <button className="btn primary sm" onClick={save}>Ajouter</button><button className="btn ghost sm" onClick={() => setAdd(false)}>Annuler</button>
         </div>
       ) : <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}><button className="btn sm" onClick={() => setAdd(true)}>+ Ajouter une compétence</button>{rows.length > 0 && sug.length > 0 && c.aiSuggest && <button className="btn ghost sm" onClick={() => { const x = sug[0]; act.setSkill(who, x.name, x.level, 'orla'); act.toast(`${x.name} ajoutée`); }}><span className="ai-chip">IA</span>Suggestion : {sug[0].name}</button>}<span className="faint" style={{ fontSize: 12.5 }}>Ou dis à Orla : « Ajoute SQL niveau avancé ».</span></div>)}
+      <CertShelf who={who} mine={mine} />
       {endorse && <EndorseModal who={who} skill={endorse} onClose={() => setEndorse(null)} />}
+    </div>
+  );
+}
+
+/** Certifications et formations validées qui ne se rattachent à aucune compétence du profil (les autres badges sont des preuves sur la compétence). */
+function CertShelf({ who, mine }: { who: string; mine: boolean }) {
+  const { s } = useStore();
+  const [grant, setGrant] = useState(false);
+  if (!s.config.gamif.badges.on) return null;
+  const me = ROLE_PERSON[s.role];
+  const canGrant = !mine && (isHR(s.role) || personOf(s, who)?.managerId === me);
+  const l = otherBadges(s, who);
+  if (!l.length && !canGrant) return null;
+  return (
+    <div className="col" style={{ gap: 6 }} data-testid="sk-certs">
+      <div className="pf-sub">Certifications et formations validées</div>
+      {l.length ? <div className="badges">{l.map((b, i) => <BadgeChip key={b.def.id + i} b={b} />)}</div> : <p className="faint" style={{ margin: 0 }}>Aucune pour l’instant.</p>}
+      {canGrant && <button className="btn sm" style={{ alignSelf: 'flex-start' }} onClick={() => setGrant(true)}>Attribuer un badge</button>}
+      {grant && <GrantModal pid={who} onClose={() => setGrant(false)} />}
     </div>
   );
 }

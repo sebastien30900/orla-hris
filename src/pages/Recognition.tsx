@@ -89,7 +89,7 @@ export function BadgeShelf({ who, empty = true }: { who: string; empty?: boolean
   return <div className="badges">{l.map((b, i) => <BadgeChip key={b.def.id + i} b={b} />)}</div>;
 }
 
-function BadgeChip({ b }: { b: Earned }) {
+export function BadgeChip({ b }: { b: Earned }) {
   const { s } = useStore();
   const expired = !!b.until && b.until < s.today;
   return (
@@ -108,8 +108,6 @@ export function RecognitionPortlet({ pid, mine, canGrant }: { pid: string; mine:
   if (!g.kudos.on && !g.badges.on) return <p className="faint">La reconnaissance est désactivée chez Orféo.</p>;
   return (
     <div className="col" style={{ gap: 10 }}>
-      {g.badges.on && <><div className="pf-sub">Badges de compétence</div><BadgeShelf who={pid} />
-        {canGrant && <button className="btn sm" style={{ alignSelf: 'flex-start' }} onClick={() => setGrant(true)}>Attribuer un badge</button>}</>}
       {g.kudos.on && <><div className="pf-sub">Kudos reçus</div><KudosList who={pid} />
         {!mine && <button className="btn sm" style={{ alignSelf: 'flex-start' }} onClick={() => openKudo(pid)}>Envoyer un kudo à {firstName(nameOf(pid))}</button>}</>}
       {grant && <GrantModal pid={pid} onClose={() => setGrant(false)} />}
@@ -117,7 +115,7 @@ export function RecognitionPortlet({ pid, mine, canGrant }: { pid: string; mine:
   );
 }
 
-function GrantModal({ pid, onClose }: { pid: string; onClose: () => void }) {
+export function GrantModal({ pid, onClose }: { pid: string; onClose: () => void }) {
   const { s, act } = useStore();
   const defs = s.config.gamif.badges.defs.filter(d => d.on && d.rule.kind === 'manual');
   const [id, setId] = useState(defs[0]?.id ?? '');
@@ -248,7 +246,7 @@ export function GamifBadges() {
   const upd = (id: string, patch: Partial<BadgeDef>) => set({ defs: c.defs.map(d => d.id === id ? { ...d, ...patch } : d) });
   return (
     <div className="card col" data-testid="adm-badges">
-      <div className="card-h"><div><h3>Badges de compétence</h3><p className="faint" style={{ margin: 0 }}>Un badge prouve une compétence : il apparaît sur le profil et sert à la mobilité interne et à la talent review. Pas de badge de participation.</p></div></div>
+      <div className="card-h"><div><h3>Badges de compétence</h3><p className="faint" style={{ margin: 0 }}>Un badge prouve une compétence. Si la formation développe une compétence du profil, il s’affiche comme preuve sur cette compétence ; sinon, dans Certifications et formations validées. Pas de badge de participation.</p></div></div>
       <label className="check"><input type="checkbox" checked={c.on} onChange={e => { set({ on: e.target.checked }); act.toast(e.target.checked ? 'Badges activés' : 'Badges désactivés'); }} /><span>Activer les badges</span></label>
       {c.on && <>
         <table className="t"><thead><tr><th>Badge</th><th>Obtenu quand</th><th>Validité</th><th>Actif</th></tr></thead>

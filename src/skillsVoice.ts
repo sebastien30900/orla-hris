@@ -7,7 +7,8 @@ import { orgPeople } from './OrgChart';
 import { norm, firstName, fmtDate } from './util';
 import { LANG } from './i18n';
 import {
-  skillsOf, proofOf, levelL, suggestFor, toAdd, whoKnows, offersFor, matchJob, openJobs, slotsFor, meetingOf, draftMotivation, personOf, strengthCandidates, proofLine, weight, sameSkill, Level,
+  skillsOf, proofOf, levelL, suggestFor, toAdd, whoKnows, offersFor, matchJob, openJobs, slotsFor, meetingOf, draftMotivation, enNames, personOf, strengthCandidates, proofLine, weight, sameSkill, Level,
+  reasonsOf, gapsOf,
 } from './skills';
 import { openOffer, targetsOf } from './pages/Skills';
 
@@ -37,7 +38,9 @@ export const isSkillIntent = (text: string) => /(competence|skill|recommande|end
 export function skillsVoice(text: string, c: VCtx): VReply | null {
   const t = norm(text);
   if (!isSkillIntent(text) && !/\b(je suis|i am|i'm) (an |a )?(expert|experte|avance|avancee|debutant|debutante|advanced|beginner)\b/.test(t) && !/(cale|planifie|book|schedule).{0,30}(point|rendez|meeting|1:1).{0,30}(manager|marc|claire)/.test(t)) return null;
-  return admin(t, c) ?? meeting(t, c) ?? apply(t, c) ?? offers(t, c) ?? aspiration(text, t, c) ?? strengths(text, t, c) ?? whoKnowsV(t, text, c) ?? endorse(text, t, c) ?? mySkills(text, t, c);
+  const r = admin(t, c) ?? meeting(t, c) ?? apply(t, c) ?? offers(t, c) ?? aspiration(text, t, c) ?? strengths(text, t, c) ?? whoKnowsV(t, text, c) ?? endorse(text, t, c) ?? mySkills(text, t, c);
+  if (r && LANG === 'en') r.text = enNames(r.text, [...c.s.jobs.map(j => j.title), ...orgPeople(c.s).map(p => p.title)]);
+  return r;
 }
 
 function admin(t: string, c: VCtx): VReply | null {
@@ -87,7 +90,7 @@ function apply(t: string, c: VCtx): VReply | null {
   const met = meetingOf(s, me, job.id);
   const msg = draftMotivation(s, me, m);
   confirm(L('Candidature interne', 'Internal application'), [[L('Poste', 'Job'), job.title], [L('Correspondance', 'Match'), `${m.score} %`], [L('Message', 'Message'), msg], [L('Transmis', 'Shared'), L('Compétences et preuves, pas le dossier RH', 'Skills and proof, not your HR file')]], () => {
-    act.applyInternal(me, job.id, msg, m.score, m.have.map(h => `${h.name} (${levelL(h.level).toLowerCase()}${h.proof.test ? ', validée par test' : ''}${h.proof.endorse.length ? `, ${h.proof.endorse.length} recommandation${h.proof.endorse.length > 1 ? 's' : ''}` : ''})`), m.missing.map(x => `${x} à développer`));
+    act.applyInternal(me, job.id, msg, m.score, reasonsOf(m), gapsOf(m));
     return L('Candidature envoyée à Lucie, recrutement. Réponse sous 10 jours.', 'Application sent to Lucie in recruiting. You’ll hear back within 10 days.');
   }, L('Envoyer ma candidature', 'Send my application'));
   return { text: L(`J’ai préparé ta candidature au poste ${job.title} (${m.score} % de correspondance).${!met && mgr && s.talent.cfg.meetFirst ? ` Rappel de la politique : parles-en d’abord avec ${firstName(mgr.name)}, je peux te caler un point. Tu peux quand même envoyer maintenant.` : ''} Tu relis et tu confirmes ?`, `I drafted your application for ${job.title} (${m.score}% match).${!met && mgr && s.talent.cfg.meetFirst ? ` Policy reminder: talk to ${firstName(mgr.name)} first, I can book a slot. You can still send it now.` : ''} Review and confirm?`) };

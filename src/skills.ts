@@ -9,7 +9,7 @@ import type { Mini } from './team';
 import { hash } from './team';
 import { orgPeople } from './OrgChart';
 import { norm, addDays, diffDays, nextBusinessDay, weekday } from './util';
-import { LANG } from './i18n';
+import { LANG, tr } from './i18n';
 
 export type Level = 1 | 2 | 3;
 export const LEVELS = ['', 'Débutant', 'Avancé', 'Expert'] as const;
@@ -245,13 +245,34 @@ export function slotsFor(s: State): { iso: string; label: string }[] {
 }
 export const meetingOf = (s: State, who: string, job?: string) => s.talent.meetings.find(m => m.who === who && (!job || !m.job || m.job === job));
 
+const lowFirst = (x: string) => (x.length > 1 && x[1] === x[1].toUpperCase() && /[A-Z]/.test(x[1]) ? x : x.charAt(0).toLowerCase() + x.slice(1));
+const txt = (x: string) => (LANG === 'en' ? tr(x) ?? x : x);
+/** En anglais, traduit les noms de compétences, de postes et d'intitulés insérés dans une phrase composée. */
+export function enNames(text: string, extra: string[] = []): string {
+  if (LANG !== 'en' || !text) return text;
+  const names = new Set<string>([...extra, ...LEILA_CV.map(x => x[0]), ...BY_TITLE.flatMap(([, l]) => l.map(x => x[0])), ...Object.values(JOB_SKILLS).flat(), ...Object.values(SEED_SKILLS).flat().map(k => k.name), MOB_JOB.title]);
+  let out = text;
+  [...names].filter(Boolean).sort((a, b) => b.length - a.length).forEach(n => {
+    const e = tr(n); if (!e || e === n) return;
+    const re = new RegExp(`(?<![\\p{L}])${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}])`, 'giu');
+    out = out.replace(re, m => (m[0] !== m[0].toUpperCase() ? lowFirst(e) : e));
+  });
+  return out;
+}
+
 /** Message de motivation préparé par Orla à partir des compétences et des envies. */
 export function draftMotivation(s: State, who: string, m: Match) {
   const p = personOf(s, who);
-  const top = m.have.slice().sort((a, b) => (b.proof.test ? 1 : 0) + b.level - ((a.proof.test ? 1 : 0) + a.level)).slice(0, 3).map(h => h.name.charAt(0).toLowerCase() + h.name.slice(1));
+  const top = m.have.slice().sort((a, b) => (b.proof.test ? 1 : 0) + b.level - ((a.proof.test ? 1 : 0) + a.level)).slice(0, 3).map(h => lowFirst(LANG === 'en' ? txt(h.name) : h.name));
   const asp = s.talent.asp[who];
   const mo = m.months >= 24 ? `${Math.floor(m.months / 12)} ans` : `${m.months} mois`;
-  if (LANG === 'en') return `Hello, I would like to apply for the ${m.job.title} role. In my ${m.months >= 24 ? Math.floor(m.months / 12) + ' years' : m.months + ' months'} as ${p?.title ?? 'employee'}, I have built up ${top.join(', ')}.${asp ? ` It matches what I want next: ${asp.text.charAt(0).toLowerCase() + asp.text.slice(1)}.` : ''} I have talked it over with my manager.`;
-  return `Bonjour, je souhaite candidater au poste de ${m.job.title}. Depuis ${mo} comme ${p?.title.toLowerCase() ?? 'collaborateur'}, j’ai développé ${top.join(', ')}.${asp ? ` C’est le sens de mon envie : ${asp.text.charAt(0).toLowerCase() + asp.text.slice(1)}.` : ''} J’en ai parlé avec mon manager.`;
+  if (LANG === 'en') return enNames(`Hello, I would like to apply for the ${txt(m.job.title)} role. In my ${m.months >= 24 ? Math.floor(m.months / 12) + ' years' : m.months + ' months'} as ${p ? lowFirst(txt(p.title)) : 'employee'}, I have built up ${top.join(', ')}.${asp ? ` It matches what I want next: ${lowFirst(txt(asp.text))}.` : ''} I have talked it over with my manager.`);
+  return `Bonjour, je souhaite candidater au poste de ${m.job.title}. Depuis ${mo} comme ${p?.title.toLowerCase() ?? 'collaborateur'}, j’ai développé ${top.join(', ')}.${asp ? ` C’est le sens de mon envie : ${lowFirst(asp.text)}.` : ''} J’en ai parlé avec mon manager.`;
 }
+
+/** Raisons et manques d'une candidature interne, dans la langue de l'interface. */
+export const reasonsOf = (m: Match) => m.have.map(h => { const n = h.proof.endorse.length; return LANG === 'en'
+  ? `${txt(h.name)} (${levelL(h.level).toLowerCase()}${h.proof.test ? ', validated by a test' : ''}${n ? `, ${n} endorsement${n > 1 ? 's' : ''}` : ''})`
+  : `${h.name} (${levelL(h.level).toLowerCase()}${h.proof.test ? ', validée par test' : ''}${n ? `, ${n} recommandation${n > 1 ? 's' : ''}` : ''})`; });
+export const gapsOf = (m: Match) => m.missing.map(x => (LANG === 'en' ? `${txt(x)} to develop` : `${x} à développer`));
 export { addDays };

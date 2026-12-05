@@ -706,7 +706,7 @@ function InternalBox({ c }: { c: Candidate }) {
       <h4>Candidature interne</h4>
       <ul className="pub-l" style={{ margin: 0 }}>{c.reasons.map(r => <li key={r}>{r}</li>)}{c.gaps.map(g => <li key={g} className="faint">{g}</li>)}</ul>
       {c.cv?.[0] && <p style={{ margin: 0 }}>« {c.cv[0]} »</p>}
-      <small className="faint">{meet ? `Point avec son manager le ${fmtDate(meet.slot.slice(0, 10), { short: true })}, comme le prévoit la politique de mobilité. ` : ''}Son manager est prévenu au plus tard au premier entretien. Rémunération et évaluations ne sont pas transmises.</small>
+      <small className="faint">{`${meet ? `Point avec son manager le ${fmtDate(meet.slot.slice(0, 10), { short: true })}, comme le prévoit la politique de mobilité. ` : ''}Son manager est prévenu au plus tard au premier entretien. Rémunération et évaluations ne sont pas transmises.`}</small>
     </div>
   );
 }

@@ -138,8 +138,8 @@
  "Offres poussées après {0} mois dans le poste": "Jobs pushed after {0} months in the role",
  "Candidature interne": "Internal application",
  "Point avec son manager le {0}, comme le prévoit la politique de mobilité. ": "Meeting with their manager on {0}, as the mobility policy requires. ",
- "Point avec son manager le {0}, comme le prévoit la politique de mobilité. Son manager est prévenu au plus tard au premier entretien. Rémunération et évaluations ne sont pas transmises.": "Meeting with their manager on {0}, as the mobility policy requires. Their manager is told at the latest at the first interview. Pay and reviews are not shared.",
- "Son manager est prévenu au plus tard au premier entretien. Rémunération et évaluations ne sont pas transmises.": "Their manager is told at the latest at the first interview. Pay and reviews are not shared.",
+ "Point avec son manager le {0}, comme le prévoit la politique de mobilité. Son manager est prévenu au plus tard au premier entretien. Rémunération et évaluations ne sont pas transmises.": "Meeting with the manager on {0}, as the mobility policy recommends. The manager is told by the first interview at the latest. Pay and reviews are not shared.",
+ "Son manager est prévenu au plus tard au premier entretien. Rémunération et évaluations ne sont pas transmises.": "The manager is told by the first interview at the latest. Pay and reviews are not shared.",
  "Orféo, mobilité interne": "Orféo, internal mobility",
  "{0} à développer": "{0} to develop",
  "{0} ({1}, validée par test)": "{0} ({1}, validated by test)",
@@ -221,7 +221,7 @@
  "Administration, compétences": "Administration, skills",
  "Dix-neuf mois après son arrivée (la règle d’Orféo est 18 mois), Orla pousse à Leïla un poste de Product manager ouvert d’abord en interne. Ses compétences et son envie correspondent. La politique de mobilité lui demande d’en parler d’abord à Marc : Orla lui cale un créneau. Elle postule ensuite avec un message préparé par Orla.": "Nineteen months after she joined (Orféo’s rule is 18 months), Orla pushes Leïla a Product manager role open internally first. Her skills and aspirations match. The mobility policy asks her to talk to Marc first: Orla books a slot. She then applies with a message drafted by Orla.",
  "{0} · {1} % de correspondance": "{0} · {1}% match",
- "Colle à son envie : « {0} »": "Fits her aspiration: “{0}”",
+ "Colle à son envie : « {0} »": "Matches her aspiration: “{0}”",
  "1. Parler d’abord à Marc (politique de mobilité, art. 3)": "1. Talk to Marc first (mobility policy, art. 3)",
  "Point avec Marc le {0} à {1}.": "Meeting with Marc on {0} at {1}.",
  "Caler un point de 30 minutes avec Marc": "Book a 30-minute meeting with Marc",
@@ -265,5 +265,7 @@
  "{0} n’a pas encore de compétences sur son profil : Orla en suggère d’après son poste. Ils apparaissent sur son profil, visibles par {1}, toi et les RH.": "{0} has no skills on the profile yet: Orla suggests some based on the job. They show on the profile, visible to {1}, you and HR.",
  "Choisis les {0} points forts de {1} parmi les compétences de son profil. Ils apparaissent sur son profil, visibles par {2}, toi et les RH.": "Pick {1}’s {0} strengths from the skills on the profile. They show on the profile, visible to {2}, you and HR.",
  "Recommandation publiée sur le profil de {0}, en {1}": "Endorsement added to {0}'s profile, for {1}",
- "Recommandation publiée sur le profil de {0}, en {1}.": "Endorsement added to {0}'s profile, for {1}."
+ "Recommandation publiée sur le profil de {0}, en {1}.": "Endorsement added to {0}'s profile, for {1}.",
+ "Me rapprocher de la data et de l’analyse produit": "Move closer to data and product analytics",
+ "Modifier Compétences": "Edit Skills"
 }

@@ -9,6 +9,7 @@ import { askVela } from '../askVela';
 import {
   skillsOf, proofOf, levelL, suggestFor, toAdd, weight, offersFor, matchJob, openJobs, slotsFor, meetingOf, draftMotivation, personOf, strengthCandidates, proofLine,
   Level, SkillE, Proof, Match, sameSkill,
+  reasonsOf, gapsOf,
 } from '../skills';
 import './skills.css';
 
@@ -158,7 +159,7 @@ function OfferRow({ m }: { m: Match }) {
   return (
     <button className="mob-row" onClick={() => openOffer(m.job.id)}>
       <span className="mob-score num">{m.score} %</span>
-      <span><b>{m.job.title}</b><small className="faint">{m.job.location} · {m.job.grade} · {m.have.length} compétences sur {m.have.length + m.missing.length}{m.asp ? ' · colle à tes envies' : ''}</small></span>
+      <span><b>{m.job.title}</b><small className="faint">{LANG === 'en' ? `${tx(m.job.location)} · ${m.job.grade} · ${m.have.length} of ${m.have.length + m.missing.length} skills${m.asp ? ' · fits your aspirations' : ''}` : `${m.job.location} · ${m.job.grade} · ${m.have.length} compétences sur ${m.have.length + m.missing.length}${m.asp ? ' · colle à tes envies' : ''}`}</small></span>
       <span className={'pill ' + (m.applied ? 'good' : 'info')}>{m.applied ? 'Candidature envoyée' : 'Voir'}</span>
     </button>
   );
@@ -214,7 +215,7 @@ function OfferModal({ jobId, onClose }: { jobId: string; onClose: () => void }) 
   const slots = slotsFor(s);
   const full = s.jobs.find(j => j.id === jobId);
   const apply = () => {
-    act.applyInternal(me, jobId, msg, m.score, m.have.map(h => `${h.name} (${levelL(h.level).toLowerCase()}${h.proof.test ? ', validée par test' : ''}${h.proof.endorse.length ? `, ${h.proof.endorse.length} recommandation${h.proof.endorse.length > 1 ? 's' : ''}` : ''})`), m.missing.map(x => `${x} à développer`));
+    act.applyInternal(me, jobId, msg, m.score, reasonsOf(m), gapsOf(m));
     if (me === 'journeh') act.jdone({});
     act.toast('Candidature envoyée à Lucie, recrutement');
     onClose();
@@ -326,5 +327,5 @@ export function SkillsSettings({ sec }: { sec: string }) {
 }
 
 /** Ligne courte pour les fiches (recrutement, Orla). */
-export const skillLine = (k: SkillE, p: Proof) => `${k.name} (${levelL(k.level).toLowerCase()}, ${proofLine(p).toLowerCase()})`;
+export const skillLine = (k: SkillE, p: Proof) => `${LANG === 'en' ? tx(k.name) : k.name} (${levelL(k.level).toLowerCase()}, ${proofLine(p).toLowerCase()})`;
 export const say = (t: string) => askVela(tx(t));

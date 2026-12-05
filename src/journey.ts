@@ -5,7 +5,7 @@ import type { State } from './store';
 import { SEED_POSITIONS, DEFAULT_CONFIG } from './data';
 import { addDays } from './util';
 import { applyInternalS, bookMeetingS } from './store';
-import { MOB_DATE, MOB_JOB, matchJob, draftMotivation, levelL } from './skills';
+import { MOB_DATE, MOB_JOB, matchJob, draftMotivation, levelL, reasonsOf, gapsOf } from './skills';
 
 export const START = '2027-02-01';
 export type JLens = 'collab' | 'manager' | 'recruteur' | 'rh' | 'admin';
@@ -116,8 +116,8 @@ export function mobDone(s: State): State {
   let n = s.talent.meetings.some(m => m.who === 'journeh') ? s : { ...bookMeetingS({ ...s, today: '2028-09-07' }, 'journeh', 'marc', '2028-09-08T10:00', 'job-pm'), today: s.today };
   if (!n.talent.apps.some(a => a.who === 'journeh' && a.job === 'job-pm')) {
     const m = matchJob({ ...n, today: MOB_DATE }, 'journeh', MOB_JOB);
-    const reasons = m.have.map(h => `${h.name} (${levelL(h.level).toLowerCase()}${h.proof.test ? ', validée par test' : ''}${h.proof.endorse.length ? `, ${h.proof.endorse.length} recommandation${h.proof.endorse.length > 1 ? 's' : ''}` : ''})`);
-    n = { ...applyInternalS({ ...n, today: '2028-09-11' }, 'journeh', 'job-pm', draftMotivation({ ...n, today: MOB_DATE }, 'journeh', m), m.score, reasons, m.missing.map(x => `${x} à développer`)), today: n.today };
+    const reasons = reasonsOf(m);
+    n = { ...applyInternalS({ ...n, today: '2028-09-11' }, 'journeh', 'job-pm', draftMotivation({ ...n, today: MOB_DATE }, 'journeh', m), m.score, reasons, gapsOf(m)), today: n.today };
   }
   return n;
 }

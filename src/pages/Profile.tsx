@@ -1,6 +1,6 @@
 // Dossier salarié complet en portlets (Job, Personal, Compensation, Forms, Objectives, parcours).
 import { t } from '../i18n';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useStore } from '../store';
 import { Avatar } from '../ui';
 import { fmtDate, diffDays, euros } from '../util';
@@ -19,6 +19,8 @@ import { RecognitionPortlet } from './Recognition';
 import { VisPill, ParentChip, CompanyGoals, seeObj } from '../teamGoals';
 import { TalentPortlet } from './TalentReview';
 import { canSeeTalent, canEditRisk } from '../talentReview';
+import { recentChange, fieldChanges, FieldKey, FIELD_L, VIA_L, tx, nameOf } from '../audit';
+import { LANG } from '../i18n';
 
 const EV2STEP: Partial<Record<EvKind, Step['kind']>> = { promo: 'promo', mobilite: 'mobilite', essai: 'contrat', maternite: 'poste', paternite: 'poste', retour: 'poste', contrat: 'contrat', depart: 'poste', demission: 'poste' };
 
@@ -38,6 +40,8 @@ export function ProfilePage() {
   const backArg = fromOk ? s.fromArg : undefined;
   const backL = BACK_L[back] ?? 'Retour';
   const [openF, setOpenF] = useState<string | null>(null);
+  const [hist, setHist] = useState<{ f?: FieldKey } | null>(null);
+  useEffect(() => { const h = (e: Event) => setHist({ f: (e as CustomEvent).detail?.f }); window.addEventListener('orla-field-history', h); return () => window.removeEventListener('orla-field-history', h); }, []);
   if (!p) return <><button className="btn ghost sm" onClick={() => act.go(back, backArg)}>← {backL}</button><p className="faint">Dossier introuvable.</p></>;
   // Dossier complet : RH, direction, la personne elle-même et sa ligne managériale. Sinon, profil public.
   const me = ROLE_PERSON[s.role];
@@ -65,7 +69,7 @@ export function ProfilePage() {
           <h1>{p.name}</h1>
           <div className="muted">{p.title} · {p.dept} · {p.location}</div>
           <div className="pf-meta">
-            <span>Manager : {mgr ? <button className="link" onClick={() => act.go('profil', mgr.id)}>{mgr.name}</button> : 'n/a'}</span>
+            <span>Manager : {mgr ? <button className="link" onClick={() => act.go('profil', mgr.id)}>{mgr.name}</button> : 'n/a'}<Chg f="manager" pid={p.id} /></span>
             <span>Chez Orféo depuis {p.hireDate ? fmtDate(p.hireDate) : 'n/a'} ({tenTxt})</span>
             <span>{p.id}@orfeo.io</span>
           </div>
@@ -79,6 +83,7 @@ export function ProfilePage() {
         </div>
         <div className="pf-act">
           <button className="btn sm" onClick={() => act.toast('Orla résume le dossier : parcours, rémunération, points d’attention')}><span className="ai-chip">IA</span>Résumer le dossier</button>
+          <button className="btn sm ghost" onClick={() => setHist({})} data-testid="pf-hist">Historique</button>
           <button className="btn sm" onClick={() => act.toast('Formulaire de changement envoyé au manager pour validation')}>Demander un changement</button>
         </div>
       </div>
@@ -100,14 +105,14 @@ export function ProfilePage() {
         </Portlet>
 
         <Portlet id="job" title="Job" ico="▦">
-          <KV k="Position" v={`${F.position} · ${t(p.title)}`} />
-          <KV k="Grade" v={g ? g.label : F.grade} />
+          <KV k="Position" v={`${F.position} · ${t(p.title)}`} f="title" pid={p.id} />
+          <KV k="Grade" v={g ? g.label : F.grade} f="grade" pid={p.id} />
           <KV k="Job family" v={F.family} />
-          <KV k="Département" v={p.dept} />
-          <KV k="Cost center" v={F.costCenter} />
+          <KV k="Département" v={p.dept} f="dept" pid={p.id} />
+          <KV k="Cost center" v={F.costCenter} f="costCenter" pid={p.id} />
           <KV k="Site" v={p.location} />
           <KV k="Contrat" v={`${F.contract} depuis le ${fmtDate(F.contractSince)}`} />
-          <KV k="Temps de travail" v={`${F.fte}, ${t(F.work)}`} />
+          <KV k="Temps de travail" v={`${F.fte}, ${t(F.work)}`} f="work" pid={p.id} />
           <KV k="Dans le poste depuis" v={fmtDate(F.roleSince)} />
           {F.probationEnd && <KV k="Fin de période d’essai" v={fmtDate(F.probationEnd)} tone="warn" />}
           {hr && <KV k="Leadership position" v={s.leaders.includes(p.id) ? 'Oui' : 'Non'} />}
@@ -117,10 +122,10 @@ export function ProfilePage() {
           {hr ? <>
             <KV k="Date de naissance" v={fmtDate(F.birthDate)} />
             <KV k="Nationalité" v={F.nationality} />
-            <KV k="Situation familiale" v={F.familyStatus} />
-            <KV k="Ville de résidence" v={F.city} />
-            <KV k="Téléphone" v={F.phone} />
-            <KV k="Contact d’urgence" v={F.emergency} />
+            <KV k="Situation familiale" v={F.familyStatus} f="familyStatus" pid={p.id} />
+            <KV k="Ville de résidence" v={F.city} f="city" pid={p.id} />
+            <KV k="Téléphone" v={F.phone} f="phone" pid={p.id} />
+            <KV k="Contact d’urgence" v={F.emergency} f="emergency" pid={p.id} />
             <KV k="Langues" v={F.languages} />
             <KV k="Diplôme" v={F.degree} />
             {(() => { const cty = p.location === 'Londres' ? 'Royaume-Uni' : 'France'; const fs = s.config.countryFields.filter(f => f.country === cty); return fs.length > 0 && <>
@@ -196,6 +201,7 @@ export function ProfilePage() {
         </Portlet>
       </div>
       {fo && <FormDoc f={fo} mode={modeOf(fo)} onClose={() => setOpenF(null)} />}
+      {hist && <FieldHistory pid={p.id} f={hist.f} hr={hr} pay={canPay} close={() => setHist(null)} />}
     </>
   );
 }
@@ -208,4 +214,50 @@ const Portlet = ({ id, title, ico, children }: { id: string; title: string; ico:
     <div className="portlet-b">{children}</div>
   </section>
 );
-const KV = ({ k, v, tone }: { k: string; v: string; tone?: string }) => <div className="kv"><span>{k}</span><b className={tone ? tone + '-t' : ''}>{v}</b></div>;
+const KV = ({ k, v, tone, f, pid }: { k: string; v: React.ReactNode; tone?: string; f?: FieldKey; pid?: string }) => <div className="kv"><span>{k}</span><b className={tone ? tone + '-t' : ''}>{v}{f && pid && <Chg f={f} pid={pid} />}</b></div>;
+
+const LL = (fr: string, en: string) => (LANG === 'en' ? en : fr);
+const PERSONAL: FieldKey[] = ['city', 'phone', 'familyStatus', 'emergency'];
+/** Repère discret sur un champ modifié récemment : ancienne valeur, date et auteur au survol ou au toucher. */
+function Chg({ f, pid }: { f: FieldKey; pid: string }) {
+  const { s } = useStore();
+  const [o, setO] = useState(false);
+  const ch = recentChange(s, pid, f);
+  if (!ch) return null;
+  const by = `${nameOf(s, ch.who)}${ch.via === 'orla' ? LL(' avec Orla', ' with Orla') : ''}`;
+  return (
+    <span className={'chg-w' + (o ? ' open' : '')} onMouseLeave={() => setO(false)}>
+      <button type="button" className="chg" aria-expanded={o} aria-label={LL(`${tx(FIELD_L[f])} modifié le ${fmtDate(ch.date)}, voir l’ancienne valeur`, `${tx(FIELD_L[f])} changed on ${fmtDate(ch.date)}, see the previous value`)} onClick={e => { e.stopPropagation(); setO(!o); }} data-chg={f} />
+      <span className="chg-pop" role="tooltip">
+        <span className="faint">{LL('Avant', 'Before')}</span><s>{tx(ch.before)}</s>
+        <small className="faint">{fmtDate(ch.date, { short: true })} · {by}</small>
+        <button type="button" className="link" onClick={() => window.dispatchEvent(new CustomEvent('orla-field-history', { detail: { pid, f } }))}>{LL('Historique du champ', 'Field history')}</button>
+      </span>
+    </span>
+  );
+}
+
+/** Historique daté des champs du dossier, à la demande (bouton Historique, repère d'un champ ou Orla). */
+function FieldHistory({ pid, f, hr, pay, close }: { pid: string; f?: FieldKey; hr: boolean; pay: boolean; close: () => void }) {
+  const { s } = useStore();
+  const [only, setOnly] = useState<FieldKey | undefined>(f);
+  const ok = (k: FieldKey) => (!PERSONAL.includes(k) || hr) && (k !== 'salary' || pay);
+  const rows = fieldChanges(s, pid).filter(x => ok(x.f) && (!only || x.f === only));
+  return (
+    <div className="overlay" onMouseDown={e => { if (e.target === e.currentTarget) close(); }}>
+      <div className="modal" role="dialog" aria-label={LL('Historique des modifications', 'Change history')} data-testid="field-hist">
+        <div className="modal-h"><div><h3>{only ? tx(FIELD_L[only]) : LL('Historique des modifications', 'Change history')}</h3><p className="faint" style={{ margin: 0 }}>{nameOf(s, pid)}</p></div><button className="btn ghost sm" onClick={close} aria-label={LL('Fermer', 'Close')}>✕</button></div>
+        <div className="modal-b">
+          {only && <button className="btn sm ghost" style={{ alignSelf: 'flex-start' }} onClick={() => setOnly(undefined)}>{LL('Voir tous les champs', 'See all fields')}</button>}
+          {!rows.length && <p className="faint">{LL('Aucune modification enregistrée sur ces champs depuis l’arrivée.', 'No change recorded on these fields since joining.')}</p>}
+          <ul className="fh-list">{rows.map((x, i) => (
+            <li key={i}><div className="fh-top"><b>{tx(FIELD_L[x.f])}</b><small className="faint">{fmtDate(x.date)}</small></div>
+              <div className="fh-val"><s className="faint">{tx(x.before)}</s><span aria-hidden="true">→</span><span>{tx(x.after)}</span></div>
+              <small className="faint">{nameOf(s, x.who)} · {tx(VIA_L[x.via])}{x.src ? ` · ${tx(x.src)}` : ''}</small></li>
+          ))}</ul>
+          <p className="faint" style={{ margin: 0 }}>{LL('Chaque ligne vient du journal d’audit et ne peut pas être modifiée.', 'Each line comes from the audit log and cannot be edited.')}</p>
+        </div>
+      </div>
+    </div>
+  );
+}

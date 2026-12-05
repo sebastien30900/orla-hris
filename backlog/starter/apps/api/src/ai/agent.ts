@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { withTx, type RequestContext } from '../db.js';
 import { complete, type Tier } from './gateway.js';
 
-// The Vela assistant has NO direct database access: its tools are the public API operations,
+// The Orla assistant has NO direct database access: its tools are the public API operations,
 // called with the user's token. It therefore cannot see or do anything more than the user (principle 2.8).
 // Every write operation is first run as a dryRun: the user sees the impact on a confirmation card,
 // and it is their click (or their spoken "yes") that triggers the real write.
@@ -43,7 +43,7 @@ export function collectAgentOps(app: FastifyInstance) {
 
 export interface PendingAction { id: string; op: AgentOp; args: ToolArgs; preview: unknown; ctx: RequestContext }
 type ToolArgs = { params?: Record<string, string>; querystring?: Record<string, unknown>; body?: unknown };
-// Starter: in memory. Production: vela.assistant_pending_action table with expiry (VELA-1102).
+// Starter: in memory. Production: orla.assistant_pending_action table with expiry (ORLA-1102).
 export const pending = new Map<string, PendingAction>();
 
 function buildUrl(op: AgentOp, args: ToolArgs, extraQuery: Record<string, unknown> = {}) {
@@ -59,12 +59,12 @@ export async function callOp(app: FastifyInstance, ctx: RequestContext, op: Agen
     method: op.method as 'GET', url: buildUrl(op, args, dryRun ? { dryRun: true } : {}),
     payload: args.body as object | undefined,
     headers: { 'x-dev-tenant': ctx.tenantId, 'x-dev-person': ctx.personId ?? '',
-               'x-vela-conversation': ctx.conversationId ?? '' },
+               'x-orla-conversation': ctx.conversationId ?? '' },
   });
   return { status: res.statusCode, body: res.json() as unknown };
 }
 
-const SYSTEM = `You are Vela, the HR assistant inside the Vela HRIS.
+const SYSTEM = `You are Orla, the HR assistant inside the Orla HRIS.
 Answer in the user's language. Use the tools to read or change HR data; never invent data.
 Say which data you used. For any change, call the tool: the user will see a confirmation card
 with the impact before anything is saved, so do not ask for confirmation in text.
@@ -75,7 +75,7 @@ export async function runAssistant(app: FastifyInstance, ctx: RequestContext, hi
     name: op.operationId, description: op.summary, input_schema: op.inputSchema,
   }));
   // The model tier follows the most demanding tool available in this conversation;
-  // a finer version first routes the intent with the fast tier (VELA-1104).
+  // a finer version first routes the intent with the fast tier (ORLA-1104).
   const tier: Tier = 'deep';
   const messages = [...history];
   const actions: { id: string; operationId: string; preview: unknown }[] = [];

@@ -4,8 +4,8 @@ Release: R4 Performance and talent.
 
 How the leaders do it (checked on 5 December 2026): Workday Skills Cloud infers skills from the profile and feeds a talent marketplace of jobs and gigs; SAP SuccessFactors keeps a growth portfolio with self and manager ratings, and an Opportunity Marketplace; HiBob ships a skills framework and an AI skills assessment; Lucca (Poplee) works from competency grids set up by HR. All of them ask HR to build or import a skills framework first. Orla starts with none: three levels (beginner, advanced, expert), skills suggested by the assistant from the job and the CV, and three kinds of proof (colleague endorsements, the manager's endorsement, a passed training test). Internal mobility reuses the recruiting pipeline instead of a separate marketplace.
 
-### VELA-3201 Skills on the profile, three levels, suggested by Orla
-Priority: P1 · Release: R4 · Estimate: 5 d · Depends on: VELA-0806
+### ORLA-3201 Skills on the profile, three levels, suggested by Orla
+Priority: P1 · Release: R4 · Estimate: 5 d · Depends on: ORLA-0806
 
 As an employee, I list my skills on my public profile with a level (beginner, advanced, expert); when my profile is empty, Orla suggests the skills expected for my job and those found in my CV, and I confirm them in one tap.
 
@@ -25,8 +25,8 @@ select vela.secure_tables('talent');
 Dev tips
 - No framework screen at launch: the skill catalogue grows from what people type, merged by the assistant (same skill, different wording).
 
-### VELA-3202 Endorsements with a comment
-Priority: P1 · Release: R4 · Estimate: 3 d · Depends on: VELA-3201
+### ORLA-3202 Endorsements with a comment
+Priority: P1 · Release: R4 · Estimate: 3 d · Depends on: ORLA-3201
 
 As a colleague or manager, I endorse a skill with an optional concrete example; the manager's endorsement shows first and weighs more.
 
@@ -45,8 +45,8 @@ create table talent.endorsement (id uuid primary key default gen_random_uuid(), 
 Dev tips
 - is_manager is computed at write time from the reporting line, so a later reorganization does not rewrite history.
 
-### VELA-3203 Skills validated by a training test
-Priority: P1 · Release: R4 · Estimate: 3 d · Depends on: VELA-3201, VELA-2403
+### ORLA-3203 Skills validated by a training test
+Priority: P1 · Release: R4 · Estimate: 3 d · Depends on: ORLA-3201, ORLA-2403
 
 As an employee, when I pass the test of a course linked to skills, the skill already on my profile shows "validated by a test"; a skill I do not have yet is offered to me, with the course's level.
 
@@ -62,8 +62,8 @@ on('learning.completed', async (e) => { if (e.data.score >= e.data.passMark) awa
 Dev tips
 - Proof is a link to the completion record, not a copy, so a withdrawn completion removes the proof.
 
-### VELA-3204 Strengths in the annual review
-Priority: P1 · Release: R4 · Estimate: 3 d · Depends on: VELA-3201, VELA-2201
+### ORLA-3204 Strengths in the annual review
+Priority: P1 · Release: R4 · Estimate: 3 d · Depends on: ORLA-3201, ORLA-2201
 
 As a manager filling in an annual review, I pick N strengths (3 by default) from the employee's profile skills, sorted by proof; with an empty profile, Orla suggests skills from the job.
 
@@ -79,8 +79,8 @@ type StrengthsQuestion = { kind: 'strengths'; count: number; source: 'profile'; 
 Dev tips
 - Strengths never feed the rating; they are examples for the conversation.
 
-### VELA-3205 Career aspirations
-Priority: P1 · Release: R4 · Estimate: 2 d · Depends on: VELA-3201
+### ORLA-3205 Career aspirations
+Priority: P1 · Release: R4 · Estimate: 2 d · Depends on: ORLA-3201
 
 As an employee, I write what I would like to do next and whether I am open to internal jobs; my manager and HR see it, the rest of the company does not.
 
@@ -97,8 +97,8 @@ create table talent.aspiration (person_id uuid primary key, tenant_id uuid not n
 Dev tips
 - Dictated aspirations go through the same tool as the form, no special path.
 
-### VELA-3206 Internal jobs pushed to employees
-Priority: P1 · Release: R4 · Estimate: 5 d · Depends on: VELA-3205, VELA-1904
+### ORLA-3206 Internal jobs pushed to employees
+Priority: P1 · Release: R4 · Estimate: 5 d · Depends on: ORLA-3205, ORLA-1904
 
 As an employee, Orla pushes me an open internal job when it matches my skills (with their proof) and my aspirations, once I have spent the minimum time in my role set by the HRIS Admin (18 months by default).
 
@@ -117,8 +117,8 @@ where talent.months_in_role(p.id) >= (select min_months from talent.settings) an
 Dev tips
 - Run the match nightly and on skill or job change; store the explanation with the score for the assistant to quote.
 
-### VELA-3207 Mobility policy, meeting with the manager, internal application
-Priority: P1 · Release: R4 · Estimate: 5 d · Depends on: VELA-3206, VELA-1603, VELA-1905
+### ORLA-3207 Mobility policy, meeting with the manager, internal application
+Priority: P1 · Release: R4 · Estimate: 5 d · Depends on: ORLA-3206, ORLA-1603, ORLA-1905
 
 As an employee, I see the mobility policy rules on the job, Orla books a 30-minute meeting with my manager from their calendar, then I apply with a message drafted by Orla; the application enters the recruiting pipeline tagged as internal.
 
@@ -135,14 +135,14 @@ await recruiting.createApplication({ jobId, personId, source: 'internal', messag
 Dev tips
 - The candidate record points to the person, it does not copy personal data into recruiting.
 
-### VELA-3208 Skills and mobility by voice
-Priority: P1 · Release: R4 · Estimate: 3 d · Depends on: VELA-3202, VELA-3207, VELA-1201
+### ORLA-3208 Skills and mobility by voice
+Priority: P1 · Release: R4 · Estimate: 3 d · Depends on: ORLA-3202, ORLA-3207, ORLA-1201
 
 As any user, I can do everything above by talking to Orla: add or rate a skill, endorse a colleague with a comment, ask who knows a skill, state my aspirations, ask for internal jobs, book the meeting with my manager, apply, pick strengths in a review, change the HRIS settings.
 
 Acceptance criteria
-- Each action that commits goes through a confirmation card (VELA-1102).
-- Evaluation set of 30 sentences in French and English (VELA-1107).
+- Each action that commits goes through a confirmation card (ORLA-1102).
+- Evaluation set of 30 sentences in French and English (ORLA-1107).
 
 Starter code
 ```ts
@@ -152,8 +152,8 @@ tools.register('skills.endorse', { input: z.object({ personId: z.string(), skill
 Dev tips
 - Tools are generated from the API like the others; no logic in the prompt.
 
-### VELA-3209 Who knows a skill
-Priority: P2 · Release: R4 · Estimate: 2 d · Depends on: VELA-3202
+### ORLA-3209 Who knows a skill
+Priority: P2 · Release: R4 · Estimate: 2 d · Depends on: ORLA-3202
 
 As a manager, HRBP or recruiter, I ask who masters a skill and get people ranked by level and proof, within my security scope.
 

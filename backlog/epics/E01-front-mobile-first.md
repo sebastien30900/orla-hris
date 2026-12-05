@@ -2,10 +2,10 @@
 
 Release: R0 Foundations. Goal: a single app, installable on a phone, that serves every profile including admin, based on the screens of the mockup.
 
-### VELA-0101 PWA shell, navigation and languages
-Priority: P0 · Release: R0 · Estimate: 6 d · Depends on: VELA-0001
+### ORLA-0101 PWA shell, navigation and languages
+Priority: P0 · Release: R0 · Estimate: 6 d · Depends on: ORLA-0001
 
-As a user, I want to install Vela on my phone and use it in English or French, so that I can access it anywhere.
+As a user, I want to install Orla on my phone and use it in English or French, so that I can access it anywhere.
 
 Acceptance criteria
 - Installable React and Vite app (manifest, service worker), tab navigation on mobile, sidebar on desktop.
@@ -30,8 +30,8 @@ Dev tips
 - Reuse the mockup's src/i18n/en.json dictionary as the starting point for keys.
 - Routing with TanStack Router (typed); no server-side rendering, it is useless for a signed-in app.
 
-### VELA-0102 Design system based on the mockup
-Priority: P0 · Release: R0 · Estimate: 10 d · Depends on: VELA-0101
+### ORLA-0102 Design system based on the mockup
+Priority: P0 · Release: R0 · Estimate: 10 d · Depends on: ORLA-0101
 
 As a designer and developer, I want a documented component library (cards, lists, portlets, confirmation card, org chart), so that every module has the same understated look.
 
@@ -42,7 +42,7 @@ Acceptance criteria
 
 Starter code
 ```tsx
-// Confirmation card: shown for every action proposed by Vela (dryRun)
+// Confirmation card: shown for every action proposed by Orla (dryRun)
 export function ConfirmCard({ title, impact, onConfirm, onCancel }: {
   title: string; impact: string[]; onConfirm: () => void; onCancel: () => void }) {
   return (
@@ -60,8 +60,8 @@ Dev tips
 - Components hold no business state; data loading stays in the pages.
 - Do not import a full library (MUI): a few accessible primitives (Radix) plus our own styling are enough and stay light on mobile.
 
-### VELA-0103 Generated API client and error handling
-Priority: P0 · Release: R0 · Estimate: 3 d · Depends on: VELA-0301
+### ORLA-0103 Generated API client and error handling
+Priority: P0 · Release: R0 · Estimate: 3 d · Depends on: ORLA-0301
 
 As a front-end developer, I want a typed client generated from the OpenAPI contract, so that the front end and the API never drift apart.
 
@@ -72,7 +72,7 @@ Acceptance criteria
 Starter code
 ```ts
 import createClient from 'openapi-fetch';
-import type { paths } from '@vela/contracts/openapi';
+import type { paths } from '@orla/contracts/openapi';
 export const api = createClient<paths>({ baseUrl: '/api' });
 const { data, error } = await api.GET('/v1/org-chart', { params: { query: { asOf: '2026-12-04' } } });
 if (error) toast(t(`errors.${error.type.split('/').pop()}`, { defaultValue: error.title }));
@@ -81,8 +81,8 @@ if (error) toast(t(`errors.${error.type.split('/').pop()}`, { defaultValue: erro
 Dev tips
 - TanStack Query for caching; a query key that includes asOf so two dates are never mixed.
 
-### VELA-0104 Mobile accessibility and performance
-Priority: P1 · Release: R1 · Estimate: 5 d · Depends on: VELA-0102
+### ORLA-0104 Mobile accessibility and performance
+Priority: P1 · Release: R1 · Estimate: 5 d · Depends on: ORLA-0102
 
 As an employee on an entry-level phone, I want the home page displayed in under 2 seconds on 4G, and usable with a screen reader.
 

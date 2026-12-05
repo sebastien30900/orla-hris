@@ -1,4 +1,4 @@
--- Vela, migration 0006: benchmark across customer companies.
+-- Orla, migration 0006: benchmark across customer companies.
 -- Principle: no query ever reads the HR data of more than one tenant.
 -- 1. Each tenant that enabled the benchmark publishes its own aggregated KPIs every night
 --    (already above the internal thresholds: 5 people, 10 for pay data) into benchmark.contribution.
@@ -8,8 +8,8 @@
 -- 3. Tenants read benchmark.peer_stat, which contains no tenant identifier.
 -- "Give to get" rule: only contributing tenants can see their peers.
 
-alter table vela.tenant
-  add column sector text,                       -- sector code (NAF, the French industry classification, or Vela's own), e.g. 'software'
+alter table orla.tenant
+  add column sector text,                       -- sector code (NAF, the French industry classification, or Orla's own), e.g. 'software'
   add column headcount_band text check (headcount_band in ('1-49','50-199','200-499','500-999','1000-4999','5000+')),
   add column benchmark_opt_in boolean not null default false,
   add column benchmark_opt_in_at timestamptz;   -- dated contractual consent, revocable
@@ -17,8 +17,8 @@ alter table vela.tenant
 create schema if not exists benchmark;
 
 do $$ begin
-  if not exists (select 1 from pg_roles where rolname = 'vela_benchmark') then
-    create role vela_benchmark nologin;          -- role of the aggregation job, with no access to HR data
+  if not exists (select 1 from pg_roles where rolname = 'orla_benchmark') then
+    create role orla_benchmark nologin;          -- role of the aggregation job, with no access to HR data
   end if;
 end $$;
 
@@ -33,12 +33,12 @@ insert into benchmark.comparable_kpi(kpi_code, unit) values
   ('training_access_rate', 'percent'), ('promotion_rate', 'percent'), ('compa_ratio', 'ratio'),
   ('gender_pay_gap_rate', 'percent'), ('payroll_cost_per_revenue_rate', 'percent'), ('span_of_control_ratio', 'ratio'),
   ('engagement_favorable_rate', 'percent');
-grant usage on schema benchmark to vela_app, vela_benchmark;
-grant select on benchmark.comparable_kpi to vela_app, vela_benchmark;
+grant usage on schema benchmark to orla_app, orla_benchmark;
+grant select on benchmark.comparable_kpi to orla_app, orla_benchmark;
 
 -- Contributions: one row per tenant, KPI and period. Written under RLS by the tenant itself.
 create table benchmark.contribution (
-  tenant_id     uuid not null default vela.current_tenant(),
+  tenant_id     uuid not null default orla.current_tenant(),
   kpi_code      text not null references benchmark.comparable_kpi,  -- ratios and percentages only
   period        text not null,                 -- e.g. 2026-11 or 2026-Q4
   dimension     text not null default 'all',   -- e.g. all, job_family:product
@@ -49,13 +49,13 @@ create table benchmark.contribution (
 );
 alter table benchmark.contribution enable row level security;
 alter table benchmark.contribution force row level security;
-create policy own_rows on benchmark.contribution to vela_app
-  using (tenant_id = vela.current_tenant()) with check (tenant_id = vela.current_tenant());
-create policy aggregator on benchmark.contribution to vela_benchmark using (true);
-grant usage on schema benchmark to vela_app, vela_benchmark;
-grant select, insert, update, delete on benchmark.contribution to vela_app;
-grant select on benchmark.contribution to vela_benchmark;
-grant select on vela.tenant to vela_benchmark;
+create policy own_rows on benchmark.contribution to orla_app
+  using (tenant_id = orla.current_tenant()) with check (tenant_id = orla.current_tenant());
+create policy aggregator on benchmark.contribution to orla_benchmark using (true);
+grant usage on schema benchmark to orla_app, orla_benchmark;
+grant select, insert, update, delete on benchmark.contribution to orla_app;
+grant select on benchmark.contribution to orla_benchmark;
+grant select on orla.tenant to orla_benchmark;
 
 -- Peer statistics: no tenant identifier, readable by every contributing tenant.
 create table benchmark.peer_stat (
@@ -69,20 +69,20 @@ create table benchmark.peer_stat (
   computed_at    timestamptz not null default now(),
   primary key (kpi_code, period, dimension, sector, headcount_band)
 );
-grant usage on schema benchmark to vela_app;
-grant select on benchmark.peer_stat to vela_app;
-grant select, insert, update, delete on benchmark.peer_stat to vela_benchmark;
+grant usage on schema benchmark to orla_app;
+grant select on benchmark.peer_stat to orla_app;
+grant select, insert, update, delete on benchmark.peer_stat to orla_benchmark;
 
--- Peer computation, called every night by the job (vela_benchmark role).
+-- Peer computation, called every night by the job (orla_benchmark role).
 -- security definer: runs with the migration owner's privileges; only returns a count.
 create or replace function benchmark.refresh_peer_stats(p_period text) returns int
-language plpgsql security definer set search_path = benchmark, vela, pg_temp as $$
+language plpgsql security definer set search_path = benchmark, orla, pg_temp as $$
 declare n int;
 begin
   delete from benchmark.peer_stat where period = p_period;
   with c as (
     select c.*, t.sector, t.headcount_band
-    from benchmark.contribution c join vela.tenant t on t.id = c.tenant_id
+    from benchmark.contribution c join orla.tenant t on t.id = c.tenant_id
     where c.period = p_period and t.benchmark_opt_in and t.sector is not null and t.headcount_band is not null
   ),
   segments as (
@@ -108,7 +108,7 @@ begin
   return n;
 end $$;
 revoke execute on function benchmark.refresh_peer_stats(text) from public;
-grant execute on function benchmark.refresh_peer_stats(text) to vela_benchmark;
+grant execute on function benchmark.refresh_peer_stats(text) to orla_benchmark;
 
 -- Peers of the current tenant for a KPI, at the finest level that has enough companies:
 -- sector and size, then sector (all sizes), then size (all sectors), then all companies.
@@ -118,8 +118,8 @@ create or replace function benchmark.peers(p_kpi text, p_period text, p_dimensio
 returns table (level text, sector text, headcount_band text, companies int, p25 numeric, median numeric, p75 numeric)
 language sql stable as $$
   with me as (
-    select t.sector, t.headcount_band from vela.tenant t
-    where t.id = vela.current_tenant() and t.benchmark_opt_in
+    select t.sector, t.headcount_band from orla.tenant t
+    where t.id = orla.current_tenant() and t.benchmark_opt_in
   ), candidates as (
     select 1 as rank, 'sector_and_size' as level, me.sector, me.headcount_band from me
     union all select 2, 'sector', me.sector, '*' from me
@@ -132,5 +132,5 @@ language sql stable as $$
    and s.sector = c.sector and s.headcount_band = c.headcount_band
   order by c.rank limit 1
 $$;
-grant execute on function benchmark.peers(text, text, text) to vela_app;
+grant execute on function benchmark.peers(text, text, text) to orla_app;
 

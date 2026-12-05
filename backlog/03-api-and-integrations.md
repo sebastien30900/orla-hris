@@ -1,6 +1,6 @@
 # API and integrations
 
-Golden rule: anything the Vela interface does, a third-party service can do through the API, with the same checks. There is no hidden "internal" API.
+Golden rule: anything the Orla interface does, a third-party service can do through the API, with the same checks. There is no hidden "internal" API.
 
 ## Conventions
 
@@ -43,7 +43,7 @@ Delivery format: signed JSON POST following the Standard Webhooks specification 
 
 | Integration | Approach |
 |---|---|
-| Payroll (Silae, ADP, Sage, UK payroll) | Export builder: field selection, simple transformations (concatenation, code mapping, date format), triggered by event or on a schedule, CSV drop on SFTP or API call. Checked by Vela before each send. |
+| Payroll (Silae, ADP, Sage, UK payroll) | Export builder: field selection, simple transformations (concatenation, code mapping, date format), triggered by event or on a schedule, CSV drop on SFTP or API call. Checked by Orla before each send. |
 | SSO and directory | OIDC and SAML through the identity provider; SCIM in the enterprise release. |
 | Calendar and email | Google Workspace and Microsoft 365 for interview slots and emails. |
 | Job multiposting | Connectors to job boards, through an aggregator at first. |
@@ -52,4 +52,4 @@ Delivery format: signed JSON POST following the Standard Webhooks specification 
 
 ## Why it is a selling point
 
-For a CIO, the documented public API, signed webhooks and versioned OpenAPI contract are proof that Vela will not become a silo. For a CFO, the AI-checked payroll export reduces payroll errors. For an enterprise account, the same contract makes it possible to plug Vela into an existing ecosystem (Workday or SuccessFactors for part of the group, for example).
+For a CIO, the documented public API, signed webhooks and versioned OpenAPI contract are proof that Orla will not become a silo. For a CFO, the AI-checked payroll export reduces payroll errors. For an enterprise account, the same contract makes it possible to plug Orla into an existing ecosystem (Workday or SuccessFactors for part of the group, for example).

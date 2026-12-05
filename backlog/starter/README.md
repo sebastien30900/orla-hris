@@ -1,4 +1,4 @@
-# Vela starter code
+# Orla starter code
 
 First state of the product repository. Everything here runs and is tested.
 
@@ -24,7 +24,7 @@ apps/api        Fastify + zod API: OpenAPI 3.1 at /openapi.json, documentation a
 docker compose up -d db
 PGHOST=localhost PGUSER=postgres PGPASSWORD=postgres ./db/run-tests.sh
 cd apps/api && npm ci
-export DATABASE_URL=postgresql://postgres:postgres@localhost:5432/vela_test
+export DATABASE_URL=postgresql://postgres:postgres@localhost:5432/orla_test
 npm test          # 6 API tests on the Orféo seed
 npm run dev       # http://localhost:3000/docs
 ```
@@ -41,8 +41,8 @@ The assistant (/v1/assistant/messages) calls Claude: it needs a key (`ANTHROPIC_
 
 ## Rules to keep
 
-- Every business table: tenant_id, then `call vela.secure_tables()` at the end of the migration.
+- Every business table: tenant_id, then `call orla.secure_tables()` at the end of the migration.
 - Every read: asOf parameter. Every business write: effectiveDate, reason, dryRun, emit().
-- Every list of people: join on vela.visible_people().
+- Every list of people: join on orla.visible_people().
 - Every route useful to the assistant: operationId, clear summary, config.agent with tier and mutating.
 - No model call outside src/ai/gateway.ts.

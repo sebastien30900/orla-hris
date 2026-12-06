@@ -1,3 +1,4 @@
+import { ChatApplyModal } from '../veille6';
 import { SEEDED_JOBS } from '../data';
 import { ThinPipeline } from '../proactive';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -265,8 +266,9 @@ function JobView({ job }: { job: Job }) {
 }
 
 function AdTab({ job, onPublish, readOnly }: { job: Job; onPublish: () => void; readOnly: boolean }) {
-  const { act } = useStore();
+  const { s, act } = useStore();
   const [edit, setEdit] = useState(false);
+  const [site, setSite] = useState(false);
   const b = job.body;
   const g = gradeOf(job.grade)!;
   return (
@@ -303,7 +305,9 @@ function AdTab({ job, onPublish, readOnly }: { job: Job; onPublish: () => void; 
             <button className="btn" onClick={() => setEdit(!edit)}>{edit ? 'Terminer' : 'Modifier'}</button>
             {job.status === 'brouillon' && <button className="btn primary" onClick={onPublish}>Choisir les canaux</button>}
           </div>}
+          {job.status === 'publiee' && s.config.chatApply?.on && <button className="btn" style={{ alignSelf: 'flex-start' }} onClick={() => setSite(true)} data-testid="ca-open"><span className="ai-chip">IA</span>Candidater avec Orla, vu par le candidat</button>}
         </div>
+        {site && <ChatApplyModal job={job} onClose={() => setSite(false)} />}
         <VisibilityCard job={job} readOnly={readOnly} />
         <div className="card"><h4 style={{ marginBottom: 6 }}>Positions couvertes</h4><PositionsList ids={job.positionIds} /></div>
       </div>

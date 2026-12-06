@@ -152,7 +152,7 @@ export interface Candidate {
   company: string;
   location: string;
   years: number;
-  source: 'LinkedIn' | 'Welcome to the Jungle' | 'Indeed' | 'Approche directe' | 'Cooptation' | 'Mobilité interne';
+  source: 'LinkedIn' | 'Welcome to the Jungle' | 'Indeed' | 'Approche directe' | 'Cooptation' | 'Mobilité interne' | 'Site carrière';
   /** Collaborateur d'Orféo qui candidate en mobilité interne. */
   internal?: string;
   stars: number;
@@ -337,6 +337,20 @@ export const DEFAULT_CONFIG = {
   workforcePlan: { on: true, loaded: 1.45, hireMonth: 6 },
   /** Serveur MCP : Orla dans les assistants IA de l'entreprise. */
   mcp: { on: true, clients: { claude: true, chatgpt: true, copilot: false } as Record<string, boolean>, write: true },
+  /** Veille du 6 déc. 2026 : simplifications (profil en onglets, chronologie unique du périmètre, choix rapide du type d'absence). */
+  simple6: { profileTabs: 'mobile' as 'mobile' | 'partout' | 'jamais', scopeTimeline: true, absenceQuick: true },
+  /** Questions récurrentes : Orla rejoue une question au rythme choisi. */
+  recurring: { on: true, channels: { orla: true, mail: true, slack: false, teams: false } as Record<string, boolean>, max: 5 },
+  /** Répétition d'un entretien difficile, Orla joue le collaborateur. */
+  rehearsal: { on: true, scenarios: { promo: true, perf: true, feedback: true, reorg: true } as Record<string, boolean> },
+  /** Preuves de travail venant des outils (consentement de chaque collaborateur). */
+  workEvidence: { on: true, tools: { jira: true, notion: true, slack: true, github: false } as Record<string, boolean> },
+  /** Titres de séjour et droit au travail : alertes avant expiration, par pays. */
+  rightToWork: { on: true, days: { FR: [90, 60, 30], UK: [90, 60, 30] } as Record<string, number[]>, manager: true },
+  /** Veille légale reliée au paramétrage. */
+  legalWatch: { on: true, countries: { FR: true, UK: true } as Record<string, boolean>, themes: { absences: true, paie: true, contrats: true, temps: true } as Record<string, boolean> },
+  /** Candidature en conversation sur le site carrière. */
+  chatApply: { on: true, cvRequired: false },
   /** Relance des validations en attente depuis plus de N jours (option de l'administration). */
   staleApprovals: { on: true, days: 5 },
   /** Objectifs individuels reliés aux priorités de l'entreprise (option de l'administration). */

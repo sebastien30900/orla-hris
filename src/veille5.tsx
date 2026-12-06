@@ -13,6 +13,7 @@ import { DATA, DEPTS, A, active, BANDS } from './reporting/engine';
 import { addDays, fmtDate } from './util';
 import { t as tr } from './i18n';
 import './veille5.css';
+import { workEvidenceParts } from './veille6';
 
 const nameOf = (s: State, id?: string) => orgPeople(s).find(p => p.id === id)?.name ?? TEAM_ALL.find(p => p.id === id)?.name ?? '';
 const firstOf = (n: string) => n.split(' ')[0];
@@ -163,6 +164,7 @@ export function evidenceDraft(s: State, pid: string, objs: { title: string; pct?
     parts.push(`${fn} est à 80 % ou plus sur ${reached} de ses ${scored.length} objectifs, avec un beau résultat sur « ${best.title} » ${ref('Objectif', best.title, `${best.pct} %`)}.`);
     if (weak !== best && weak.pct < 70) parts.push(`« ${weak.title} » reste en retrait ${ref('Objectif', weak.title, `${weak.pct} %`)} et sera une priorité du prochain semestre.`);
   }
+  if (s.config.workEvidence?.on) parts.push(...workEvidenceParts(s, pid, ref));
   if (c.feedback) {
     const fb = (s.objectives[pid] ?? []).flatMap(o => o.feedback.filter(f => f.status === 'recu' && f.text));
     if (fb[0]) parts.push(`Ses collègues soulignent sa coordination avec les équipes ${ref('Feedback', `${nameOf(s, fb[0].who)} : « ${fb[0].text} »`)}.`);

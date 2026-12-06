@@ -15,6 +15,7 @@ import { CompanyGoals } from '../teamGoals';
 import { ScopeForms } from './Forms';
 import { ExportMenu } from '../ExportMenu';
 import { orgPptx, saveFile, PPTX_MIME } from '../office';
+import { LANG } from '../i18n';
 
 const num1 = (v: number | null) => (v === null ? 'n/a' : v.toFixed(1).replace('.', ','));
 
@@ -28,6 +29,7 @@ export function Scope() {
   const [kinds, setKinds] = useState<Set<EvKind>>(new Set());
   const [chat, setChat] = useState<null | 'position' | 'reorg'>(null);
   const [all, setAll] = useState(false);
+  const [showPast, setShowPast] = useState(false);
   const depts = hrbp ? ['Produit', 'Tech'] : null;
   const people = orgPeople(s).filter(p => !(p.exitDate && p.exitDate < s.today));
   const inScope = (id: string) => { const p = orgPeople(s).find(x => x.id === id) ?? byId(id); return !depts || (p && depts.includes(p.dept)); };
@@ -40,6 +42,8 @@ export function Scope() {
   const past = evs.filter(e => e.date < s.today && e.date >= from && fk(e)).reverse();
   const next = evs.filter(e => e.date >= s.today && e.date <= to && fk(e));
   const todo = evs.filter(e => actionFor(e, s) && e.date >= s.today && e.date <= addDays(s.today, 45));
+  // Chronologie unique : événements à venir sur la période et actions à traiter, sans doublon.
+  const line = [...next, ...todo.filter(e => !next.includes(e) && fk(e))].sort((a, b) => a.date.localeCompare(b.date));
   const evRows = (l: Ev[]) => l.map(e => { const p = orgPeople(s).find(x => x.id === e.who) ?? byId(e.who); return [e.date, EV_L[e.kind], e.title, p?.name, p?.title, p?.dept, e.detail, actionFor(e, s)?.label]; });
   const EVH = ['Date', 'Type', 'Événement', 'Collaborateur', 'Poste', 'Département', 'Détail', 'Action RH'];
   const orgRows = () => { const all = orgPeople(s); const l = hrbp ? named : people; return [{ name: 'Organigramme', rows: [['Nom', 'Poste', 'Département', 'Site', 'Manager', 'Date d’entrée'], ...l.map(p => [p.name, p.title, p.dept, p.location, all.find(m => m.id === p.managerId)?.name, p.hireDate])] }]; };
@@ -99,9 +103,29 @@ export function Scope() {
             <button className="btn sm" onClick={() => act.go('reporting', 'scope')}>Reporting</button>
             <button className="btn sm" onClick={() => act.go('benchmark')}>Compensation</button>
             <button className="btn sm" onClick={() => act.go('positions')}>Positions</button>
+            {s.config.rightToWork?.on && <button className="btn sm" onClick={() => act.go('sejour')} data-testid="sc-rtw">Titres de séjour</button>}
           </div>
         </section>
 
+        {s.config.simple6?.scopeTimeline ? (
+          <section className="card" id="sc-todo" data-testid="sc-timeline">
+            <div className="card-h" style={{ flexWrap: 'wrap', gap: 8 }}>
+              <h3>Chronologie {todo.length > 0 && <span className="todo-n" style={{ marginLeft: 6 }}>{todo.length}</span>}</h3>
+              <div className="row" style={{ gap: 8 }}>
+                <div className="seg" role="group" aria-label="Période" style={{ marginTop: 0 }}>
+                  <button className={span === 1 ? 'on' : ''} onClick={() => setSpan(1)}>Mois</button>
+                  <button className={span === 3 ? 'on' : ''} onClick={() => setSpan(3)}>Trimestre</button>
+                </div>
+                <ExportMenu file={span === 1 ? 'orfeo_evenements_mois' : 'orfeo_evenements_trimestre'} sheets={() => [{ name: 'À venir', rows: [EVH, ...evRows(line)] }, { name: span === 1 ? 'Mois passé' : 'Trimestre passé', rows: [EVH, ...evRows([...past].reverse())] }]} />
+              </div>
+            </div>
+            <div className="chips" style={{ marginBottom: 12 }}>
+              {usedKinds.map(kd => <button key={kd} className={'chip' + (kinds.has(kd) ? ' on' : '')} onClick={() => { const n = new Set(kinds); n.has(kd) ? n.delete(kd) : n.add(kd); setKinds(n); }}>{EV_ICO[kd]} {EV_L[kd]}</button>)}
+            </div>
+            {line.length ? <ul className="ev-list tl-l">{line.map((e, i) => <EvRow key={i} e={e} tag={actionFor(e, s) ? 'todo' : 'info'} />)}</ul> : <p className="faint">Rien sur la période.</p>}
+            <div className="tl-past">{showPast ? <><h4>{span === 1 ? 'Le mois passé' : 'Le trimestre passé'}</h4><ul className="ev-list">{past.map((e, i) => <EvRow key={i} e={e} />)}</ul><button className="link sm" onClick={() => setShowPast(false)}>Replier</button></> : <button className="link sm" onClick={() => setShowPast(true)} data-testid="sc-past">{LANG === 'en' ? `${span === 1 ? 'Last month' : 'Last quarter'}: ${past.length} event${past.length > 1 ? 's' : ''} ›` : `${span === 1 ? 'Le mois passé' : 'Le trimestre passé'} : ${past.length} événement${past.length > 1 ? 's' : ''} ›`}</button>}</div>
+          </section>
+        ) : <>
         {todo.length > 0 && (
           <section className="card" id="sc-todo">
             <div className="card-h"><h3>À traiter <span className="todo-n" style={{ marginLeft: 6 }}>{todo.length}</span></h3><span className="row" style={{ gap: 8 }}><span className="faint">Dans les 45 prochains jours</span><ExportMenu file="orfeo_a_traiter" sheets={() => [{ name: 'À traiter', rows: [EVH, ...evRows(todo)] }]} /></span></div>
@@ -129,6 +153,7 @@ export function Scope() {
           </div>
         </section>
 
+        </>}
       </>}
 
       {tab === 'orga' && (
@@ -225,7 +250,7 @@ function HrAction({ e, a, onClose }: { e: Ev; a: HrA; onClose: () => void }) {
   );
 }
 
-function EvRow({ e, action }: { e: Ev; action?: boolean }) {
+function EvRow({ e, action, tag }: { e: Ev; action?: boolean; tag?: 'todo' | 'info' }) {
   const { s, act } = useStore();
   const [open, setOpen] = useState(false);
   const cfgA = actionFor(e, s);
@@ -235,7 +260,7 @@ function EvRow({ e, action }: { e: Ev; action?: boolean }) {
     <li className="ev">
       <span className={'ev-ico ' + EV_TONE[e.kind]} aria-hidden="true">{EV_ICO[e.kind]}</span>
       <div className="ev-b">
-        <span className="faint num">{fmtDate(e.date, { short: true })} · {EV_L[e.kind]}</span>
+        <span className="faint num">{fmtDate(e.date, { short: true })} · {EV_L[e.kind]}{tag && <span className={'pill tl-tag ' + (tag === 'todo' ? 'warn' : '')} style={{ marginLeft: 6 }}>{tag === 'todo' ? 'À traiter' : 'Info'}</span>}</span>
         <b>{e.title}</b>
         {p && <button className="link sm ev-name" onClick={() => act.go('profil', p.id)}>{p.name}, {p.title}</button>}
         {e.detail && <small className="faint">{e.detail}</small>}

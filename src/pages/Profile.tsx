@@ -24,6 +24,9 @@ import { recentChange, fieldChanges, FieldKey, FIELD_L, VIA_L, tx, nameOf } from
 import { LANG } from '../i18n';
 import { AppliedCard, appliedHist, useApplied } from '../comp/ProfileComp';
 import { fmt as fmtCur } from '../comp/model';
+import { useNarrow } from '../simplify';
+import { profileTabsOn, WorkToolsCard } from '../veille6';
+import { meOf } from '../selfservice';
 
 const EV2STEP: Partial<Record<EvKind, Step['kind']>> = { promo: 'promo', mobilite: 'mobilite', essai: 'contrat', maternite: 'poste', paternite: 'poste', retour: 'poste', contrat: 'contrat', depart: 'poste', demission: 'poste' };
 
@@ -46,6 +49,9 @@ export function ProfilePage() {
   const [hist, setHist] = useState<{ f?: FieldKey } | null>(null);
   useEffect(() => { const h = (e: Event) => setHist({ f: (e as CustomEvent).detail?.f }); window.addEventListener('orla-field-history', h); return () => window.removeEventListener('orla-field-history', h); }, []);
   const applied = useApplied(s.pageArg ?? selfId ?? '');
+  const narrow = useNarrow();
+  const [ptab, setPtab] = useState('ess');
+  useEffect(() => setPtab('ess'), [s.pageArg]);
   if (!p) return <><button className="btn ghost sm" onClick={() => act.go(back, backArg)}>← {backL}</button><p className="faint">Dossier introuvable.</p></>;
   // Dossier complet : RH, direction, la personne elle-même et sa ligne managériale. Sinon, profil public.
   const me = ROLE_PERSON[s.role];
@@ -61,6 +67,7 @@ export function ProfilePage() {
   const tenTxt = ten < 0 ? `arrive dans ${-ten} jours` : `${Math.floor(ten / 365.25)} an(s) et ${Math.floor((ten % 365.25) / 30.44)} mois`;
   const g = GRADES.find(x => x.code === F.grade);
   const cr = compa(F.salary, F.grade);
+  const tabbed = profileTabsOn(s, narrow);
   const jump = (id: string) => document.getElementById('pl-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   return (
@@ -92,9 +99,23 @@ export function ProfilePage() {
         </div>
       </div>
 
-      <nav className="pf-nav" aria-label="Portlets">{PORTLETS.filter(([id]) => id !== 'talent' || canSeeTalent(s, p.id, me) || canEditRisk(s, p.id, me)).map(([id, l]) => <button key={id} className="chip" onClick={() => jump(id)}>{l}</button>)}</nav>
+      <nav className={'pf-nav' + (tabbed ? ' tabs6' : '')} aria-label="Portlets">{tabbed && <button className={'chip' + (ptab === 'ess' ? ' on' : '')} onClick={() => setPtab('ess')} data-testid="pf-tab-ess">L’essentiel</button>}{PORTLETS.filter(([id]) => id !== 'talent' || canSeeTalent(s, p.id, me) || canEditRisk(s, p.id, me)).map(([id, l]) => <button key={id} className={'chip' + (tabbed && ptab === id ? ' on' : '')} data-testid={'pf-tab-' + id} onClick={() => (tabbed ? setPtab(id) : jump(id))}>{l}</button>)}</nav>
 
-      <div className="pf-grid">
+      {tabbed && ptab === 'ess' && (
+        <section className="card col" data-testid="pf-ess">
+          <h3>L’essentiel</h3>
+          <div className="pf-ess">
+            <div className="pf-k"><small className="faint">Poste</small><b>{t(p.title)}</b><small className="faint">{p.dept} · {p.location}</small></div>
+            <div className="pf-k"><small className="faint">Manager</small><b>{mgr ? mgr.name : 'n/a'}</b><small className="faint">{tenTxt}</small></div>
+            {mine ? <div className="pf-k"><small className="faint">Congés payés</small><b className="num">{`${meOf(s).cp.left} ${LANG === 'en' ? 'd' : 'j'}`}</b><small className="faint">{LANG === 'en' ? `RTT: ${meOf(s).rtt.left} d` : `RTT : ${meOf(s).rtt.left} j`}</small></div> : <div className="pf-k"><small className="faint">Contrat</small><b>{F.contract}</b><small className="faint">{F.fte}</small></div>}
+            <div className="pf-k"><small className="faint">À faire</small><b className="num">{s.forms.filter(f => f.person === p.id && !f.past && (mine ? f.selfStatus !== 'termine' : f.mgrStatus !== 'termine')).length}</b><small className="faint">formulaire(s) en cours</small></div>
+          </div>
+          <small className="faint">Pour modifier, ouvre une rubrique et touche ✎, ou dis à Orla : « change mon numéro de téléphone ».</small>
+        </section>
+      )}
+      {tabbed && ptab !== 'ess' && <style>{`.pf-grid.tabbed > *:not(#pl-${ptab}) { display: none; } .pf-grid.tabbed { grid-template-columns: 1fr; }`}</style>}
+
+      <div className={'pf-grid' + (tabbed ? ' tabbed' : '')} style={tabbed && ptab === 'ess' ? { display: 'none' } : undefined}>
         <Portlet id="pub" title="Profil public" ico="◉">
           <PubCard p={p} editable={mine} />
           <div className="pf-sub">Dans l’organigramme</div>
@@ -106,6 +127,7 @@ export function ProfilePage() {
           <div className="pf-sub">{mine ? 'Mes envies d’évolution' : 'Envies d’évolution'}</div>
           <AspirationCard who={p.id} mine={mine} />
           {mine && s.talent.cfg.mobility && <><div className="pf-sub">Offres internes pour toi</div><OffersList who={p.id} /></>}
+          {mine && s.config.workEvidence?.on && <><div className="pf-sub">Mes outils reliés</div><WorkToolsCard who={p.id} /></>}
         </Portlet>
 
         <Portlet id="job" title="Job" ico="▦">

@@ -20,6 +20,11 @@ const hueOf = (s: ReturnType<typeof useStore>['s'], id: string) => personOf(s, i
 /** Niveau : trois crans, lisibles d'un coup d'oeil. */
 export const LevelDots = ({ l }: { l: number }) => <span className="sk-lv" title={levelL(l)} aria-label={levelL(l)}>{[1, 2, 3].map(i => <i key={i} className={i <= l ? 'on' : ''} />)}<span>{levelL(l)}</span></span>;
 
+/** Niveau modifiable d'un toucher : chaque point fixe le niveau (simplification du 6 déc.). */
+export const PickDots = ({ l, name, onPick }: { l: number; name: string; onPick: (l: Level) => void }) => (
+  <span className="sk-lv pick" role="group" aria-label={`Niveau en ${name}`} data-testid="sk-pick">{([1, 2, 3] as Level[]).map(i => <button key={i} type="button" className="sk-dot" aria-label={levelL(i)} aria-pressed={i <= l} onClick={() => onPick(i)}><i className={i <= l ? 'on' : ''} /></button>)}<span>{levelL(l)}</span></span>
+);
+
 /** Preuves en pastilles : recommandations, manager, test. */
 export function ProofPills({ p }: { p: Proof }) {
   return (
@@ -75,7 +80,7 @@ export function SkillsCard({ who, mine }: { who: string; mine: boolean }) {
             <li key={k.name} className={'sk-row' + (isOpen ? ' open' : '')}>
               <div className="sk-main">
                 <button className="sk-name" onClick={() => setOpen(isOpen ? null : k.name)} aria-expanded={isOpen}>{k.name}</button>
-                {mine ? <select className="input sk-sel" value={k.level} aria-label={`Niveau en ${k.name}`} onChange={e => act.setSkill(who, k.name, Number(e.target.value) as Level)}>{[1, 2, 3].map(l => <option key={l} value={l}>{levelL(l)}</option>)}</select> : <LevelDots l={k.level} />}
+                {mine ? (s.config.simple6?.profileTabs === 'jamais' ? <select className="input sk-sel" value={k.level} aria-label={`Niveau en ${k.name}`} onChange={e => act.setSkill(who, k.name, Number(e.target.value) as Level)}>{[1, 2, 3].map(l => <option key={l} value={l}>{levelL(l)}</option>)}</select> : <PickDots l={k.level} name={k.name} onPick={l => act.setSkill(who, k.name, l)} />) : <LevelDots l={k.level} />}
                 <ProofPills p={p} />
                 {canEndorse && <button className={'btn sm' + (p.endorse.some(e => e.from === me) ? ' ghost' : '')} onClick={() => setEndorse(k.name)}>{p.endorse.some(e => e.from === me) ? '✓ Recommandée' : 'Recommander'}</button>}
               </div>

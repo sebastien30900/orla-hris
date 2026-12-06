@@ -9,6 +9,7 @@ import { personById } from './data';
 import { norm } from './util';
 import { LANG } from './i18n';
 import { openOneOnOne, oneOnOnePrep, planRows } from './veille5';
+import { parseRecurring, addRecurring, recAnswer, recOf, openRehearsal, rtwRows, lawPending } from './veille6';
 
 const L = (fr: string, en: string) => (LANG === 'en' ? en : fr);
 const pl = (n: number, w: string) => `${n} ${w}${n > 1 ? 's' : ''}`;
@@ -123,6 +124,53 @@ function mcp(t: string, c: VCtx): VReply | null {
   return { text: L(`Le serveur MCP est ${s.config.mcp?.on ? 'actif' : 'désactivé'}. Je t’ouvre la page pour choisir les assistants autorisés et tester une question.`, `The MCP server is ${s.config.mcp?.on ? 'on' : 'off'}. Opening the page so you can pick the allowed assistants and test a question.`) };
 }
 
+
+// ----- Veille du 6 décembre -----
+function recurring(t: string, c: VCtx): VReply | null {
+  const { s, act } = c;
+  if (!s.config.recurring?.on) return null;
+  if (/(mes )?questions? recurrentes?|recurring questions?/.test(t) && !/^(chaque|tous|toutes|every)/.test(t)) {
+    act.go('rendezvous');
+    const l = recOf(s).filter(x => x.active);
+    return { text: L(`Tu as ${pl(l.length, 'question récurrente')} active${l.length > 1 ? 's' : ''}. Je t’ouvre la liste.`, `You have ${l.length} active recurring question${l.length > 1 ? 's' : ''}. Opening the list.`) };
+  }
+  const r = parseRecurring(t);
+  if (!r || r.q.length < 6) return null;
+  addRecurring(s, act, r.q, r.freq);
+  const when = r.freq === 'vendredi' ? L('chaque vendredi à 16 h', 'every Friday at 4 pm') : r.freq === 'mois' ? L('le 1er de chaque mois', 'on the 1st of each month') : L('chaque lundi à 8 h', 'every Monday at 8 am');
+  return { text: L(`C’est noté. Je te l’envoie ${when}, dans Orla et par mail. Aperçu : ${recAnswer(s, r.q)}`, `Noted. I will send it ${when}, in Orla and by email. Preview: ${recAnswer(s, r.q)}`), links: [{ label: L('Mes questions récurrentes', 'My recurring questions'), run: () => act.go('rendezvous') }] };
+}
+
+function rehearsal(t: string, c: VCtx): VReply | null {
+  if (!/(entraine|entrainer|repete|repeter|repetition|rehearse|practi[cs]e).{0,60}(entretien|annonce|annoncer|refus|feedback|conversation|avec)/.test(t)) return null;
+  const { s } = c;
+  if (!s.config.rehearsal?.on || s.role !== 'manager') return null;
+  const p = orgPeople(s).filter(x => x.managerId === 'marc').find(x => new RegExp(`\\b${norm(x.name.split(' ')[0])}\\b`).test(t)) ?? orgPeople(s).find(x => x.id === 'hugo');
+  if (!p) return null;
+  openRehearsal(p.id);
+  return { text: L(`Je joue ${p.name.split(' ')[0]} à partir de son dossier. Choisis la situation, puis commence par annoncer le sujet.`, `I will play ${p.name.split(' ')[0]} from their file. Pick the situation, then start by stating the topic.`) };
+}
+
+function rightToWork(t: string, c: VCtx): VReply | null {
+  if (!/titres? de sejour|right to work|droit au travail|residence permit|visa/.test(t)) return null;
+  const { s, act } = c;
+  if (!s.config.rightToWork?.on || !['rh', 'hrbp', 'drh'].includes(s.role)) return null;
+  act.go('sejour');
+  const due = rtwRows(s).filter(r => r.tone !== 'good');
+  if (!due.length) return { text: L('Tous les titres de séjour et droits au travail sont en règle.', 'All residence permits and right to work checks are valid.') };
+  return { text: L(`${pl(due.length, 'dossier')} à suivre : ${due.map(r => `${personById(r.pid)?.name ?? orgPeople(s).find(p => p.id === r.pid)?.name ?? r.pid}${r.exp ? `, expire dans ${r.left} jours` : ', pièce à déposer'}`).join(' ; ')}. Je peux relancer depuis la liste.`, `${due.length} file${due.length > 1 ? 's' : ''} to follow up: ${due.map(r => `${personById(r.pid)?.name ?? orgPeople(s).find(p => p.id === r.pid)?.name ?? r.pid}${r.exp ? `, expires in ${r.left} days` : ', document to upload'}`).join('; ')}. I can send reminders from the list.`) };
+}
+
+function legal(t: string, c: VCtx): VReply | null {
+  if (!/(loi|legislation|legal|law).{0,40}(change|chang|nouveau|nouvelle|veille)|chang.{0,30}\b(loi|law|legislation)\b|veille legale|legal watch|changements? (de la )?loi/.test(t)) return null;
+  const { s, act } = c;
+  if (!s.config.legalWatch?.on || !['rh', 'drh'].includes(s.role)) return null;
+  act.go('parametrage', 'politiques/veille');
+  const l = lawPending(s);
+  if (!l.length) return { text: L('Ton paramétrage est à jour des derniers changements de loi suivis.', 'Your setup is up to date with the latest tracked law changes.') };
+  return { text: L(`${pl(l.length, 'changement')} de loi à régler : ${l.map(x => x.title).join(' ; ')}. Je t’ouvre la proposition d’alignement.`, `${l.length} law change${l.length > 1 ? 's' : ''} to adjust: ${l.map(x => x.title).join('; ')}. Opening the proposal.`) };
+}
+
 export function veilleVoice(t: string, c: VCtx): VReply | null {
-  return calibration(t, c) ?? stale(t, c) ?? pool(t, c) ?? payroll(t, c) ?? priorities(t, c) ?? oneOnOne(t, c) ?? workforce(t, c) ?? mcp(t, c);
+  return calibration(t, c) ?? stale(t, c) ?? pool(t, c) ?? payroll(t, c) ?? priorities(t, c) ?? oneOnOne(t, c) ?? workforce(t, c) ?? mcp(t, c) ?? recurring(t, c) ?? rehearsal(t, c) ?? rightToWork(t, c) ?? legal(t, c);
 }

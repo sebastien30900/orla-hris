@@ -171,7 +171,7 @@ function DemoMenu({ moments }: { moments: { d: string; label: string }[] }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="demo-menu demo-block">
-      <div className="demo-h"><span>Mode démo</span><button className={'demo-more' + (open || s.page === 'parcours' ? ' on' : '')} onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Outils de démo">{open ? '▾' : '▸'} Outils</button></div>
+      <div className="demo-h"><span>Mode démo</span><span className="row" style={{ gap: 4 }}><FullscreenButton compact /><button className={'demo-more' + (open || s.page === 'parcours' ? ' on' : '')} onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Outils de démo">{open ? '▾' : '▸'} Outils</button></span></div>
       <DemoPersona />
       {open && <div className="demo-sub">
         <button className="nav-item" onClick={() => act.go('parcours')}><span className="ico">↝</span>Parcours de Leïla</button>
@@ -303,7 +303,7 @@ export function App() {
           <span className="m-brand"><span className="brand-mark" style={{ width: 26, height: 26 }}>O</span>Orla</span>
           <GlobalSearch onAsk={ask} onOpen={() => setAiOpen(true)} />
           {narrow && <DemoPersona compact />}
-          <span className="top-icons">{!narrow && <FullscreenButton compact />}<Bell /><SettingsMenu /></span>
+          <span className="top-icons"><Bell /><SettingsMenu /></span>
         </header>
         <ProxyBanner /><EnvBanner /><KudoHost /><OneOnOneHost /><RehearsalHost /><OfferHost /><ShareHost /><TestHooks />
         <main className="content">{(s.role === 'hrbp' || s.role === 'drh') && TALENT_PAGES.includes(s.page) && <TalentTabs />}{(s.role === 'hrbp' || s.role === 'drh') && COMP_PAGES.includes(s.page) && <div className="talent-tabs" role="tablist" aria-label="Compensation">{([['remu', 'Revue de salaire et bonus'], ['benchmark', 'Benchmark marché']] as const).map(([id, l]) => <button key={id} role="tab" aria-selected={s.page === id} className={s.page === id ? 'on' : ''} onClick={() => act.go(id)}>{l}</button>)}</div>}{page}</main><HelpHeaders />

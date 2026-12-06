@@ -16,6 +16,7 @@ import { FormInst, PERF_L, PERF_D, OBJ_L, OBJ_D, CMP_L, CMP_D, COMPETENCIES, W_O
 import { askVela } from '../askVela';
 import { t } from '../i18n';
 import { TextAI } from './Forms';
+import { scaleOf, ScaleInput, Hint, shortOf, labelOf, NA, ScaleCfg } from '../scales';
 
 type Mode = 'self' | 'mgr' | 'view';
 export type Ans = Record<string, string | number | boolean>;
@@ -90,30 +91,28 @@ export function seedAns(f: FormInst, s: S): Ans {
 }
 
 export function scores(a: Ans, objs: { id: string; w: number }[], who: 'self' | 'mgr') {
-  const on = objs.filter(o => typeof a[`o:${o.id}:${who}`] === 'number');
+  // « Non applicable » (0) compte comme répondu mais n'entre pas dans les moyennes.
+  const ans = objs.filter(o => typeof a[`o:${o.id}:${who}`] === 'number');
+  const on = ans.filter(o => a[`o:${o.id}:${who}`] !== NA);
   const tw = on.reduce((x, o) => x + o.w, 0);
   const obj = tw ? on.reduce((x, o) => x + (a[`o:${o.id}:${who}`] as number) * o.w, 0) / tw : 0;
-  const cs = COMPETENCIES.map(c => a[`c:${c.id}:${who}`]).filter((v): v is number => typeof v === 'number');
+  const all = COMPETENCIES.map(c => a[`c:${c.id}:${who}`]).filter((v): v is number => typeof v === 'number');
+  const cs = all.filter(v => v !== NA);
   const cmp = cs.length ? cs.reduce((x, v) => x + v, 0) / cs.length : 0;
-  return { obj, cmp, objN: on.length, cmpN: cs.length };
+  return { obj, cmp, objN: ans.length, cmpN: all.length };
 }
 
-const Rate = ({ v, on, dis, label, L, D }: { v?: number; on: (n: number) => void; dis?: boolean; label: string; L: string[]; D: string[] }) => (
-  <div className="fd-rate">
-    <div className="seg fd-seg" role="group" aria-label={label}>{[1, 2, 3, 4, 5].map(n => <button key={n} type="button" className={v === n ? 'on' : ''} disabled={dis} onClick={() => on(n)} title={`${n}, ${L[n]} : ${D[n]}`}>{n}</button>)}</div>
-    <small className={'fd-lvl' + (v ? '' : ' faint')}>{v ? L[v] : 'Pas encore noté'}</small>
-  </div>
-);
-
-/** Échelle de notation dépliable : libellé et définition de chaque niveau. */
-const Scale = ({ title, L, D, note, open }: { title: string; L: string[]; D: string[]; note: string; open?: boolean }) => (
-  <details className="fd-scale" open={open}>
+/** Échelle de notation, repliée par défaut : libellé et définition de chaque niveau, ou valeurs réglées par l'admin. */
+const Scale = ({ title, L, D, note, sc }: { title: string; L: string[]; D: string[]; note: string; sc?: ScaleCfg }) => (
+  <details className="fd-scale" data-testid="fd-scale">
     <summary>Comment noter {title} ?</summary>
-    <ol>{[1, 2, 3, 4, 5].map(n => <li key={n}><b className="num">{n}</b><span><b>{L[n]}</b><small>{D[n]}</small></span></li>)}</ol>
+    {sc?.kind === 'valeurs'
+      ? <ul className="fd-vals-help">{sc.values.map(x => <li key={x.label}><b data-noi18n>{labelOf(sc, L, x.score)}</b><small className="faint">{x.score === NA ? t('Exclu des moyennes') : `${t('Compte pour')} ${x.score}/5`}</small></li>)}</ul>
+      : <ol>{[1, 2, 3, 4, 5].map(n => <li key={n}><b className="num">{sc?.kind === 'etoiles' ? '★'.repeat(n) : n}</b><span><b>{L[n]}</b><small>{D[n]}</small></span></li>)}</ol>}
     <p className="faint">{note}</p>
   </details>
 );
-const Other = ({ who, v }: { who: string; v?: unknown }) => typeof v === 'number' ? <span className="pill fd-other" title={PERF_L[v]}>{who} {v}</span> : null;
+const Other = ({ who, v, sc, L }: { who: string; v?: unknown; sc?: ScaleCfg; L?: string[] }) => typeof v === 'number' ? <span className="pill fd-other" title={sc && L ? labelOf(sc, L, v) : PERF_L[v]}>{who} {sc && L ? shortOf(sc, L, v) : v}</span> : null;
 
 /** Choix entre la note calculée et son arrondi, ou une autre note. */
 function ScorePick({ label, sugg, value, onChange, dis, detail }: { label: string; sugg: number; value?: number; onChange: (n: number) => void; dis?: boolean; detail: string }) {
@@ -153,6 +152,7 @@ export function FormDoc({ f, mode, onClose, onProfile, inline }: { f: FormInst; 
   const fn = p?.name.split(' ')[0] ?? '';
   const flow = FLOW[f.tpl], step = flowStep(f);
   const sc = scores(a, objs, 'mgr'), ss = scores(a, objs, 'self');
+  const so = scaleOf(s, 'obj'), scm = scaleOf(s, 'cmp');
   const sugGlobal = sc.obj && sc.cmp ? (Number(a.objScore ?? sc.obj) * W_OBJ + Number(a.cmpScore ?? sc.cmp) * W_CMP) : 0;
   const seniority = p?.hireDate ? Math.max(0, (Date.parse(s.today) - Date.parse(p.hireDate)) / 31557600000) : null;
   const ptype = Number(a['p:type'] ?? (seniority !== null && seniority < 1 ? 1 : 0));
@@ -202,26 +202,27 @@ export function FormDoc({ f, mode, onClose, onProfile, inline }: { f: FormInst; 
       {f.tpl === 'revue' && <>
         <section className="fd-sec">
           <h4>{`1. Objectifs ${f.past ?? '2026'}`} <small className="faint">{objs.length > 1 ? `${objs.length} objectifs pondérés` : '1 objectif'}</small></h4>
-          <Scale title="un objectif" L={OBJ_L} D={OBJ_D} open={editable} note="On note le résultat obtenu, pas l’effort fourni. 3 veut dire que l’objectif est atteint : c’est une bonne note." />
+          <Scale title="un objectif" L={OBJ_L} D={OBJ_D} sc={so} note={so.kind === 'valeurs' ? 'On note le résultat obtenu, pas l’effort fourni. « Atteint » est une bonne note. « Non applicable » sert quand l’objectif est devenu sans objet.' : 'On note le résultat obtenu, pas l’effort fourni. 3 veut dire que l’objectif est atteint : c’est une bonne note.'} />
           {objs.map(o => (
             <div key={o.id} className="fd-item">
-              <div className="fd-item-t"><span>{o.title}</span><small className="faint">Poids {Math.round(o.w * 100)} %{o.pct !== undefined ? ` · avancement ${o.pct} %` : ''}</small></div>
+              <div className="fd-item-t"><span>{o.title}</span><small className="faint">Poids {Math.round(o.w * 100)} %{o.pct !== undefined && !so.progress ? ` · avancement ${o.pct} %` : ''}</small>
+                {so.progress && o.pct !== undefined && <div className="fd-prog" data-testid="fd-prog" title={`Avancement ${o.pct} %`}><div className="bar"><i style={{ width: `${Math.min(100, o.pct)}%` }} /></div><small className="faint num">{o.pct} %</small></div>}</div>
               <div className="fd-item-r">
-                {showMgr && <Other who="Collab." v={a[`o:${o.id}:self`]} />}
-                {mode === 'self' ? <Rate label={o.title} L={OBJ_L} D={OBJ_D} v={a[`o:${o.id}:self`] as number} dis={!canSelf} on={n => set(`o:${o.id}:self`, n)} /> : <Rate label={o.title} L={OBJ_L} D={OBJ_D} v={a[`o:${o.id}:mgr`] as number} dis={!canMgr} on={n => set(`o:${o.id}:mgr`, n)} />}
+                {showMgr && <Other who="Collab." v={a[`o:${o.id}:self`]} sc={so} L={OBJ_L} />}
+                {mode === 'self' ? <ScaleInput sc={so} label={o.title} Lx={OBJ_L} D={OBJ_D} v={a[`o:${o.id}:self`] as number} dis={!canSelf} on={n => set(`o:${o.id}:self`, n)} /> : <ScaleInput sc={so} label={o.title} Lx={OBJ_L} D={OBJ_D} v={a[`o:${o.id}:mgr`] as number} dis={!canMgr} on={n => set(`o:${o.id}:mgr`, n)} />}
               </div>
             </div>
           ))}
         </section>
         <section className="fd-sec">
           <h4>2. Compétences <small className="faint">Référentiel commun Orféo</small></h4>
-          <Scale title="une compétence" L={CMP_L} D={CMP_D} open={editable} note="Appuie-toi sur des situations observées dans l’année. 3 est le niveau attendu d’une personne autonome dans son poste." />
+          <Scale title="une compétence" L={CMP_L} D={CMP_D} sc={scm} note="Appuie-toi sur des situations observées dans l’année. 3 est le niveau attendu d’une personne autonome dans son poste." />
           {COMPETENCIES.map(c => (
             <div key={c.id} className="fd-item">
-              <div className="fd-item-t"><span>{c.label}</span><small className="faint">{c.desc}</small></div>
+              <div className="fd-item-t"><span>{c.label}</span><Hint label="Ce qu’on regarde">{c.desc}</Hint></div>
               <div className="fd-item-r">
-                {showMgr && <Other who="Collab." v={a[`c:${c.id}:self`]} />}
-                {mode === 'self' ? <Rate label={c.label} L={CMP_L} D={CMP_D} v={a[`c:${c.id}:self`] as number} dis={!canSelf} on={n => set(`c:${c.id}:self`, n)} /> : <Rate label={c.label} L={CMP_L} D={CMP_D} v={a[`c:${c.id}:mgr`] as number} dis={!canMgr} on={n => set(`c:${c.id}:mgr`, n)} />}
+                {showMgr && <Other who="Collab." v={a[`c:${c.id}:self`]} sc={scm} L={CMP_L} />}
+                {mode === 'self' ? <ScaleInput sc={scm} label={c.label} Lx={CMP_L} D={CMP_D} v={a[`c:${c.id}:self`] as number} dis={!canSelf} on={n => set(`c:${c.id}:self`, n)} /> : <ScaleInput sc={scm} label={c.label} Lx={CMP_L} D={CMP_D} v={a[`c:${c.id}:mgr`] as number} dis={!canMgr} on={n => set(`c:${c.id}:mgr`, n)} />}
               </div>
             </div>
           ))}
@@ -260,34 +261,34 @@ export function FormDoc({ f, mode, onClose, onProfile, inline }: { f: FormInst; 
         {ptype === 2 && <div className="fm-note">Proposé systématiquement au retour d’un congé maternité, d’adoption, parental, de proche aidant, d’un congé sabbatique, d’un arrêt longue maladie ou d’un mandat syndical, si aucun entretien n’a eu lieu dans les 12 mois précédents.</div>}
         <section className="fd-sec">
           <h4>1. Compétences et qualifications</h4>
-          <small className="faint fd-hint">Les compétences réellement utilisées aujourd’hui, et celles qui compteront demain chez Orféo.</small>
+          <Hint>Les compétences réellement utilisées aujourd’hui, et celles qui compteront demain chez Orféo.</Hint>
           <div className="fd-train"><small className="faint">Qualifications et certifications, issues du profil</small>{QUALS(p?.dept).map(q => <span key={q}>{q}</span>)}</div>
           <TextAI label={mode === 'self' ? 'Compétences que tu mobilises le plus dans ton poste actuel' : `Compétences mobilisées dans le poste actuel, selon ${fn}`} value={String(a['p:comp'] ?? '')} onChange={v => set('p:comp', v)} demo={PRO_DEMO.comp} disabled={!canSelf} />
           <TextAI label="Évolution possible de ces compétences au regard des transformations d’Orféo" value={String(a['p:compEvol'] ?? '')} onChange={v => set('p:compEvol', v)} demo={PRO_DEMO.compEvol} disabled={!canMgr} />
         </section>
         <section className="fd-sec">
           <h4>2. Situation et parcours professionnel</h4>
-          <small className="faint fd-hint">Ce qui a changé depuis le dernier entretien, et les métiers qui évoluent ou recrutent dans l’entreprise.</small>
+          <Hint>Ce qui a changé depuis le dernier entretien, et les métiers qui évoluent ou recrutent dans l’entreprise.</Hint>
           <TextAI label="Postes, missions et évolutions depuis le dernier entretien" value={String(a['p:bilan'] ?? '')} onChange={v => set('p:bilan', v)} demo={PRO_DEMO.bilan} disabled={!canMgr} />
           <div className="fd-train"><small className="faint">Formations suivies, issues du profil</small><span>Sécurité et prévention des risques · e-learning · 2026</span><span>Animer une réunion efficace · présentiel · 2025</span></div>
           <TextAI label="Évolution des métiers et perspectives d’emploi dans l’entreprise" value={String(a['p:persp'] ?? '')} onChange={v => set('p:persp', v)} demo={PRO_DEMO.persp} disabled={!canMgr} />
         </section>
         <section className="fd-sec">
           <h4>3. Besoins de formation</h4>
-          <small className="faint fd-hint">Pour le poste actuel, pour suivre l’évolution de l’emploi, ou pour un projet personnel.</small>
+          <Hint>Pour le poste actuel, pour suivre l’évolution de l’emploi, ou pour un projet personnel.</Hint>
           <div className="chips">{BF.map(([k, l]) => <button key={k} type="button" className={'chip' + (a[k] ? ' on' : '')} disabled={!canSelf} onClick={() => set(k, !a[k])}>{l}</button>)}</div>
           <TextAI label="Formations ou accompagnements souhaités" value={String(a['p:besoins'] ?? '')} onChange={v => set('p:besoins', v)} demo={PRO_DEMO.besoins} disabled={!canSelf} />
         </section>
         <section className="fd-sec">
           <h4>4. Souhaits d’évolution professionnelle</h4>
-          <small className="faint fd-hint">Le souhait de la personne, même s’il dépasse Orféo : reconversion interne ou externe, transition professionnelle, bilan de compétences, VAE.</small>
+          <Hint>Le souhait de la personne, même s’il dépasse Orféo : reconversion interne ou externe, transition professionnelle, bilan de compétences, VAE.</Hint>
           <div className="field"><label>Souhait principal</label><select className="input" value={Number(a['p:souhait'] ?? 5)} disabled={!canSelf} onChange={e => set('p:souhait', Number(e.target.value))}>{SOUHAIT.map((l, i) => <option key={i} value={i}>{l}</option>)}</select></div>
           <TextAI label="Où te vois-tu dans 2 à 3 ans ?" value={String(a['p:projet'] ?? '')} onChange={v => set('p:projet', v)} demo={PRO_DEMO.projet} disabled={!canSelf} />
           <div className="field"><label>Dispositifs envisagés</label><div className="chips">{OUTILS.map(([k, l]) => <button key={k} type="button" className={'chip' + (a[k] ? ' on' : '')} disabled={!editable} onClick={() => set(k, !a[k])}>{l}</button>)}</div></div>
         </section>
         <section className="fd-sec">
           <h4>5. Compte personnel de formation et conseil en évolution professionnelle</h4>
-          <small className="faint fd-hint">Le CPF s’active sur moncompteformation.gouv.fr. Le conseil en évolution professionnelle est gratuit et confidentiel.</small>
+          <Hint>Le CPF s’active sur moncompteformation.gouv.fr. Le conseil en évolution professionnelle est gratuit et confidentiel.</Hint>
           <div className="field"><label>{mode === 'self' ? 'As-tu activé ton compte personnel de formation (CPF) ?' : `${fn} a-t-il activé son compte personnel de formation (CPF) ?`}</label><div className="seg" role="group" aria-label="CPF activé">{CPF.map((l, i) => <button key={i} type="button" className={a['p:cpf'] === i ? 'on' : ''} disabled={!canSelf} onClick={() => set('p:cpf', i)}>{l}</button>)}</div></div>
           <label className="fd-check"><input type="checkbox" checked={!!a['p:abond']} disabled={!canMgr} onChange={e => set('p:abond', e.target.checked)} /> Orféo peut abonder le CPF pour ce projet</label>
           <label className="fd-check"><input type="checkbox" checked={!!a['p:info']} disabled={!canMgr} onChange={e => set('p:info', e.target.checked)} /> {fn} a été informé(e) sur le CPF, la VAE et le conseil en évolution professionnelle</label>

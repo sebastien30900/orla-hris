@@ -1,3 +1,4 @@
+// Outil de démo uniquement (maquette) : ne fait pas partie du produit Orla ni du backlog.
 // Plein écran pour présenter la démo (6 déc. 2026) : API Fullscreen du navigateur, avec un repli
 // quand le cadre qui affiche la maquette ou le téléphone la refuse (iPhone : pas de plein écran hors vidéo).
 import React, { useEffect, useState } from 'react';

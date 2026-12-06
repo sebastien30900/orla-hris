@@ -1542,3 +1542,31 @@ table.t.vis-t th:first-child { white-space: normal; }
 @media (max-width: 720px) { .peer-flow { grid-template-columns: 1fr; } }
 .peer-gname { display: flex; flex-direction: column; gap: 2px; }
 .peer-gname small { font-weight: 400; }
+
+/* Échelles de notation (6 déc.) : étoiles, valeurs nommées, aides repliées */
+.fd-stars { display: flex; gap: 2px; }
+.fd-stars button { background: none; border: 0; padding: 2px 3px; font-size: 22px; line-height: 1; color: var(--line-2, #cfd6d6); cursor: pointer; min-width: 28px; min-height: 32px; }
+.fd-stars button.on { color: #e0a100; }
+.fd-stars button:disabled { cursor: default; }
+.fd-stars button:not(:disabled):hover { transform: scale(1.12); }
+.fd-vals { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; max-width: 420px; }
+.fd-vals .chip { font-size: 12.5px; }
+.fd-vals .chip.na:not(.on) { color: var(--ink-3, #777); border-style: dashed; }
+.fd-vals-help { list-style: none; padding: 0; margin: 4px 0 8px; display: flex; flex-direction: column; gap: 4px; }
+.fd-vals-help li { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.fd-hintd { margin: 2px 0 6px; font-size: 12.5px; }
+.fd-hintd > summary { cursor: pointer; color: var(--accent); list-style: none; font-size: 12px; display: inline-block; }
+.fd-hintd > summary::-webkit-details-marker { display: none; }
+.fd-hintd > summary::before { content: 'ⓘ '; }
+.fd-hintd[open] > summary { margin-bottom: 4px; }
+.fd-hintd > div { line-height: 1.45; }
+.fd-prog { display: flex; align-items: center; gap: 6px; margin-top: 4px; max-width: 220px; }
+.fd-prog .bar { flex: 1; height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.fd-prog .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+.fd-preview { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; border-top: 1px dashed var(--line); }
+@media (max-width: 720px) { .fd-vals { justify-content: flex-start; } }
+.fd-item-r:has(.fd-vals) { flex-shrink: 1; }
+.fd-item:has(.fd-vals) { flex-direction: column; align-items: stretch; }
+.fd-item:has(.fd-vals) .fd-item-r { justify-content: flex-end; }
+.fd-item:has(.fd-vals) .fd-vals { max-width: none; }
+.demo-h .fs-btn { width: 26px; height: 26px; min-height: 26px; padding: 0; background: transparent; border: 1px solid rgba(255,255,255,.25); color: inherit; font-size: 13px; }

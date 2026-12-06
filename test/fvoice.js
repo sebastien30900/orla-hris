@@ -4,7 +4,8 @@ const auto = (m) => {
   if (/Tout est déjà rempli|dis « envoie »|ou dis « envoie »|Tu peux aussi me dire « envoie »/.test(m)) return 'envoie';
   if (/tu gardes|Tu gardes/.test(m)) return /globale|performance globale/.test(m) ? 'j’arrondis' : 'je garde';
   if (/de 1 à 10/.test(m)) return '4';
-  if (/Quelle note|Ta note|note de 1 à 5/.test(m)) return '4';
+  if (/Atteint, dépassé/.test(m)) return 'atteint';
+  if (/Quelle note|Ta note|note de 1 à 5|Combien d’étoiles/.test(m)) return '4';
   if (/type d’entretien/.test(m)) return 'périodique';
   if (/souhait d’évolution/.test(m)) return 'évoluer dans mon métier';
   if (/compte personnel de formation/.test(m)) return 'oui';

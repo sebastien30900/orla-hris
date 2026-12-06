@@ -588,6 +588,10 @@ function makeActions(set: (u: Updater) => void, get: () => State) {
     setJobVisibility: (id: string, v: 'externe' | 'interne_dabord' | 'interne', days?: number) => set(s => ({ ...s, jobs: s.jobs.map(j => j.id === id ? { ...j, visibility: v, internalOnly: v === 'interne', internalDays: v === 'interne_dabord' ? days ?? j.internalDays ?? 15 : j.internalDays } : j) })),
     /** Candidature déposée en conversation avec Orla sur le site carrière (veille du 6 déc.) : le candidat a donné son accord en postulant. */
     applyCandidate: (c: Candidate, via: 'orla' | 'form' = 'orla') => set(s => ({ ...s, candidates: [...s.candidates, c], notifs: [...s.notifs, { id: uid('n'), date: s.today, role: 'recruteur', text: via === 'orla' ? `Nouvelle candidature de ${c.name}, déposée avec Orla sur le site carrière.` : `Nouvelle candidature de ${c.name} sur le site carrière, CV lu par Orla.`, page: 'recrutement' }] })),
+    /** Leïla postule sur le site carrière pendant la démo : sa candidature (déjà prévue au 8 déc.) arrive tout de suite. */
+    leilaApplies: (note: string, via: 'orla' | 'form') => set(s => ({ ...s,
+      candidates: s.candidates.map(c => c.id === 'cand-journeh' ? { ...c, source: 'Site carrière' as const, siteApplied: s.today, appliedAt: c.appliedAt > s.today ? s.today : c.appliedAt, notes: [...(c.notes ?? []), { stage: 'nouveau', by: 'orla', date: s.today, text: note }] } : c),
+      notifs: [...s.notifs, { id: uid('n'), date: s.today, role: 'recruteur', text: via === 'orla' ? 'Nouvelle candidature de Leïla Karimi, déposée avec Orla sur le site carrière.' : 'Nouvelle candidature de Leïla Karimi sur le site carrière, CV lu par Orla.', page: 'recrutement' }] })),
     /** Mail libre (partage d'une offre à une adresse saisie). */
     addMail: (m: { to: string; toLabel: string; audience: 'autre'; kind: string; subject: string; body: string }) => set(s => ({ ...s, mails: [...s.mails, { id: uid('m'), date: s.today, ...m }] })),
     /** Candidat ajouté par un recruteur ou proposé par un collaborateur, avec la demande d'accord RGPD envoyée au candidat. */

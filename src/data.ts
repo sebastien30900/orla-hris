@@ -183,6 +183,8 @@ export interface Candidate {
   consent?: { status: 'attente' | 'accepte' | 'refuse'; sent: string; deadline: string; until?: string; answered?: string; reminded?: string };
   /** Cooptation : collaborateur qui a proposé le profil, lien et avis. */
   referral?: { by: string; relation: string; why: string; date: string };
+  /** Date à laquelle la candidature a été déposée en direct sur le site carrière pendant la démo (Leïla). */
+  siteApplied?: string;
   /** Dossier anonymisé par l'admin : données personnelles effacées, statistiques gardées. */
   anon?: { date: string; by: string };
 }
@@ -190,7 +192,7 @@ export interface Candidate {
 const c = (id: string, name: string, current: string, company: string, location: string, years: number, source: Candidate['source'], stars: number, match: number, reasons: string[], gaps: string[], hue: number, appliedAt: string): Candidate => ({ id, name, current, company, location, years, source, stars, match, reasons, gaps, stage: 'nouveau', hue, appliedAt });
 
 export const SEED_CANDIDATES: Candidate[] = [
-  c('cand-journeh', 'Leïla Karimi', 'Product owner', 'Kardinal (logistique)', 'Lyon', 6, 'LinkedIn', 5, 94, ['6 ans de produit B2B SaaS', 'Optimisation de tournées chez Kardinal', 'SQL et discovery continue'], [], 12, '2026-12-08'),
+  c('cand-journeh', 'Leïla Karimi', 'Product owner', 'Kardinal (logistique)', 'Lyon', 6, 'Site carrière', 5, 94, ['6 ans de produit B2B SaaS', 'Optimisation de tournées chez Kardinal', 'SQL et discovery continue'], [], 12, '2026-12-08'),
   c('cand-paul', 'Paul Mercier', 'Chef de produit', 'Shippeo', 'Paris', 5, 'Welcome to the Jungle', 5, 91, ['Visibilité transport en temps réel', 'Lancements internationaux'], ['Mobilité sur Lyon à confirmer'], 205, '2026-12-07'),
   c('cand-amelie', 'Amélie Dufour', 'Product manager', 'Libeo', 'Lyon', 4, 'Indeed', 4, 84, ['SaaS B2B, cycles courts', 'Très orientée données'], ['Pas de logistique'], 330, '2026-12-08'),
   c('cand-yanis', 'Yanis Belkacem', 'Product owner', 'Geodis', 'Lyon', 7, 'Approche directe', 4, 82, ['Connaissance métier entrepôt', 'Pilotage de backlog'], ['Peu de discovery'], 160, '2026-12-09'),

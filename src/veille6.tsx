@@ -464,16 +464,18 @@ export function LegalWatchSettings() {
 // =====================================================================
 // 10. Candidater en parlant à Orla, sur le site carrière
 // =====================================================================
-const DEMO_CAND = { name: 'Nadia Ferrand', current: 'Cheffe de produit', company: 'Kiwi Logistique', location: 'Lyon', years: 5 };
-export function ChatApplyModal({ job, onClose }: { job: Job; onClose: () => void }) {
+const NADIA = { name: 'Nadia Ferrand', current: 'Cheffe de produit', company: 'Kiwi Logistique', location: 'Lyon', years: 5, cv: 'nadia_ferrand_cv.pdf' };
+const LEILA = { name: 'Leïla Karimi', current: 'Product owner', company: 'Kardinal', location: 'Lyon', years: 6, cv: 'leila_karimi_cv.pdf' };
+export function ChatApplyModal({ job, onClose, leila }: { job: Job; onClose: () => void; leila?: boolean }) {
   const { s, act } = useStore();
+  const DEMO_CAND = leila ? LEILA : NADIA;
   const [step, setStep] = useState(0);
   const [hist, setHist] = useState<{ me?: boolean; t: string }[]>([{ t: L(`Bonjour ! Je suis Orla, l’assistante d’Orféo. Tu peux déposer ton CV ou me raconter ton parcours en quelques phrases, à l’écrit ou à la voix.`, `Hi! I’m Orla, Orféo’s assistant. Upload your CV or tell me about your background in a few sentences, typed or spoken.`) }]);
   const [txt, setTxt] = useState('');
   const [ok, setOk] = useState(false);
   const [ans, setAns] = useState<{ start?: string; pay?: string }>({});
   const say = (me: string, orla: string, next: number) => { setHist(h => [...h, { me: true, t: me }, { t: orla }]); setStep(next); setTxt(''); };
-  const cv = () => say(L('CV déposé : nadia_ferrand_cv.pdf', 'CV uploaded: nadia_ferrand_cv.pdf'), L(`J’ai lu ton CV : ${DEMO_CAND.current} chez ${DEMO_CAND.company} à ${DEMO_CAND.location}, ${DEMO_CAND.years} ans d’expérience, SQL et discovery produit. C’est bien ça ?`, `I read your CV: ${DEMO_CAND.current === 'Cheffe de produit' ? 'Product manager' : DEMO_CAND.current} at ${DEMO_CAND.company} in ${DEMO_CAND.location}, ${DEMO_CAND.years} years of experience, SQL and product discovery. Is that right?`), 1);
+  const cv = () => say(L(`CV déposé : ${DEMO_CAND.cv}`, `CV uploaded: ${DEMO_CAND.cv}`), L(`J’ai lu ton CV : ${DEMO_CAND.current} chez ${DEMO_CAND.company} à ${DEMO_CAND.location}, ${DEMO_CAND.years} ans d’expérience, SQL et discovery produit. C’est bien ça ?`, `I read your CV: ${DEMO_CAND.current === 'Cheffe de produit' ? 'Product manager' : DEMO_CAND.current} at ${DEMO_CAND.company} in ${DEMO_CAND.location}, ${DEMO_CAND.years} years of experience, SQL and product discovery. Is that right?`), 1);
   const reply = () => {
     const v = txt.trim(); if (!v) return;
     if (step === 0) say(v, L(`Merci. J’en retiens : ${DEMO_CAND.current} chez ${DEMO_CAND.company}, ${DEMO_CAND.years} ans d’expérience. C’est bien ça ?`, `Thanks. I note: Product manager at ${DEMO_CAND.company}, ${DEMO_CAND.years} years of experience. Is that right?`), 1);
@@ -481,6 +483,11 @@ export function ChatApplyModal({ job, onClose }: { job: Job; onClose: () => void
     else if (step === 3) { setAns(a => ({ ...a, pay: v })); say(v, L('Parfait. Voici ton dossier, relis-le avant de l’envoyer.', 'Great. Here is your application, review it before sending.'), 4); }
   };
   const submit = () => {
+    if (leila) {
+      act.leilaApplies(L(`Candidature déposée avec Orla. Disponibilité : ${ans.start}. Prétentions : ${ans.pay}.`, `Application submitted with Orla. Availability: ${ans.start}. Salary expectations: ${ans.pay}.`), 'orla');
+      setHist(h => [...h, { t: L('Candidature envoyée. Tu recevras une réponse sous 10 jours ouvrés, et tu peux me poser tes questions sur le poste à tout moment.', 'Application sent. You will hear back within 10 working days, and you can ask me about the role at any time.') }]);
+      setStep(5); return;
+    }
     const c: Candidate = { id: 'c-orla-' + Date.now().toString(36), name: DEMO_CAND.name, current: DEMO_CAND.current, company: DEMO_CAND.company, location: DEMO_CAND.location, years: DEMO_CAND.years, source: 'Site carrière', stars: 0, match: 82, reasons: [L('Discovery produit et SQL', 'Product discovery and SQL'), L('Expérience logistique', 'Logistics experience')], gaps: [L('Pas encore de management', 'No management experience yet')], stage: 'nouveau', hue: 25, jobId: job.id, appliedAt: s.today,
       notes: [{ stage: 'nouveau', by: 'orla', date: s.today, text: L(`Candidature déposée avec Orla. Disponibilité : ${ans.start}. Prétentions : ${ans.pay}.`, `Application submitted with Orla. Availability: ${ans.start}. Salary expectations: ${ans.pay}.`) }],
       consent: { status: 'accepte', sent: s.today, deadline: s.today, answered: s.today, until: addDays(s.today, 730) } };

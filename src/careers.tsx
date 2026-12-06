@@ -6,6 +6,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useStore, State, ROLE_PERSON } from './store';
 import type { Job } from './store';
 import type { Candidate } from './data';
+import { SEEDED_JOBS } from './data';
 import { Modal } from './ui';
 import { LANG } from './i18n';
 import { addDays, fmtDate, norm } from './util';
@@ -250,6 +251,7 @@ export function CareersSitePage() {
   const [n, setN] = useState(8);
   const [open, setOpen] = useState<COffer | null>(null);
   useEffect(() => { setF(NOF); setN(8); }, [brand]);
+  useEffect(() => { if (s.pageArg && sites.some(x => x.brand === s.pageArg)) setBrand(s.pageArg); }, [s.pageArg]);
   const shown = applyFilters(list, f);
   if (!c.on || !sites.length) return <section className="card"><p>{L('L’espace carrière est désactivé (Administration > Recrutement > Espace carrière).', 'The careers space is off (Administration > Recruiting > Careers space).')}</p></section>;
   return (
@@ -289,6 +291,9 @@ export function CareersSitePage() {
 }
 
 const CAND_DEMO = { name: 'Hugo Lambert', email: 'hugo.lambert@exemple.fr', current: 'Data analyst', company: 'Transvia', location: 'Lyon', years: 3 };
+/** L'offre du parcours (créée pendant la démo par Marc et Lucie) : c'est Leïla qui y postule. */
+export const isJourneyJob = (o: { id: string; sample?: boolean }) => !o.sample && !SEEDED_JOBS.includes(o.id) && !SAMPLE_OFFERS.some(x => x.id === o.id);
+export const leilaApplied = (s: State) => !!s.candidates.find(c => c.id === 'cand-journeh')?.siteApplied;
 /** Détail d'une offre sur le site carrière, avec la candidature classique ou avec Orla. */
 function CareerOfferModal({ o, onClose }: { o: COffer; onClose: () => void }) {
   const { s, act } = useStore();
@@ -299,7 +304,12 @@ function CareerOfferModal({ o, onClose }: { o: COffer; onClose: () => void }) {
   const full = s.jobs.find(j => j.id === o.id);
   const process = full?.body.process?.length ? full.body.process : [];
   const valid = v.name.trim().length > 2 && /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(v.email.trim()) && !!v.cv && v.ok;
+  const leila = isJourneyJob(o);
   const submit = () => {
+    if (leila) {
+      act.leilaApplies(L(`Candidature déposée sur le site carrière (${v.cv}).${v.msg ? ' Message : ' + v.msg : ''}`, `Application submitted on the careers site (${v.cv}).${v.msg ? ' Message: ' + v.msg : ''}`), 'form');
+      setStep('done'); return;
+    }
     const c: Candidate = {
       id: 'c-site-' + Date.now().toString(36), name: v.name.trim(), email: v.email.trim(), current: v.name.trim() === CAND_DEMO.name ? CAND_DEMO.current : L('À compléter', 'To be completed'),
       company: v.name.trim() === CAND_DEMO.name ? CAND_DEMO.company : '', location: o.cities[0] ?? '', years: v.name.trim() === CAND_DEMO.name ? CAND_DEMO.years : 0,
@@ -310,18 +320,19 @@ function CareerOfferModal({ o, onClose }: { o: COffer; onClose: () => void }) {
     act.applyCandidate(c, 'form');
     setStep('done');
   };
-  const demoFill = () => setV({ name: CAND_DEMO.name, email: CAND_DEMO.email, cv: 'hugo_lambert_cv.pdf', msg: L('Votre produit me parle, je travaille déjà avec des transporteurs.', 'Your product speaks to me, I already work with carriers.'), ok: true });
-  if (chat) return <ChatApplyModal job={job} onClose={() => { setChat(false); onClose(); }} />;
+  const demoFill = () => leila ? setV({ name: 'Leïla Karimi', email: 'leila.karimi@gmail.com', cv: 'leila_karimi_cv.pdf', msg: L('Six ans de produit chez Kardinal, sur l’optimisation de tournées : votre mission me parle beaucoup.', 'Six years of product at Kardinal, on route optimisation: your mission really speaks to me.'), ok: true }) : setV({ name: CAND_DEMO.name, email: CAND_DEMO.email, cv: 'hugo_lambert_cv.pdf', msg: L('Votre produit me parle, je travaille déjà avec des transporteurs.', 'Your product speaks to me, I already work with carriers.'), ok: true });
+  if (chat) return <ChatApplyModal job={job} leila={leila} onClose={() => { setChat(false); onClose(); }} />;
   return (
     <Modal wide title={tx(o.title)} sub={`${brandName(s, o.brand)} · ${placeOf(o)} · ${o.contract}`} onClose={onClose}
       footer={step === 'offer' ? <>
         <button className="btn ghost" onClick={() => openShare(o.id)}>{L('Partager', 'Share')}</button>
-        {s.config.chatApply?.on && <button className="btn" onClick={() => setChat(true)} data-testid="cr-apply-orla">{L('Postuler avec Orla', 'Apply with Orla')}</button>}
-        <button className="btn primary" onClick={() => setStep('form')} data-testid="cr-apply">{L('Postuler', 'Apply')}</button>
+        {s.config.chatApply?.on && !(leila && leilaApplied(s)) && <button className="btn" onClick={() => setChat(true)} data-testid="cr-apply-orla">{L('Postuler avec Orla', 'Apply with Orla')}</button>}
+        <button className="btn primary" disabled={leila && leilaApplied(s)} onClick={() => setStep('form')} data-testid="cr-apply">{L('Postuler', 'Apply')}</button>
       </> : step === 'form' ? <>
         <button className="btn ghost" onClick={() => setStep('offer')}>{L('Retour', 'Back')}</button>
         <button className="btn primary" disabled={!valid} onClick={submit} data-testid="cr-send">{L('Envoyer ma candidature', 'Send my application')}</button>
       </> : <button className="btn primary" onClick={onClose}>{L('Fermer', 'Close')}</button>}>
+      {step === 'offer' && leila && leilaApplied(s) && <div className="callout" style={{ marginBottom: 10 }}><span className="ico">✓</span><span>{L('Leïla a déjà postulé sur cette offre.', 'Leïla has already applied for this job.')}</span></div>}
       {step === 'offer' && <div className="col" style={{ gap: 10 }} data-testid="cr-detail">
         <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}><span className="pill">{tx(o.family)}</span><span className={'pill' + (o.remote === 'full' ? ' accent' : '')}>{remoteL(o.remote)}</span>{o.cities.map(c => <span key={c} className="pill">{cityL(c)}</span>)}</div>
         <h4 style={{ margin: '6px 0 0' }}>{L('Ta mission', 'Your role')}</h4><p style={{ margin: 0 }}>{tx(o.mission)}</p>
@@ -329,7 +340,7 @@ function CareerOfferModal({ o, onClose }: { o: COffer; onClose: () => void }) {
         {process.length > 0 && <><h4 style={{ margin: '6px 0 0' }}>{L('Le process', 'The process')}</h4><ol style={{ margin: 0, paddingLeft: 18 }}>{process.map(x => <li key={x}>{x}</li>)}</ol></>}
       </div>}
       {step === 'form' && <div className="col" style={{ gap: 10 }} data-testid="cr-form">
-        <button className="btn ghost sm demo-sim" style={{ alignSelf: 'flex-start' }} onClick={demoFill} data-testid="cr-demo">{L('Démo : remplir comme Hugo Lambert', 'Demo: fill in as Hugo Lambert')}</button>
+        <button className="btn ghost sm demo-sim" style={{ alignSelf: 'flex-start' }} onClick={demoFill} data-testid="cr-demo">{leila ? L('Démo : remplir comme Leïla Karimi', 'Demo: fill in as Leïla Karimi') : L('Démo : remplir comme Hugo Lambert', 'Demo: fill in as Hugo Lambert')}</button>
         <div className="field"><label>{L('Prénom et nom', 'Full name')}</label><input className="input" value={v.name} onChange={e => setV({ ...v, name: e.target.value })} data-testid="cr-name" data-noi18n /></div>
         <div className="field"><label>{L('Adresse mail', 'Email')}</label><input className="input" type="email" value={v.email} onChange={e => setV({ ...v, email: e.target.value })} data-testid="cr-email" data-noi18n /></div>
         <div className="field"><label>{L('CV', 'CV')}</label>

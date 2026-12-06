@@ -109,6 +109,22 @@ const { chromium } = require('playwright');
     await close();
     await go('recrutement', 'job-data');
     ok(await p.locator('.cand', { hasText: 'Hugo Lambert' }).count() >= 1, 'Hugo visible par la recruteuse');
+    // 6 bis. Leïla postule sur l'offre du parcours (créée pendant la démo)
+    await p.evaluate(() => window.__velaPatch(st => ({ jobs: [...st.jobs, { ...st.jobs.find(j => j.id === 'job-data'), id: 'job-po', title: 'Product owner', positionIds: ['pos-001'], publishedAt: st.today }] })));
+    await go('carriere', 'orfeo');
+    await p.locator('.crs-offer[data-offer="job-po"]').click(); await p.waitForTimeout(300);
+    await p.click('[data-testid="cr-apply"]'); await p.waitForTimeout(200);
+    ok(/Leïla/.test(await p.locator('[data-testid="cr-demo"]').textContent()), 'démo : remplir comme Leïla');
+    await p.click('[data-testid="cr-demo"]'); await p.waitForTimeout(150);
+    await modal().screenshot({ path: `/tmp/shots/cr-leila-${tag}.png` });
+    await p.click('[data-testid="cr-send"]'); await p.waitForTimeout(250);
+    const le = await p.evaluate(() => window.__velaState().candidates.filter(x => x.name === 'Leïla Karimi'));
+    ok(le.length === 1 && le[0].id === 'cand-journeh' && le[0].siteApplied && le[0].appliedAt === '2026-12-03' && le[0].source === 'Site carrière', 'Leïla postule, sans doublon', JSON.stringify(le.map(x => [x.id, x.appliedAt])));
+    await close();
+    await p.locator('.crs-offer[data-offer="job-po"]').click(); await p.waitForTimeout(300);
+    ok(await p.locator('[data-testid="cr-apply"]').isDisabled(), 'déjà postulé');
+    await close();
+
     // 7. Voix
     let r = await say(T('Ouvre le site carrière Tramo', 'Open the Tramo careers site'));
     ok(/Tramo/.test(r) && (await p.locator('[data-testid="careers-site"][data-brand="tramo"]').count()) === 1, 'voix : site carrière', r);

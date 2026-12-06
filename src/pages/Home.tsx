@@ -1,4 +1,5 @@
 import { mgrOnbTasks } from '../onboard';
+import { useNarrow } from '../simplify';
 import React, { useState } from 'react';
 import { balances } from '../selfservice';
 import { leilaOf, journeyTodos } from '../journey';
@@ -104,6 +105,7 @@ export function Home() {
   const team = teamOf(me);
   const [filter, setFilter] = useState<'pour' | 'entreprise' | 'formation' | 'equipe'>('pour');
   const [leave, setLeave] = useState(false);
+  const narrow = useNarrow();
 
   // Posts dynamiques liés à l'histoire de la démo
   const dyn: Post[] = [];
@@ -137,8 +139,10 @@ export function Home() {
           <ReferralHomeCard />
           <nav className="home-quick" aria-label="Accès rapides">
             <button className="chip" onClick={() => setLeave(true)}>🌴 Poser des congés</button>
-            {([['h-leave', 'Mes compteurs'], ['h-cele', '🎂 Anniversaires'], ['h-team', 'Qui est où'], ['h-links', 'Liens utiles']] as const).filter(([id]) => id !== 'h-cele' || s.config.home.perso[groupOfRole(s.role)] || s.config.home.pro[groupOfRole(s.role)]).map(([id, l]) => <button key={id} className="chip" onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{l}</button>)}
+            {([['h-leave', 'Mes compteurs'], ['h-cele', '🎂 Anniversaires'], ['h-team', 'Qui est où'], ['h-links', 'Liens utiles']] as const).filter(([id]) => !(narrow && (id === 'h-leave' || id === 'h-links'))).filter(([id]) => id !== 'h-cele' || s.config.home.perso[groupOfRole(s.role)] || s.config.home.pro[groupOfRole(s.role)]).map(([id, l]) => <button key={id} className="chip" onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{l}</button>)}
           </nav>
+          {/* Sur mobile, les congés et les liens utiles passent avant le fil (demande du 6 déc.). */}
+          {narrow && <div className="home-pre" data-testid="home-pre"><div id="h-leave"><LeaveCard me={me} onAsk={() => setLeave(true)} /></div><div id="h-links"><Links /></div></div>}
           <Composer me={me} team={team.people} onPost={publish} />
           <div className="chips feed-f" role="tablist">
             {([['pour', 'Pour toi'], ['entreprise', 'Entreprise'], ['formation', 'Formation'], ['equipe', team.label]] as const).map(([k, l]) => <button key={k} className={'chip' + (filter === k ? ' on' : '')} onClick={() => setFilter(k)}>{l}</button>)}
@@ -146,10 +150,10 @@ export function Home() {
           {ranked.map(({ p, why }) => <PostCard key={p.id} p={p} why={filter === 'pour' ? why : undefined} me={me} onLike={() => like(p)} onComment={t => comment(p, t)} onRefresh={bump} />)}
         </div>
         <aside className="home-side">
-          <div id="h-leave"><LeaveCard me={me} onAsk={() => setLeave(true)} /></div>
+          {!narrow && <div id="h-leave"><LeaveCard me={me} onAsk={() => setLeave(true)} /></div>}
           {(s.config.home.perso[groupOfRole(s.role)] || s.config.home.pro[groupOfRole(s.role)]) && <div id="h-cele"><Celebrations me={me} onWish={(name, what) => publish('kudos', `${what === 'perso' ? 'Joyeux anniversaire' : 'Joyeux anniversaire d’entreprise'} ${name.split(' ')[0]} ! 🎉`, ALL.find(x => x.name === name)?.id)} /></div>}
           <div id="h-team"><TeamStatus team={team} /></div>
-          <div id="h-links"><Links /></div>
+          {!narrow && <div id="h-links"><Links /></div>}
           {s.role === 'rh' && (
             <div className="card">
               <h3 style={{ marginBottom: 10 }}>Essaie à la voix</h3>

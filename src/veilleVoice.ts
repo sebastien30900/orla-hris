@@ -9,6 +9,8 @@ import { personById } from './data';
 import { norm } from './util';
 import { LANG } from './i18n';
 import { openOneOnOne, oneOnOnePrep, planRows } from './veille5';
+import { modeFor } from './todoMust';
+import { ROLE_PERSON } from './store';
 import { parseRecurring, addRecurring, recAnswer, recOf, openRehearsal, rtwRows, lawPending } from './veille6';
 
 const L = (fr: string, en: string) => (LANG === 'en' ? en : fr);
@@ -171,6 +173,18 @@ function legal(t: string, c: VCtx): VReply | null {
   return { text: L(`${pl(l.length, 'changement')} de loi à régler : ${l.map(x => x.title).join(' ; ')}. Je t’ouvre la proposition d’alignement.`, `${l.length} law change${l.length > 1 ? 's' : ''} to adjust: ${l.map(x => x.title).join('; ')}. Opening the proposal.`) };
 }
 
+function mustOnly(t: string, c: VCtx): VReply | null {
+  if (!/(n.affiche|affiche|montre|garde).{0,30}(que|seulement|uniquement).{0,25}obligatoire|(only|just).{0,20}mandatory|(masque|cache).{0,30}(suggestion|facultati)|(affiche|montre).{0,10}tout.{0,20}(a faire|pour toi)|show (me )?(all|everything)/.test(t)) return null;
+  const { s, act } = c;
+  const m = modeFor(s);
+  if (m === 'tout') return { text: L('Ton entreprise affiche toutes les actions dans « Pour toi ». L’Admin HRIS peut changer ce réglage dans Actions RH.', 'Your company shows every action under “For you”. The HRIS admin can change this in HR actions.') };
+  if (m === 'obligatoire') return { text: L('Seules les actions obligatoires sont affichées, selon le réglage de ton entreprise.', 'Only mandatory actions are shown, as set by your company.') };
+  const on = !/(affiche|montre).{0,10}tout|show (me )?(all|everything)/.test(t);
+  act.setPub('todo:' + ROLE_PERSON[s.role], { mustOnly: on });
+  act.go('accueil');
+  return { text: on ? L('C’est fait : dans « À faire », je n’affiche plus que l’obligatoire, comme les formations avec leur échéance. Les suggestions restent à un toucher.', 'Done: your to-do list now shows only mandatory items, such as training with its deadline. Suggestions are one tap away.') : L('C’est fait : toutes les actions sont de nouveau affichées.', 'Done: all actions are shown again.') };
+}
+
 export function veilleVoice(t: string, c: VCtx): VReply | null {
-  return calibration(t, c) ?? stale(t, c) ?? pool(t, c) ?? payroll(t, c) ?? priorities(t, c) ?? oneOnOne(t, c) ?? workforce(t, c) ?? mcp(t, c) ?? recurring(t, c) ?? rehearsal(t, c) ?? rightToWork(t, c) ?? legal(t, c);
+  return calibration(t, c) ?? stale(t, c) ?? pool(t, c) ?? payroll(t, c) ?? priorities(t, c) ?? oneOnOne(t, c) ?? workforce(t, c) ?? mcp(t, c) ?? recurring(t, c) ?? rehearsal(t, c) ?? rightToWork(t, c) ?? legal(t, c) ?? mustOnly(t, c);
 }

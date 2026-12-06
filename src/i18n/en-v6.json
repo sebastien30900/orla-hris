@@ -21,5 +21,13 @@
 "Titres de séjour et droit au travail": "Residence permits and right to work",
 "Répétition d’entretien": "Conversation rehearsal",
 "Preuves de travail": "Work evidence",
-"Candidature avec Orla": "Apply with Orla"
+"Candidature avec Orla": "Apply with Orla",
+"Formation obligatoire · avant le {0}": "Mandatory training · due {0}",
+"Formation obligatoire · en retard depuis le {0}": "Mandatory training · overdue since {0}",
+"Formation obligatoire : {0}": "Mandatory training: {0}",
+"Formation obligatoire": "Mandatory training",
+"Rubrique « Pour toi »": "“For you” section",
+"Visible dans « À faire » de chacun, relance 7 jours avant, retard signalé au manager.": "Shown in everyone’s to-do list, reminder 7 days before, delays flagged to the manager.",
+" · obligatoire, avant le {0}": " · mandatory, due {0}",
+"· obligatoire, avant le {0}": "· mandatory, due {0}"
 }

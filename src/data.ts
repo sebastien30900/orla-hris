@@ -339,6 +339,8 @@ export const DEFAULT_CONFIG = {
   mcp: { on: true, clients: { claude: true, chatgpt: true, copilot: false } as Record<string, boolean>, write: true },
   /** Veille du 6 déc. 2026 : simplifications (profil en onglets, chronologie unique du périmètre, choix rapide du type d'absence). */
   simple6: { profileTabs: 'mobile' as 'mobile' | 'partout' | 'jamais', scopeTimeline: true, absenceQuick: true },
+  /** Rubrique « Pour toi » de la liste À faire : tout afficher, laisser chacun choisir, ou seulement l'obligatoire (6 déc. 2026). */
+  todoMust: { roles: { manager: 'choix', collab: 'tout', hrbp: 'tout', drh: 'tout', rh: 'tout', recruteur: 'tout', ceo: 'tout' } as Record<string, 'tout' | 'choix' | 'obligatoire'>, soonDays: 90 },
   /** Questions récurrentes : Orla rejoue une question au rythme choisi. */
   recurring: { on: true, channels: { orla: true, mail: true, slack: false, teams: false } as Record<string, boolean>, max: 5 },
   /** Répétition d'un entretien difficile, Orla joue le collaborateur. */

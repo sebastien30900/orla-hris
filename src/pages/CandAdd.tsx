@@ -10,6 +10,9 @@ import { fmtDate, firstName, addDays } from '../util';
 import { LANG } from '../i18n';
 import { openOffer } from './Skills';
 import { matchJob, JOB_SKILLS } from '../skills';
+import { allOffers, applyFilters, FilterBar, NOF, placeOf, brandName, careersCfg, latestOffers, openShare, InternalPagesStrip, type Filters } from '../careers';
+import { groupOf } from '../group';
+const tOff = (t: [string, string]) => (LANG === 'en' ? t[1] : t[0]);
 import { orgPeople } from '../OrgChart';
 import {
   consentOf, consentPill, isExternalNow, visOf, Visibility, VIS_LABEL, publishedJobs, myReferrals, referralStatus, externalFrom, DEFAULT_INTERNAL_DAYS, isGone,
@@ -144,35 +147,47 @@ export function VisibilityCard({ job, readOnly }: { job: Job; readOnly: boolean 
   );
 }
 
-/** Espace « Offres ouvertes » : tous les collaborateurs voient les offres, recommandent quelqu'un et suivent leurs recommandations. */
+/** Espace « Offres ouvertes » : tous les collaborateurs voient les offres (recherche, filtres, « afficher plus »), les pages internes,
+ *  partagent une offre, recommandent quelqu'un et suivent leurs recommandations. */
 export function OpenJobsPage() {
   const { s, act } = useStore();
   const [ref, setRef] = useState<Job | null>(null);
+  const [f, setF] = useState<Filters>(NOF);
+  const [n, setN] = useState(10);
   const who = me(s.role);
-  const jobs = publishedJobs(s);
+  const all = allOffers(s);
+  const jobs = applyFilters(all, f);
   const mineL = myReferrals(s, who);
   const cfg = s.config.referral;
+  const cc = careersCfg(s);
   const bonus = cfg.on && cfg.bonus ? `Prime de ${cfg.bonus.toLocaleString('fr-FR')} € bruts${cfg.afterTrial ? ' si l’embauche passe la période d’essai' : ' à l’embauche'}.` : '';
+  const brands = groupOf(s).brands.map(b => ({ id: b.id, name: b.name }));
   return (
     <>
-      <div className="page-h"><div><div className="eyebrow">Orféo recrute</div><h1>Offres ouvertes</h1><p className="muted">{cfg.on ? `Tu connais quelqu’un ? Recommande-le : Orla lui demande son accord, puis transmet son profil au recrutement. ${bonus}` : 'Les offres ouvertes chez Orféo.'}</p></div></div>
+      <div className="page-h"><div><div className="eyebrow">Le groupe Orféo recrute</div><h1>Offres ouvertes</h1><p className="muted">{cfg.on ? `Tu connais quelqu’un ? Recommande-le : Orla lui demande son accord, puis transmet son profil au recrutement. ${bonus}` : 'Les offres ouvertes dans le groupe.'}</p></div>
+        {cc.on && <button className="btn sm" onClick={() => act.go('carriere')} data-testid="oj-site">Voir le site carrière</button>}</div>
+      <InternalPagesStrip />
       <section className="card" data-testid="open-jobs">
-        {!jobs.length ? <Empty>Aucune offre ouverte pour le moment.</Empty> : <div className="col" style={{ gap: 0 }}>
-          {jobs.map(j => {
-            const v = visOf(j); const ext = isExternalNow(s, j);
+        <div className="card-h"><h3>{`${all.length} offre${all.length > 1 ? 's' : ''}`}</h3>{jobs.length !== all.length && <small className="faint">{`${jobs.length} avec ces filtres`}</small>}</div>
+        <FilterBar list={all} f={f} set={x => { setF(x); setN(10); }} show={{ family: true, country: true, region: false, remote: true }} brands={brands} />
+        {!jobs.length ? <Empty>Aucune offre ne correspond.</Empty> : <div className="col" style={{ gap: 0 }}>
+          {jobs.slice(0, n).map(o => {
+            const j = s.jobs.find(x => x.id === o.id);
+            const v = j ? visOf(j) : o.internal ? 'interne' : 'externe'; const ext = j ? isExternalNow(s, j) : !o.internal;
             return (
-              <div key={j.id} className="row open-job" style={{ justifyContent: 'space-between', gap: 10, padding: '12px 0', borderTop: '1px solid var(--line)', flexWrap: 'wrap' }} data-job={j.id}>
-                <div style={{ minWidth: 0 }}><b>{j.title}</b><div className="faint">{`${j.location} · ${j.contract} · publiée le ${fmtDate(j.publishedAt ?? s.today, { short: true })}`}</div>
-                  <div className="row" style={{ gap: 6, marginTop: 4 }}>{v === 'interne' ? <span className="pill accent">Réservée aux collaborateurs</span> : !ext ? <span className="pill info">{`Interne jusqu’au ${fmtDate(externalFrom(j)!, { short: true })}`}</span> : <span className="pill">Interne et externe</span>}</div></div>
+              <div key={o.id} className="row open-job" style={{ justifyContent: 'space-between', gap: 10, padding: '12px 0', borderTop: '1px solid var(--line)', flexWrap: 'wrap' }} data-job={o.id}>
+                <div style={{ minWidth: 0 }}><b>{tOff(o.title)}</b><div className="faint">{`${placeOf(o)} · ${o.contract} · ${brandName(s, o.brand)} · publiée le ${fmtDate(o.publishedAt, { short: true })}`}</div>
+                  <div className="row" style={{ gap: 6, marginTop: 4, flexWrap: 'wrap' }}>{v === 'interne' ? <span className="pill accent">Réservée aux collaborateurs</span> : !ext && j ? <span className="pill info">{`Interne jusqu’au ${fmtDate(externalFrom(j)!, { short: true })}`}</span> : <span className="pill">Interne et externe</span>}{o.remote === 'full' && <span className="pill">Full remote</span>}</div></div>
                 <div className="row" style={{ gap: 6 }}>
-                  <button className="btn sm ghost" onClick={() => openOffer(j.id)}>Voir l’offre</button>
-                  <button className="btn sm ghost" onClick={() => act.toast(LANG === 'en' ? 'Job link copied' : 'Lien de l’offre copié')}>Partager</button>
-                  {cfg.on && ext && <button className="btn sm primary" onClick={() => setRef(j)} data-testid="refer">Recommander quelqu’un</button>}
+                  <button className="btn sm ghost" onClick={() => openOffer(o.id)} data-testid="oj-view">Voir l’offre</button>
+                  <button className="btn sm ghost" onClick={() => openShare(o.id)} data-testid="oj-share">Partager</button>
+                  {cfg.on && ext && j && <button className="btn sm primary" onClick={() => setRef(j)} data-testid="refer">Recommander quelqu’un</button>}
                 </div>
               </div>
             );
           })}
         </div>}
+        {jobs.length > n && <button className="btn ghost" style={{ marginTop: 8 }} onClick={() => setN(n + 10)} data-testid="oj-more">{`Afficher plus (${jobs.length - n})`}</button>}
       </section>
       {cfg.on && <section className="card" data-testid="my-refs">
         <div className="card-h"><h3>Mes recommandations</h3><span className="faint">{mineL.length}</span></div>
@@ -192,18 +207,21 @@ export function OpenJobsPage() {
   );
 }
 
-/** Carte de l'accueil : offres ouvertes à la cooptation. */
+/** Carte de l'accueil : les 3 offres les plus récentes et un accès à toutes les offres (tient à 100 offres). */
 export function ReferralHomeCard() {
   const { s, act } = useStore();
   if (!s.config.referral.on || ['recruteur', 'rh'].includes(s.role)) return null;
-  const l = publishedJobs(s).filter(j => isExternalNow(s, j));
-  if (!l.length) return null;
+  const { top, total } = latestOffers(s, 3);
+  if (!total) return null;
   return (
     <section className="card ref-home" data-testid="ref-home">
       <div className="row" style={{ justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
-        <div style={{ minWidth: 0 }}><b>{`${l.length} offre${l.length > 1 ? 's' : ''} ouverte${l.length > 1 ? 's' : ''} chez Orféo`}</b><div className="faint">{`Tu connais quelqu’un ? ${l.map(j => j.title).join(', ')}.`}</div></div>
-        <button className="btn sm" onClick={() => act.go('offres')}>Recommander quelqu’un</button>
+        <div style={{ minWidth: 0 }}><b>{`${total} offre${total > 1 ? 's' : ''} ouverte${total > 1 ? 's' : ''} dans le groupe`}</b><div className="faint">Les plus récentes. Tu connais quelqu’un ? Recommande-le.</div></div>
+        <button className="btn sm" onClick={() => act.go('offres')} data-testid="ref-all">{`Voir toutes les offres (${total})`}</button>
       </div>
+      <ul className="ref-list">{top.map(o => (
+        <li key={o.id}><button onClick={() => openOffer(o.id)} data-job={o.id}><span style={{ minWidth: 0 }}><b>{tOff(o.title)}</b><div className="faint">{`${placeOf(o)} · ${brandName(s, o.brand)}`}</div></span><small className="faint" style={{ whiteSpace: 'nowrap' }}>{fmtDate(o.publishedAt, { short: true })}</small></button></li>
+      ))}</ul>
     </section>
   );
 }

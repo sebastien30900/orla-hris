@@ -1,4 +1,5 @@
 import { TodoMustSettings } from '../todoMust';
+import { CareersSettings } from '../careers';
 import { SimpleSettings, RecurringSettings, LegalWatchSettings, RightToWorkSettings, RehearsalSettings, WorkEvidenceSettings, ChatApplySettings } from '../veille6';
 // Centre d'administration : une entrée par module, une recherche transverse, des rubriques par module.
 import { AccessModes, SsoSettings, PreboardingSettings, IdSettings } from './SettingsAccess';
@@ -66,7 +67,7 @@ export const MODULES: Mod[] = [
     { id: 'profil', label: 'Compétences et recommandations', keys: 'compétence skill niveau débutant avancé expert recommandation endorsement test formation' }, { id: 'revue', label: 'Points forts en revue', keys: 'points forts revue annuelle évaluation compétence manager' }, { id: 'mobilite', label: 'Mobilité interne', keys: 'mobilité interne offre poste candidature ancienneté mois manager politique marketplace' }] },
   { id: 'recrutement', label: 'Recrutement', ico: '◇', desc: 'Candidats et RGPD, anonymisation, cooptation, étapes, fiche d’entretien, modèles d’annonce et de lettre d’offre, job boards', secs: [
     { id: 'rgpd', label: 'Candidats et RGPD', keys: 'rgpd accord consentement candidat base vivier conservation suppression relance ajout linkedin cv' }, { id: 'cooptation', label: 'Cooptation', keys: 'cooptation recommandation prime parrainage referral collaborateur' }, { id: 'anonymiser', label: 'Anonymiser un dossier', keys: 'anonymiser anonymisation effacer supprimer droit à l’oubli rgpd candidat dossier données personnelles cv mail' },
-    { id: 'etapes', label: 'Étapes du pipeline', keys: 'étape présélection entretien offre embauche pipeline' }, { id: 'fiche', label: 'Fiche d’entretien', keys: 'compte rendu champ entretien' }, { id: 'annonce', label: 'Modèle d’annonce', keys: 'annonce template job ad avantages processus' }, { id: 'offre', label: 'Lettre d’offre', keys: 'lettre offre template mail' }, { id: 'boards', label: 'Job boards et multiposting', keys: 'linkedin indeed apec multiposting talentplug' }, { id: 'orla', label: 'Candidature avec Orla', keys: 'candidature site carrière postuler conversation cv candidat orla' }] },
+    { id: 'etapes', label: 'Étapes du pipeline', keys: 'étape présélection entretien offre embauche pipeline' }, { id: 'fiche', label: 'Fiche d’entretien', keys: 'compte rendu champ entretien' }, { id: 'annonce', label: 'Modèle d’annonce', keys: 'annonce template job ad avantages processus' }, { id: 'offre', label: 'Lettre d’offre', keys: 'lettre offre template mail' }, { id: 'boards', label: 'Job boards et multiposting', keys: 'linkedin indeed apec multiposting talentplug' }, { id: 'orla', label: 'Candidature avec Orla', keys: 'candidature site carrière postuler conversation cv candidat orla' }, { id: 'carriere', label: 'Espace carrière', keys: 'site carrière espace carrière marque intégrer embed iframe widget culture valeurs vidéo image contenu carte filtres famille pays région télétravail remote pages internes mobilité' }] },
   { id: 'onboarding', label: 'Onboarding et offboarding', ico: '➜', desc: 'Plans d’actions par rapport à la date d’arrivée ou de départ, checklists par acteur, questionnaire', secs: [
     { id: 'plan', label: 'Plans d’actions', keys: 'onboarding offboarding action tâche événement formation formulaire document date pivot arrivée départ responsable informé' },
     { id: 'delais', label: 'Étapes automatiques', keys: 'délai bienvenue promesse informations it questionnaire' }, { id: 'checklists', label: 'Checklists par acteur', keys: 'checklist manager rh it hrbp buddy collaborateur matériel accès rapport d’étonnement' }, { id: 'survey', label: 'Questionnaire à 3 mois', keys: 'enquête nouveaux embauchés' }] },
@@ -276,6 +277,7 @@ function Section({ mod, sec }: { mod: string; sec: string }) {
     case 'formulaires/repetition': return <RehearsalSettings />;
     case 'integrations/preuves': return <WorkEvidenceSettings />;
     case 'recrutement/orla': return <ChatApplySettings />;
+    case 'recrutement/carriere': return <CareersSettings />;
     default: return null;
   }
 }

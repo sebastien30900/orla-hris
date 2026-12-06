@@ -9,9 +9,10 @@ import { askVela } from '../askVela';
 import {
   skillsOf, proofOf, levelL, suggestFor, toAdd, weight, offersFor, matchJob, openJobs, slotsFor, meetingOf, draftMotivation, personOf, strengthCandidates, proofLine,
   Level, SkillE, Proof, Match, sameSkill,
-  reasonsOf, gapsOf, otherBadges,
+  reasonsOf, gapsOf, otherBadges, isPushed, MOB_JOB, MOB_DATE,
 } from '../skills';
 import './skills.css';
+import { openShare, sampleJob } from '../careers';
 import { BadgeChip, GrantModal } from './Recognition';
 
 const nm = (s: ReturnType<typeof useStore>['s'], id: string) => (id === 'journeh' ? 'Leïla Karimi' : personOf(s, id)?.name ?? id);
@@ -215,6 +216,17 @@ export function whyLine(m: Match) {
   if (LANG === 'en') return `You have ${m.have.length} of the ${m.have.length + m.missing.length} skills required${top.length ? `, including ${top.map(x => tx(x)).join(' and ')}` : ''}${m.asp ? ', and the job fits your aspirations' : ''}. You have been in your role for ${m.months >= 24 ? Math.floor(m.months / 12) + ' years' : m.months + ' months'}.`;
   return `Tu as ${m.have.length} des ${m.have.length + m.missing.length} compétences demandées${top.length ? `, dont ${top.join(' et ')}` : ''}${m.asp ? ', et le poste colle à tes envies' : ''}. Tu es dans ton poste depuis ${yrs}.`;
 }
+/** Détail de la correspondance : compétences, fiche de poste actuelle contre description de l'offre. */
+function MatchParts({ m }: { m: Match }) {
+  const en = LANG === 'en';
+  return (
+    <div className="mob-parts" data-testid="match-parts">
+      <div><span>{en ? 'Skills' : 'Compétences'}</span><i><b style={{ width: m.skillPct + '%' }} /></i><small className="num">{m.skillPct} %</small></div>
+      <div><span>{en ? 'Your job description vs this job' : 'Ta fiche de poste et l’offre'}</span><i><b style={{ width: m.desc + '%' }} /></i><small className="num">{m.desc} %</small></div>
+      {m.common.length > 0 && <small className="faint">{en ? `In common: ${m.common.join(', ')}` : `En commun : ${m.common.join(', ')}`}</small>}
+    </div>
+  );
+}
 
 // ---------- Fenêtre de l'offre : politique, point avec le manager, candidature ----------
 
@@ -228,7 +240,7 @@ export function OfferHost() {
 function OfferModal({ jobId, onClose }: { jobId: string; onClose: () => void }) {
   const { s, act } = useStore();
   const me = ROLE_PERSON[s.role];
-  const job = openJobs(s).find(j => j.id === jobId) ?? s.jobs.find(j => j.id === jobId);
+  const job = openJobs(s).find(j => j.id === jobId) ?? s.jobs.find(j => j.id === jobId) ?? sampleJob(jobId);
   const [step, setStep] = useState<'offer' | 'meet' | 'apply'>('offer');
   const [slot, setSlot] = useState(0);
   const m0 = job ? matchJob(s, me, job as Parameters<typeof matchJob>[2]) : null;
@@ -240,7 +252,9 @@ function OfferModal({ jobId, onClose }: { jobId: string; onClose: () => void }) 
   const meet = meetingOf(s, me, jobId);
   const pol = s.policies.find(p => p.id === 'pol-mobilite');
   const slots = slotsFor(s);
-  const full = s.jobs.find(j => j.id === jobId);
+  const full = s.jobs.find(j => j.id === jobId) ?? (sampleJob(jobId) as typeof s.jobs[number] | undefined);
+  // « Pourquoi Orla te la propose » n'a de sens que si l'offre t'est poussée ; sinon (partager, recommander) on montre l'offre seule.
+  const pushed = isPushed(s, me, jobId) || (me === 'journeh' && jobId === MOB_JOB.id && s.today >= MOB_DATE);
   const apply = () => {
     act.applyInternal(me, jobId, msg, m.score, reasonsOf(m), gapsOf(m));
     if (me === 'journeh') act.jdone({});
@@ -248,29 +262,32 @@ function OfferModal({ jobId, onClose }: { jobId: string; onClose: () => void }) 
     onClose();
   };
   return (
-    <Modal wide title={job.title} sub={`Offre interne · ${job.location} · ${job.grade}${job.internalOnly || jobId === 'job-pm' ? ' · réservée à l’interne pendant 3 semaines' : ''}`} onClose={onClose}
+    <Modal wide title={job.title} sub={`${pushed ? 'Offre interne' : 'Offre ouverte'} · ${job.location}${job.grade ? ' · ' + job.grade : ''}${job.internalOnly || jobId === 'job-pm' ? ' · réservée à l’interne pendant 3 semaines' : ''}`} onClose={onClose}
       footer={m.applied ? <button className="btn primary" onClick={onClose}>Fermer</button> : step === 'offer' ? <>
-        <button className="btn ghost" onClick={onClose}>Plus tard</button>
+        <button className="btn ghost" onClick={onClose}>{pushed ? 'Plus tard' : 'Fermer'}</button>
+        <button className="btn ghost" onClick={() => openShare(jobId)} data-testid="offer-share">Partager</button>
         {!meet && s.talent.cfg.meetFirst && mgr && <button className="btn" onClick={() => setStep('meet')}>{`Caler un point avec ${firstName(mgr.name)}`}</button>}
         <button className={'btn ' + (meet || !s.talent.cfg.meetFirst ? 'primary' : '')} onClick={() => setStep('apply')}>Postuler</button>
       </> : step === 'meet' ? <><button className="btn ghost" onClick={() => setStep('offer')}>Retour</button><button className="btn primary" onClick={() => { act.bookMobMeeting(me, mgrId!, slots[slot].iso, jobId); act.toast(`Invitation envoyée à ${firstName(mgr!.name)}`); setStep('offer'); }}>Envoyer l’invitation</button></>
         : <><button className="btn ghost" onClick={() => setStep('offer')}>Retour</button><button className="btn primary" onClick={apply}>Envoyer ma candidature</button></>}>
       {m.applied && <div className="callout" style={{ marginBottom: 12 }}><span className="ico">✓</span><span>{`Candidature envoyée le ${fmtDate(m.applied.date, { short: true })}. Lucie, recrutement, revient vers toi sous 10 jours.`}</span></div>}
       {step === 'offer' && <div className="col" style={{ gap: 14 }}>
-        <div className="mob-match">
+        {pushed && <div className="mob-match" data-testid="why-pushed">
           <span className="mob-score big num">{m.score} %</span>
           <div className="col" style={{ gap: 4 }}>
             <b>Pourquoi Orla te la propose</b>
             <span className="muted">{whyLine(m)}</span>
+            <MatchParts m={m} />
           </div>
-        </div>
-        <ul className="mob-req">
+        </div>}
+        {pushed && <ul className="mob-req">
           {m.have.map(h => <li key={h.name} className="ok"><span>✓</span><b>{h.name}</b><LevelDots l={h.level} /><ProofPills p={h.proof} /></li>)}
           {m.missing.map(x => <li key={x}><span>○</span><b>{x}</b><small className="faint">À développer, Orla peut te proposer une formation</small></li>)}
-        </ul>
+        </ul>}
         {full?.body?.mission && <p style={{ margin: 0 }}>{full.body.mission}</p>}
+        {!pushed && full?.body?.profil && <p style={{ margin: 0 }}><b>Profil recherché</b><br />{full.body.profil}</p>}
         {!full && <p style={{ margin: 0 }}>Tu prends en charge le module d’optimisation de tournées : discovery avec les transporteurs, priorisation avec la tech, lancement et adoption.</p>}
-        {pol && <div className="mob-pol" data-testid="mob-policy">
+        {pol && pushed && <div className="mob-pol" data-testid="mob-policy">
           <b>Politique de mobilité d’Orféo</b>
           <ul>{pol.rules.slice(1, 4).map(r => <li key={r.fr}>{LANG === 'en' ? r.en : r.fr}</li>)}</ul>
           {meet ? <div className="callout"><span className="ico">✓</span><span>{`Point avec ${firstName(mgr?.name ?? '')} prévu le ${fmtDate(meet.slot.slice(0, 10), { day: true })} à ${meet.slot.slice(11).replace(':', ' h ').replace(' h 00', ' h')}.`}</span></div>
@@ -335,6 +352,8 @@ export function SkillsSettings({ sec }: { sec: string }) {
       <label className="check"><input type="checkbox" checked={c.mobility} onChange={e => set({ mobility: e.target.checked }, e.target.checked ? 'Offres internes poussées aux collaborateurs' : 'Offres internes non poussées')} /><span>Pousser les offres internes aux collaborateurs</span></label>
       {c.mobility && <>
         <div className="row" style={{ gap: 8 }}><span>Après</span><select className="input" style={{ width: 'auto' }} value={c.minMonths} onChange={e => set({ minMonths: Number(e.target.value) }, `Offres poussées après ${e.target.value} mois dans le poste`)} aria-label="Ancienneté minimale dans le poste">{[6, 12, 18, 24, 36].map(n => <option key={n} value={n}>{n} mois</option>)}</select><span>dans le poste</span></div>
+        <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}><span>Pousser une offre à partir de</span><select className="input" style={{ width: 'auto' }} value={c.minScore ?? 60} onChange={e => set({ minScore: Number(e.target.value) }, `Offres poussées à partir de ${e.target.value} % de correspondance`)} aria-label="Seuil de correspondance" data-testid="mob-min">{[50, 60, 70, 80].map(n => <option key={n} value={n}>{n} %</option>)}</select><span>de correspondance</span></div>
+        <small className="faint">La correspondance compte les compétences (60 %), la proximité entre la fiche de poste occupée et la description de l’offre (25 %), les envies exprimées (12 %) et la ville (3 %).</small>
         <label className="check"><input type="checkbox" checked={c.meetFirst} onChange={e => set({ meetFirst: e.target.checked })} /><span>Proposer d’abord un point avec le manager (créneau pris dans son agenda)</span></label>
         <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}><span>Prévenir le manager</span><select className="input" style={{ width: 'auto' }} value={c.notifyMgr} onChange={e => set({ notifyMgr: e.target.value as typeof c.notifyMgr })} aria-label="Quand prévenir le manager"><option value="candidature">dès la candidature</option><option value="entretien">au premier entretien</option></select></div>
       </>}

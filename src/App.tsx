@@ -3,6 +3,8 @@ import { KudoHost } from './pages/Recognition';
 import { OneOnOneHost, WorkforcePlanPage } from './veille5';
 import { RehearsalHost, RecurringPage, RightToWorkPage } from './veille6';
 import { OfferHost } from './pages/Skills';
+import { CareersSitePage, ShareHost } from './careers';
+import { openJobs, matchJob } from './skills';
 import { playTo, ix } from './journey';
 import { useStore as useStoreT } from './store';
 /** Accès pour les tests de bout en bout : navigation, état et lecture d'une étape du parcours. */
@@ -11,6 +13,7 @@ function TestHooks() {
   const w = window as unknown as Record<string, unknown>;
   w.__velaGo = act.go; w.__velaState = get; w.__velaSetDate = act.setDate; w.__velaPatch = (f: (st: any) => any) => set(st => ({ ...st, ...f(st) }));
   w.__velaPlay = (id: string, lens: string) => { const i = ix(id); set(st => playTo(st, i)); setTimeout(() => act.go('parcours', `${i}:${lens}`), 0); };
+  w.__orlaMatch = (who: string) => openJobs(get()).map(j => { const m = matchJob(get(), who, j); return [j.id, m.score, m.skillPct, m.desc, m.common.join('/')]; });
   return null;
 }
 import { Bell, Settings as SettingsMenu, ProxyBanner } from './TopMenus';
@@ -263,6 +266,7 @@ export function App() {
     case 'plan': page = <WorkforcePlanPage />; break;
     case 'rendezvous': page = <RecurringPage />; break;
     case 'sejour': page = <RightToWorkPage />; break;
+    case 'carriere': page = <CareersSitePage />; break;
     default: page = <Soon id={s.page} />;
   }
   // Espace d'arrivée : toute autre page ramène à « Mon arrivée ».
@@ -296,7 +300,7 @@ export function App() {
           {narrow && <DemoPersona compact />}
           <span className="top-icons"><Bell /><SettingsMenu /></span>
         </header>
-        <ProxyBanner /><EnvBanner /><KudoHost /><OneOnOneHost /><RehearsalHost /><OfferHost /><TestHooks />
+        <ProxyBanner /><EnvBanner /><KudoHost /><OneOnOneHost /><RehearsalHost /><OfferHost /><ShareHost /><TestHooks />
         <main className="content">{(s.role === 'hrbp' || s.role === 'drh') && TALENT_PAGES.includes(s.page) && <TalentTabs />}{(s.role === 'hrbp' || s.role === 'drh') && COMP_PAGES.includes(s.page) && <div className="talent-tabs" role="tablist" aria-label="Compensation">{([['remu', 'Revue de salaire et bonus'], ['benchmark', 'Benchmark marché']] as const).map(([id, l]) => <button key={id} role="tab" aria-selected={s.page === id} className={s.page === id ? 'on' : ''} onClick={() => act.go(id)}>{l}</button>)}</div>}{page}</main><HelpHeaders />
       </div>
 

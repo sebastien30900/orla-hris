@@ -1,4 +1,5 @@
 import { DEFAULT_PURGE, PurgeCfg } from './privacy';
+import { DEFAULT_CAREERS, type CareersCfg } from './careersData';
 import { DEFAULT_ACCESS, AccessCfg } from './access';
 import { DEFAULT_MOVES, MoveCfg } from './moves';
 import { DEFAULT_RETRO, RetroCfg } from './retro';
@@ -353,6 +354,8 @@ export const DEFAULT_CONFIG = {
   legalWatch: { on: true, countries: { FR: true, UK: true } as Record<string, boolean>, themes: { absences: true, paie: true, contrats: true, temps: true } as Record<string, boolean> },
   /** Candidature en conversation sur le site carrière. */
   chatApply: { on: true, cvRequired: false },
+  /** Espace carrière : un site par marque, contenus, filtres, carte optionnelle, pages réservées aux collaborateurs (6 déc. 2026). */
+  careers: DEFAULT_CAREERS as CareersCfg,
   /** Relance des validations en attente depuis plus de N jours (option de l'administration). */
   staleApprovals: { on: true, days: 5 },
   /** Objectifs individuels reliés aux priorités de l'entreprise (option de l'administration). */

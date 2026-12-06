@@ -306,6 +306,7 @@ function AdTab({ job, onPublish, readOnly }: { job: Job; onPublish: () => void; 
             {job.status === 'brouillon' && <button className="btn primary" onClick={onPublish}>Choisir les canaux</button>}
           </div>}
           {job.status === 'publiee' && s.config.chatApply?.on && <button className="btn" style={{ alignSelf: 'flex-start' }} onClick={() => setSite(true)} data-testid="ca-open"><span className="ai-chip">IA</span>Candidater avec Orla, vu par le candidat</button>}
+          {job.status === 'publiee' && s.config.careers?.on !== false && <button className="btn ghost" style={{ alignSelf: 'flex-start' }} onClick={() => act.go('carriere')} data-testid="cr-open">Voir l’offre sur le site carrière</button>}
         </div>
         {site && <ChatApplyModal job={job} onClose={() => setSite(false)} />}
         <VisibilityCard job={job} readOnly={readOnly} />

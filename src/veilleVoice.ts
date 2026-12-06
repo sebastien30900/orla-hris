@@ -11,6 +11,7 @@ import { LANG } from './i18n';
 import { openOneOnOne, oneOnOnePrep, planRows } from './veille5';
 import { modeFor } from './todoMust';
 import { ROLE_PERSON } from './store';
+import { allOffers, openShare, careersCfg, brandName } from './careers';
 import { parseRecurring, addRecurring, recAnswer, recOf, openRehearsal, rtwRows, lawPending } from './veille6';
 
 const L = (fr: string, en: string) => (LANG === 'en' ? en : fr);
@@ -186,5 +187,25 @@ function mustOnly(t: string, c: VCtx): VReply | null {
 }
 
 export function veilleVoice(t: string, c: VCtx): VReply | null {
-  return calibration(t, c) ?? stale(t, c) ?? pool(t, c) ?? payroll(t, c) ?? priorities(t, c) ?? oneOnOne(t, c) ?? workforce(t, c) ?? mcp(t, c) ?? recurring(t, c) ?? rehearsal(t, c) ?? rightToWork(t, c) ?? legal(t, c) ?? mustOnly(t, c);
+  return calibration(t, c) ?? stale(t, c) ?? pool(t, c) ?? payroll(t, c) ?? priorities(t, c) ?? oneOnOne(t, c) ?? workforce(t, c) ?? mcp(t, c) ?? recurring(t, c) ?? rehearsal(t, c) ?? rightToWork(t, c) ?? legal(t, c) ?? mustOnly(t, c) ?? careers(t, c);
+}
+
+/** Espace carrière : ouvrir le site d'une marque, partager une offre (6 déc. 2026). */
+function careers(t: string, c: VCtx): VReply | null {
+  const { s, act } = c;
+  if (/(partag|share|envoie).{0,30}(offre|job|poste)/.test(t)) {
+    const hits = (x: string) => { const w = norm(x).split(/[^a-z]+/).filter(y => y.length > 3); return { n: w.filter(y => t.includes(y)).length, all: w.length }; };
+    const o = allOffers(s).map(x => { const a = hits(x.title[0]), b = hits(x.title[1]); const h = a.n >= b.n ? a : b; return { x, n: h.n, ok: h.n >= Math.min(2, h.all) && h.n > 0 }; })
+      .filter(y => y.ok).sort((a, b) => b.n - a.n)[0]?.x;
+    if (!o) return null;
+    openShare(o.id);
+    return { text: L(`Voici l’offre ${o.title[0]} : copie le lien ou donne-moi l’adresse mail de la personne.`, `Here is the ${o.title[1]} job: copy the link or give me the person’s email address.`) };
+  }
+  if (!/(site|espace|page) (de )?carriere|careers? (site|page)/.test(t)) return null;
+  if (!careersCfg(s).on) return { text: L('L’espace carrière est désactivé. Tu peux l’activer dans Administration, Recrutement, Espace carrière.', 'The careers space is off. You can turn it on in Admin, Recruiting, Careers space.') };
+  const brand = /tramo/.test(t) ? 'tramo' : 'orfeo';
+  if (/(modifi|parametr|regl|admin|edit|change|configur)/.test(t) && ['rh', 'drh', 'recruteur'].includes(s.role)) { act.go('parametrage', 'recrutement/carriere'); return { text: L('Voici le réglage de l’espace carrière : contenus, filtres, carte et code d’intégration, par marque.', 'Here are the careers space settings: content, filters, map and embed code, per brand.') }; }
+  act.go('carriere', brand);
+  const n = allOffers(s, { publicOnly: true, brand }).length;
+  return { text: L(`Voici le site carrière ${brandName(s, brand)}, tel que le voit un candidat : ${n} offres, avec les filtres et la candidature.`, `Here is the ${brandName(s, brand)} careers site as a candidate sees it: ${n} jobs, with filters and applying.`) };
 }

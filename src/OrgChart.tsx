@@ -42,9 +42,11 @@ const DEPT_COL: Record<string, string> = { Direction: 'var(--ink)', Produit: 'va
 type Props = {
   root: string; all?: boolean; scope?: string[]; chain?: boolean; defaultOpen?: string[];
   onOpen: (id: string) => void; onVacant?: (v: Vacancy) => void; highlight?: string;
+  /** Affiche une carte « + Créer une position » sous chaque équipe visible (manager, 6 déc. 2026). */
+  onAdd?: (managerId: string) => void;
 };
 
-export function OrgChart({ root, all, scope, chain = true, defaultOpen = [], onOpen, onVacant, highlight }: Props) {
+export function OrgChart({ root, all, scope, chain = true, defaultOpen = [], onOpen, onVacant, highlight, onAdd }: Props) {
   const { s } = useStore();
   const [open, setOpen] = useState<Set<string>>(new Set(defaultOpen));
   const wrap = useRef<HTMLDivElement>(null);
@@ -97,10 +99,19 @@ export function OrgChart({ root, all, scope, chain = true, defaultOpen = [], onO
     <div className={'oc-card vacant' + (highlight === v.id ? ' hl' : '')}>
       <button className="oc-main" onClick={() => onVacant?.(v)}>
         <span className="avatar md vac-ico" aria-hidden="true">+</span>
-        <span className="oc-txt"><b>Poste vacant</b><span>{v.title} · {v.grade}</span><small>{v.code} · ouvert le {fmtDate(v.since, { short: true, year: false })}</small></span>
+        <span className="oc-txt"><b>{String(v.status ?? '').startsWith('validation') ? 'Position en validation' : 'Poste vacant'}</b><span>{v.title} · {v.grade}</span><small>{v.code} · ouvert le {fmtDate(v.since, { short: true, year: false })}</small></span>
       </button>
     </div>
   );
+
+  const AddCard = ({ id }: { id: string }) => onAdd ? (
+    <div className="oc-card oc-add">
+      <button className="oc-main" onClick={() => onAdd(id)} data-testid={'oc-add-' + id} aria-label={`Créer une position dans l’équipe de ${find(id)?.name ?? ''}`}>
+        <span className="avatar md vac-ico" aria-hidden="true">＋</span>
+        <span className="oc-txt"><b>Créer une position</b><span>{`Dans l’équipe de ${find(id)?.name.split(' ')[0] ?? ''}`}</span><small>Avec Orla, en quelques questions</small></span>
+      </button>
+    </div>
+  ) : null;
 
   // Racine et premier niveau à l'horizontale, niveaux suivants empilés (lecture compacte façon organigramme RH)
   const Stack = ({ id, nested }: { id: string; nested?: boolean }) => (
@@ -109,6 +120,7 @@ export function OrgChart({ root, all, scope, chain = true, defaultOpen = [], onO
         <div key={k.id} className="oc-si"><Card p={k} />{open2 && size(k.id) > 0 && <Stack id={k.id} nested />}</div>
       ); })}
       {vacOf(id).map(v => <div key={v.id} className="oc-si"><VacCard v={v} /></div>)}
+      {onAdd && <div className="oc-si"><AddCard id={id} /></div>}
     </div>
   );
   const Branch = ({ p, depth }: { p: Mini; depth: number }) => {
@@ -119,7 +131,7 @@ export function OrgChart({ root, all, scope, chain = true, defaultOpen = [], onO
         <Card p={p} isRoot={depth === 0} />
         {isOpen && n > 0 && (depth >= 1
           ? <Stack id={p.id} />
-          : <div className="oc-kids">{kidsOf(p.id).map(k => <div key={k.id} className="oc-br"><Branch p={k} depth={depth + 1} /></div>)}{vacOf(p.id).map(v => <div key={v.id} className="oc-br"><div className="oc-node"><VacCard v={v} /></div></div>)}</div>)}
+          : <div className="oc-kids">{kidsOf(p.id).map(k => <div key={k.id} className="oc-br"><Branch p={k} depth={depth + 1} /></div>)}{vacOf(p.id).map(v => <div key={v.id} className="oc-br"><div className="oc-node"><VacCard v={v} /></div></div>)}{onAdd && <div className="oc-br"><div className="oc-node"><AddCard id={p.id} /></div></div>}</div>)}
       </div>
     );
   };

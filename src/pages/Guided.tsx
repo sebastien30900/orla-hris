@@ -37,11 +37,11 @@ const POSITION: Flow = {
   title: 'Créer une position',
   steps: [
     { key: 'mgr', kind: 'choice', ask: () => 'Bonjour ! On crée une position ensemble. À qui sera-t-elle rattachée ?', options: (_a, s) => managers(s).map(p => ({ v: p.id, l: p.name, sub: p.title })) },
-    { key: 'title', kind: 'text', ask: a => `Quel est l’intitulé du poste dans l’équipe de ${first(a.mgrName)} ?`, placeholder: 'Ex. Product Owner data', options: (a, s) => (people(s).find(p => p.id === a.mgr)?.dept === 'Tech' ? ['Développeur back-end', 'Ingénieur QA', 'Développeuse mobile'] : people(s).find(p => p.id === a.mgr)?.dept === 'Marketing' ? ['Chargé d’acquisition', 'Content manager'] : ['Product Owner data', 'Chef de produit', 'Product designer']).map(t => ({ v: t, l: t })) },
+    { key: 'title', kind: 'text', ask: (a, s) => a._pre ? `Bonjour ! On crée une position dans ${s.role === 'manager' && a.mgr === 'marc' ? 'ton équipe' : `l’équipe de ${first(a.mgrName)}`}. Quel est l’intitulé du poste ?` : `Quel est l’intitulé du poste dans l’équipe de ${first(a.mgrName)} ?`, placeholder: 'Ex. Product Owner data', options: (a, s) => (people(s).find(p => p.id === a.mgr)?.dept === 'Tech' ? ['Développeur back-end', 'Ingénieur QA', 'Développeuse mobile'] : people(s).find(p => p.id === a.mgr)?.dept === 'Marketing' ? ['Chargé d’acquisition', 'Content manager'] : ['Product Owner data', 'Chef de produit', 'Product designer']).map(t => ({ v: t, l: t })) },
     { key: 'count', kind: 'choice', ask: () => 'Combien de positions identiques ? Une position correspond à un siège.', options: () => ['1', '2', '3'].map(v => ({ v, l: v })) },
     { key: 'grade', kind: 'choice', ask: a => `Je propose le grade ${gradeFor(a.title)} pour « ${a.title} ». On part là-dessus ?`, options: a => GRADES.map(g => ({ v: g.code, l: g.code + (g.code === gradeFor(a.title) ? ' (recommandé)' : ''), sub: `${euros(g.min)} à ${euros(g.max)}` })), def: a => gradeFor(a.title) },
     { key: 'contract', kind: 'choice', ask: () => 'Quel type de contrat ?', options: () => CONTRACTS.map(c => ({ v: c, l: c })) },
-    { key: 'site', kind: 'choice', ask: a => `Sur quel site ? ${first(a.mgrName)} est basé à ${a.mgrLoc}.`, options: () => COMPANY.sites.map(c => ({ v: c, l: c })), def: a => a.mgrLoc },
+    { key: 'site', kind: 'choice', ask: (a, s) => s.role === 'manager' && a.mgr === 'marc' ? `Sur quel site ? Tu es basé à ${a.mgrLoc}.` : `Sur quel site ? ${first(a.mgrName)} est basé à ${a.mgrLoc}.`, options: () => COMPANY.sites.map(c => ({ v: c, l: c })), def: a => a.mgrLoc },
     { key: 'reason', kind: 'choice', ask: () => 'Quel est le motif de la demande ?', options: () => ['Création de poste', 'Remplacement', 'Croissance d’activité', 'Réorganisation'].map(v => ({ v, l: v })) },
     { key: 'rec', kind: 'choice', ask: () => 'Quel recruteur suivra ce poste ? Il le retrouvera dans son espace dès la validation.', options: () => [{ v: 'lucie', l: 'Lucie Garnier', sub: 'Chargée de recrutement' }, { v: 'camille', l: 'Camille Laurent', sub: 'Responsable recrutement' }] },
     { key: 'lead', kind: 'choice', ask: () => 'Est-ce une position de leadership ? Ce flag n’est visible que par les RH et sert ensuite en revue de rémunération et en talent review.', options: () => [{ v: 'non', l: 'Non' }, { v: 'oui', l: 'Oui, position de leadership' }] },
@@ -52,7 +52,7 @@ const POSITION: Flow = {
     const g = GRADES.find(x => x.code === a.grade)!;
     const circuit = s.role === 'drh' ? 'Aucun, tu valides en tant que DRH' : needsCeo(a.grade, s.config) ? 'DRH puis CEO (grade au-dessus du seuil)' : 'DRH';
     return {
-      lines: [['Poste', `${a.count} × ${a.title}`], ['Rattachement', a.mgrName], ['Grade', `${a.grade}, ${euros(g.min)} à ${euros(g.max)}`], ['Contrat et site', `${a.contract}, ${a.site}`], ['Motif', a.reason], ['Recruteur', a.rec === 'camille' ? 'Camille Laurent' : 'Lucie Garnier'], ['Leadership position', a.lead === 'oui' ? 'Oui' : 'Non'], ['Circuit de validation', circuit], ...(a.launch === 'oui' ? [['Recrutement', 'Annonce générée et prête à diffuser'] as [string, string]] : [])],
+      lines: [['Poste', `${a.count} × ${a.title}`], ['Rattachement', a.mgrName], ['Grade', `${a.grade}, ${euros(g.min)} à ${euros(g.max)}`], ['Contrat et site', `${a.contract}, ${a.site}`], ['Motif', a.reason], ['Recruteur', a.rec === 'camille' ? 'Camille Laurent' : 'Lucie Garnier'], ...(s.role === 'manager' ? [] : [['Leadership position', a.lead === 'oui' ? 'Oui' : 'Non'] as [string, string]]), ['Circuit de validation', circuit], ...(a.launch === 'oui' ? [['Recrutement', 'Annonce générée et prête à diffuser'] as [string, string]] : [])],
       cta: s.role === 'drh' ? (a.launch === 'oui' ? 'Créer et lancer le recrutement' : 'Créer la position') : 'Créer et envoyer en validation',
     };
   },
@@ -61,7 +61,7 @@ const POSITION: Flow = {
     const desc = a.desc === 'oui' ? `Mission\nRejoindre l’équipe de ${m.name} en tant que ${a.title}.\n\nResponsabilités\nContribuer à la roadmap de l’équipe ${m.dept}.\nTravailler avec le produit, la tech et les clients.\n\nProfil recherché\nExpérience confirmée sur un poste similaire, idéalement en SaaS B2B.` : '';
     const ids: string[] = act.createPositions({ title: a.title, grade: a.grade, contract: a.contract, location: a.site, managerId: a.mgr, compManagerId: a.mgr, dept: m.dept, jobDesc: desc, leadership: a.lead === 'oui', hrbpId: 'ines', recruiterId: a.rec, jobFamily: m.dept === 'Tech' ? 'Ingénierie logicielle' : 'Product Management' }, Number(a.count), s.role === 'drh' ? 'approved' : true);
     if (s.role === 'drh' && a.launch === 'oui') { setTimeout(() => act.createJob(ids), 80); return 'C’est fait : la position est ouverte et l’annonce est prête. Je t’emmène sur le recrutement.'; }
-    return s.role === 'drh' ? 'C’est fait : la position est ouverte et visible dans l’organigramme comme poste vacant.' : `C’est fait : ${a.count > 1 ? 'les positions sont envoyées' : 'la position est envoyée'} à Hélène Marchal (DRH) pour validation. Tu seras notifiée de sa décision.`;
+    return s.role === 'drh' ? 'C’est fait : la position est ouverte et visible dans l’organigramme comme poste vacant.' : `C’est fait : ${a.count > 1 ? 'les positions sont envoyées' : 'la position est envoyée'} à Hélène Marchal (DRH) pour validation. Tu recevras sa décision dans tes notifications.`;
   },
 };
 
@@ -175,10 +175,11 @@ export const FLOWS = { position: POSITION, reorg: REORG };
 
 type Msg = { from: 'vela' | 'me'; text: string };
 
-export function GuidedChat({ flow, onClose }: { flow: 'position' | 'reorg'; onClose: (org?: boolean) => void }) {
+/** preset : réponses déjà connues (ex. le manager crée depuis son organigramme : rattachement connu). Les étapes préremplies sont sautées. */
+export function GuidedChat({ flow, onClose, preset }: { flow: 'position' | 'reorg'; onClose: (org?: boolean) => void; preset?: Ans }) {
   const { s, act } = useStore();
   const F = FLOWS[flow];
-  const [a, setA] = useState<Ans>({});
+  const [a, setA] = useState<Ans>(() => preset ? { ...preset, _pre: true } : {});
   const [i, setI] = useState(0);
   const [log, setLog] = useState<Msg[]>([]);
   const [text, setText] = useState('');
@@ -186,10 +187,10 @@ export function GuidedChat({ flow, onClose }: { flow: 'position' | 'reorg'; onCl
   const [pair, setPair] = useState<string[] | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const end = useRef<HTMLDivElement>(null);
-  const me = people(s).find(p => p.id === ({ hrbp: 'ines', drh: 'helene', rh: 'camille' } as Record<string, string>)[s.role]);
+  const me = people(s).find(p => p.id === ({ hrbp: 'ines', drh: 'helene', rh: 'camille', manager: 'marc' } as Record<string, string>)[s.role]);
 
   // Prochaine étape non sautée
-  const idx = useMemo(() => { let k = i; while (k < F.steps.length && F.steps[k].skip?.(a, s)) k++; return k; }, [i, a]);
+  const idx = useMemo(() => { let k = i; while (k < F.steps.length && (F.steps[k].skip?.(a, s) || (preset && F.steps[k].key in preset))) k++; return k; }, [i, a]);
   const step = F.steps[idx];
   useEffect(() => {
     if (!step) return;
@@ -237,7 +238,7 @@ export function GuidedChat({ flow, onClose }: { flow: 'position' | 'reorg'; onCl
                 {sum.note && <small className="faint">{sum.note}</small>}
                 <div className="row" style={{ gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
                   <button className="btn primary sm" disabled={!!(s.config.impactCheck?.block && sum.impacts?.some(x => x.level === 'alerte'))} onClick={() => { const r = F.run(a, s, act); setDone(r); act.toast(F.title + ' : terminé'); }}>{sum.cta}</button>
-                  <button className="btn sm" onClick={() => { setA({}); setI(0); setLog([]); setDone(null); }}>Recommencer</button>
+                  <button className="btn sm" onClick={() => { setA(preset ? { ...preset, _pre: true } : {}); setI(0); setLog([]); setDone(null); }}>Recommencer</button>
                 </div>
               </div>
             </div>

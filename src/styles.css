@@ -1571,3 +1571,6 @@ table.t.vis-t th:first-child { white-space: normal; }
 .fd-item:has(.fd-vals) .fd-vals { max-width: none; }
 .demo-h .fs-btn { width: 26px; height: 26px; min-height: 26px; padding: 0; background: transparent; border: 1px solid rgba(255,255,255,.25); color: inherit; font-size: 13px; }
 .home-pre { display: flex; flex-direction: column; gap: 12px; }
+.oc-card.oc-add { border: 2px dashed var(--line); background: transparent; box-shadow: none; }
+.oc-card.oc-add:hover { border-color: var(--accent); background: var(--accent-soft); }
+.oc-card.oc-add .vac-ico { width: 42px; height: 42px; font-size: 18px; flex: none; background: var(--accent-soft); color: var(--accent); }

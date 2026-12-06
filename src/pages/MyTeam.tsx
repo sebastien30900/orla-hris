@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { openOneOnOne, LastOneOnOne } from '../veille5';
+import { openRehearsal } from '../veille6';
 import { useStore, schedule } from '../store';
 import { CareerList } from '../Career';
 import { Avatar, Modal } from '../ui';
@@ -245,6 +246,7 @@ function Summary({ id }: { id: string }) {
         <div style={{ minWidth: 0, flex: 1 }}><div className="eyebrow">Fiche synthèse</div><h1>{p.name}</h1><div className="faint">{p.title} · {p.dept} · {p.location} · manager {mgr?.name}</div></div>
         <div className="row sum-a">
           <button className="btn sm" data-testid="oo-open" onClick={() => s.config.oneOnOne?.on ? openOneOnOne(p.id) : act.toast('Orla prépare ton 1:1 à partir des objectifs et du dernier feedback')}><span className="ai-chip">IA</span>Préparer un 1:1</button>
+          {s.config.rehearsal?.on && <button className="btn sm" data-testid="rh-open" onClick={() => openRehearsal(p.id)}>Répéter un entretien</button>}
           <button className="btn sm" onClick={() => act.toast('Kudos publié dans le fil')}>Envoyer un kudos</button>
         </div>
       </div>

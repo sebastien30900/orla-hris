@@ -21,6 +21,8 @@ export function envVoice(text: string, c: VCtx): VReply | null {
   const { s, act, confirm } = c;
   const t = norm(text);
   const admin = s.role === 'rh' || s.role === 'drh';
+  // Changements de loi : traités par la veille légale (veille du 6 déc.).
+  if (/\b(loi|lois|legislation|law|laws)\b/.test(t)) return null;
 
   // 1. Historique des champs d'un dossier
   if (/(profil|dossier|profile|\bfile\b|champ|field|fiche)/.test(t) && /(change|modifi|historique|history|ancienne valeur|previous value|valeur d.avant)/.test(t) && !/(parametr|setting|journal|audit)/.test(t)) {

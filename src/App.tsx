@@ -1,6 +1,7 @@
 import { EnvBanner } from './pages/SettingsEnv';
 import { KudoHost } from './pages/Recognition';
 import { OneOnOneHost, WorkforcePlanPage } from './veille5';
+import { RehearsalHost, RecurringPage, RightToWorkPage } from './veille6';
 import { OfferHost } from './pages/Skills';
 import { playTo, ix } from './journey';
 import { useStore as useStoreT } from './store';
@@ -260,6 +261,8 @@ export function App() {
     case 'produit': page = <ProductOwnerPage />; break;
     case 'offres': page = <OpenJobsPage />; break;
     case 'plan': page = <WorkforcePlanPage />; break;
+    case 'rendezvous': page = <RecurringPage />; break;
+    case 'sejour': page = <RightToWorkPage />; break;
     default: page = <Soon id={s.page} />;
   }
   // Espace d'arrivée : toute autre page ramène à « Mon arrivée ».
@@ -293,7 +296,7 @@ export function App() {
           {narrow && <DemoPersona compact />}
           <span className="top-icons"><Bell /><SettingsMenu /></span>
         </header>
-        <ProxyBanner /><EnvBanner /><KudoHost /><OneOnOneHost /><OfferHost /><TestHooks />
+        <ProxyBanner /><EnvBanner /><KudoHost /><OneOnOneHost /><RehearsalHost /><OfferHost /><TestHooks />
         <main className="content">{(s.role === 'hrbp' || s.role === 'drh') && TALENT_PAGES.includes(s.page) && <TalentTabs />}{(s.role === 'hrbp' || s.role === 'drh') && COMP_PAGES.includes(s.page) && <div className="talent-tabs" role="tablist" aria-label="Compensation">{([['remu', 'Revue de salaire et bonus'], ['benchmark', 'Benchmark marché']] as const).map(([id, l]) => <button key={id} role="tab" aria-selected={s.page === id} className={s.page === id ? 'on' : ''} onClick={() => act.go(id)}>{l}</button>)}</div>}{page}</main><HelpHeaders />
       </div>
 

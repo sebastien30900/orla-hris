@@ -97,6 +97,7 @@ export function Settings() {
           </div>
           <div className="pop-sec">
             <button className="btn sm" onClick={() => { setOpen(false); setNp(true); }}>Mes notifications</button>
+            {s.config.recurring?.on && ['manager', 'hrbp', 'drh', 'ceo', 'rh', 'recruteur'].includes(s.role) && <button className="btn sm" onClick={() => { setOpen(false); act.go('rendezvous'); }} data-testid="me-rec">Mes questions récurrentes</button>}
           </div>
           {canIdeas(s.config.ideas, s.role) && <div className="pop-sec"><button className="btn sm" onClick={() => { setOpen(false); act.go('idees'); }} data-testid="me-ideas">Boîte à idées et nouveautés</button></div>}
           {admin && (

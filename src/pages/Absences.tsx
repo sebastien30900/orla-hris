@@ -113,16 +113,39 @@ function MyAbsences() {
               );
             })}</ul>
           </section>
+          {s.config.simple6?.absenceQuick ? <QuickPick types={types} onPick={type => setAsk(type ? { type } : {})} /> : <>
           <section className="card">
             <div className="card-h"><h3>Absences sans compteur</h3><span className="faint">À l’événement</span></div>
             <ul className="abs-types">{types.filter(t => t.cat !== 'compteur').map(t => (
               <li key={t.id}><button className="link" onClick={() => setAsk({ type: t.label })}>{t.label}</button><small className="faint">{t.perEvent ? plural(t.perEvent, 'jour') + (t.cat === 'evenement' ? ' par événement' : '') : t.cat === 'teletravail' ? 'Selon la charte' : 'Selon la situation'}{t.attach === 'oblig' ? ', pièce jointe obligatoire' : t.attach === 'option' ? ', pièce jointe possible' : ''} · {t.validation === 'info' ? 'sans validation' : VALID_L[t.validation].toLowerCase()}</small></li>
             ))}</ul>
           </section>
+          </>}
         </div>
       </div>
       {ask && <AbsenceRequest me={m.person} init={ask} onClose={() => setAsk(null)} />}
     </>
+  );
+}
+
+/** Choix rapide : les 4 types les plus utilisés par la personne, le reste dans « Autre… » avec ses règles (simplification du 6 déc.). */
+function QuickPick({ types, onPick }: { types: AbsType[]; onPick: (type?: string) => void }) {
+  const { s } = useStore();
+  const m = meOf(s);
+  const [other, setOther] = useState(false);
+  const used = entriesOf(s, m.person.id).reduce<Record<string, number>>((a, e) => { a[e.type] = (a[e.type] ?? 0) + 1; return a; }, {});
+  const order = ['compteur', 'teletravail'];
+  const top = [...types].sort((a, b) => (used[b.label] ?? 0) - (used[a.label] ?? 0) || (order.indexOf(a.cat) < 0 ? 9 : order.indexOf(a.cat)) - (order.indexOf(b.cat) < 0 ? 9 : order.indexOf(b.cat))).slice(0, 4);
+  const rest = types.filter(t => !top.includes(t));
+  return (
+    <section className="card abs-quick" data-testid="abs-quick">
+      <div className="card-h"><h3>Poser</h3><span className="faint">ou dis-le à Orla</span></div>
+      <div className="chips">{top.map(t => <button key={t.id} className="chip" onClick={() => onPick(t.label)}>{t.label}</button>)}<button className={'chip' + (other ? ' on' : '')} onClick={() => setOther(!other)} data-testid="abs-other">Autre…</button></div>
+      {other && <ul className="abs-types">{rest.map(t => (
+        <li key={t.id}><button className="link" onClick={() => onPick(t.label)}>{t.label}</button><small className="faint">{t.perEvent ? plural(t.perEvent, 'jour') + (t.cat === 'evenement' ? ' par événement' : '') : t.cat === 'teletravail' ? 'Selon la charte' : t.cat === 'compteur' ? 'Décompté du solde' : 'Selon la situation'}</small></li>
+      ))}</ul>}
+      <small className="faint">Par exemple : « J’ai déménagé jeudi ».</small>
+    </section>
   );
 }
 

@@ -8,9 +8,10 @@ import TR from './en-talent.json';
 import ENV from './en-env.json';
 import CAND from './en-cand.json';
 import V5 from './en-v5.json';
+import V6 from './en-v6.json';
 import ORLA from './en-orla.json';
 import GRP from './en-group.json';
-const EN = { ...EN0, ...UX, ...SK, ...TR, ...COMP, ...ENV, ...CAND, ...V5, ...ORLA, ...GRP } as Record<string, string>;
+const EN = { ...EN0, ...UX, ...SK, ...TR, ...COMP, ...ENV, ...CAND, ...V5, ...V6, ...ORLA, ...GRP } as Record<string, string>;
 
 export type Lang = 'en' | 'fr';
 const KEY = 'vela-lang';

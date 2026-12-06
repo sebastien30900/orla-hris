@@ -1,0 +1,56 @@
+/* Idées de la veille du 6 décembre : simplifications, questions récurrentes, répétition, preuves, titres de séjour, veille légale, candidature. */
+.rq-l { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.rq-l li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.rq-l li:last-child { border-bottom: 0; }
+.rq-l li.off .rq-t b { opacity: .6; }
+.rq-t { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 2px; }
+.rq-prev { flex-basis: 100%; background: var(--surface-2); border-radius: 10px; padding: 8px 10px; font-size: 14px; }
+.rh-choice { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; width: 100%; }
+.rh-ctx { background: var(--accent-soft); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.rh-ctx small { opacity: .8; }
+.rh-l { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.rh-me { align-self: flex-end; max-width: 85%; background: var(--accent); color: #fff; border-radius: 14px 14px 4px 14px; padding: 8px 12px; font-size: 14px; }
+.rh-them { display: flex; gap: 8px; align-items: flex-start; max-width: 90%; }
+.rh-them > .rh-b { background: var(--surface-2); border-radius: 14px 14px 14px 4px; padding: 8px 12px; font-size: 14px; display: flex; flex-direction: column; gap: 2px; }
+.rh-them .avatar { flex: none; }
+.rh-fb { border: 1px solid var(--accent); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.rh-fb-r { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; }
+.rh-fb-r .pill { flex: none; }
+.wk-l { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.rtw-l { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.rtw-l li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.rtw-l li:last-child { border-bottom: 0; }
+.rtw-l .avatar { flex: none; }
+.rtw-t { flex: 1; min-width: 180px; display: flex; flex-direction: column; gap: 2px; }
+.rtw-d { display: flex; flex-direction: column; align-items: flex-end; min-width: 90px; }
+.rtw-a label.btn { cursor: pointer; }
+@media (max-width: 760px) { .rtw-d { align-items: flex-start; } .rtw-a { flex-basis: 100%; } }
+.law { border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.law p { margin: 0; font-size: 14px; }
+.law-imp { background: var(--surface-2); border-radius: 10px; padding: 8px 10px; }
+.law-fix { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.law-fix table { width: 100%; font-size: 13px; }
+.ca { display: flex; flex-direction: column; gap: 10px; }
+.ca-l { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ca-l li { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; max-width: 90%; }
+.ca-l li > span:last-child { background: var(--surface-2); border-radius: 14px 14px 14px 4px; padding: 8px 12px; }
+.ca-l li.me { align-self: flex-end; }
+.ca-l li.me > span { background: var(--accent); color: #fff; border-radius: 14px 14px 4px 14px; padding: 8px 12px; }
+.ca-l .orb { width: 22px; height: 22px; border-radius: 50%; flex: none; background: radial-gradient(circle at 30% 30%, #7fd3c7, var(--accent)); }
+.ca-sum { border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.ca-sum .kv { width: 100%; }
+/* Profil en onglets */
+.pf-ess { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.pf-ess .pf-k { background: var(--surface-2); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pf-ess .pf-k b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; }
+.pf-nav.tabs6 .chip.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.sk-lv.pick { cursor: pointer; }
+.sk-lv.pick i { cursor: pointer; }
+/* Chronologie unique */
+.tl-l .tl-tag { flex: none; align-self: flex-start; }
+.tl-past { margin-top: 8px; }
+/* Absences : choix rapide */
+.abs-quick { display: flex; flex-direction: column; gap: 8px; }
+.abs-quick .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.sk-dot { background: none; border: 0; padding: 6px 3px; display: inline-flex; cursor: pointer; }
+.sk-dot i { width: 10px !important; height: 10px !important; }

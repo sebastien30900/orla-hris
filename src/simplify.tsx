@@ -1,6 +1,6 @@
 // Simplifications de l'expérience (validées le 4 déc. 2026) : onglets Talent, en-têtes courts, persona de démo.
 import React, { useEffect, useState } from 'react';
-import { isLeilaCandidate, journeyOfferOpen } from './careers';
+import { isLeilaCandidate } from './careers';
 import { useStore, ROLE_LABEL, ROLE_PERSON, State } from './store';
 import { addDays } from './util';
 import { Role } from './data';
@@ -27,7 +27,7 @@ export function DemoPersona({ compact }: { compact?: boolean }) {
       {me && <Avatar name={me.name} hue={me.hue} size="sm" pid={null} />}
       {compact && <span className="demo-tag" aria-hidden="true">Démo</span>}
       <select value={s.role} onChange={e => act.setRole(e.target.value as Role)} aria-label="Voir l'outil en tant que">
-        {(Object.keys(ROLE_LABEL) as Role[]).filter(r => r !== 'journeh' || s.onboarding || s.role === 'journeh' || journeyOfferOpen(s)).map(r => <option key={r} value={r}>{r === 'journeh' ? leilaLabel(s) : ROLE_LABEL[r]}</option>)}
+        {(Object.keys(ROLE_LABEL) as Role[]).map(r => <option key={r} value={r}>{r === 'journeh' ? leilaLabel(s) : ROLE_LABEL[r]}</option>)}
       </select>
     </label>
   );

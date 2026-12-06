@@ -1,5 +1,6 @@
 // Simplifications de l'expérience (validées le 4 déc. 2026) : onglets Talent, en-têtes courts, persona de démo.
 import React, { useEffect, useState } from 'react';
+import { isLeilaCandidate, journeyOfferOpen } from './careers';
 import { useStore, ROLE_LABEL, ROLE_PERSON, State } from './store';
 import { addDays } from './util';
 import { Role } from './data';
@@ -15,7 +16,7 @@ export function useNarrow() {
 }
 
 /** Libellé de Leïla dans le sélecteur : il suit son parcours (nouvelle arrivante les six premiers mois). */
-const leilaLabel = (s: State) => { const d = s.journey.done; const st = s.onboarding?.startDate; if (d.rehired) return 'Leïla, réembauchée à Londres'; if (d.resigned && s.today > '2030-04-12') return 'Leïla, ancienne collaboratrice'; if (d.promoOk) return 'Leïla, product manager'; if (st && s.today < addDays(st, 183)) return 'Leïla, nouvelle arrivante'; return 'Leïla, collaboratrice'; };
+const leilaLabel = (s: State) => { if (isLeilaCandidate(s) || !s.onboarding) return 'Leïla, candidate'; const d = s.journey.done; const st = s.onboarding?.startDate; if (d.rehired) return 'Leïla, réembauchée à Londres'; if (d.resigned && s.today > '2030-04-12') return 'Leïla, ancienne collaboratrice'; if (d.promoOk) return 'Leïla, product manager'; if (st && s.today < addDays(st, 183)) return 'Leïla, nouvelle arrivante'; return 'Leïla, collaboratrice'; };
 
 /** Choix de la persona de démo : un outil de présentation, rangé dans le bloc « Mode démo » (en haut sur mobile). */
 export function DemoPersona({ compact }: { compact?: boolean }) {
@@ -26,7 +27,7 @@ export function DemoPersona({ compact }: { compact?: boolean }) {
       {me && <Avatar name={me.name} hue={me.hue} size="sm" pid={null} />}
       {compact && <span className="demo-tag" aria-hidden="true">Démo</span>}
       <select value={s.role} onChange={e => act.setRole(e.target.value as Role)} aria-label="Voir l'outil en tant que">
-        {(Object.keys(ROLE_LABEL) as Role[]).filter(r => r !== 'journeh' || s.onboarding || s.role === 'journeh').map(r => <option key={r} value={r}>{r === 'journeh' ? leilaLabel(s) : ROLE_LABEL[r]}</option>)}
+        {(Object.keys(ROLE_LABEL) as Role[]).filter(r => r !== 'journeh' || s.onboarding || s.role === 'journeh' || journeyOfferOpen(s)).map(r => <option key={r} value={r}>{r === 'journeh' ? leilaLabel(s) : ROLE_LABEL[r]}</option>)}
       </select>
     </label>
   );

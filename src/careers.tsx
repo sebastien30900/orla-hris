@@ -262,6 +262,12 @@ export function CareersSitePage() {
         {sites.length > 1 && <div className="seg" role="tablist">{sites.map(x => <button key={x.brand} className={x.brand === brand ? 'on' : ''} onClick={() => setBrand(x.brand)} data-testid={'cr-brand-' + x.brand}>{brandName(s, x.brand)}</button>)}</div>}
         {['rh', 'recruteur', 'drh'].includes(s.role) && <button className="link sm" onClick={() => act.go('parametrage', 'recrutement/carriere')}>{L('Modifier le site', 'Edit the site')}</button>}
       </div>
+      {isLeilaCandidate(s) && <div className="callout" data-testid="cr-leila">
+        <span className="ico">✦</span>
+        <span>{leilaApplied(s) ? L('Tu es Leïla Karimi, candidate. Ta candidature est envoyée : la suite se joue côté Lucie, recruteuse.', 'You are Leïla Karimi, a candidate. Your application is sent: the next step is on Lucie’s side, the recruiter.')
+          : journeyOfferOpen(s) ? L('Tu es Leïla Karimi, Product owner chez Kardinal. Tu découvres Orféo sur son site carrière : ouvre l’offre Product project manager et postule.', 'You are Leïla Karimi, Product owner at Kardinal. You discover Orféo on its careers site: open the Product project manager job and apply.')
+          : L('Tu es Leïla Karimi, candidate. L’offre de Marc n’est pas encore publiée : crée-la d’abord en Marc puis Lucie (actes 1 et 2.1).', 'You are Leïla Karimi, a candidate. Marc’s job is not published yet: create it first as Marc then Lucie (acts 1 and 2.1).')}</span>
+      </div>}
       <header className="crs-hero">
         <div className="crs-logo">{brandName(s, brand)}</div>
         <h1>{en() ? site.taglineEn || site.tagline : site.tagline}</h1>
@@ -293,6 +299,10 @@ export function CareersSitePage() {
 const CAND_DEMO = { name: 'Hugo Lambert', email: 'hugo.lambert@exemple.fr', current: 'Data analyst', company: 'Transvia', location: 'Lyon', years: 3 };
 /** L'offre du parcours (créée pendant la démo par Marc et Lucie) : c'est Leïla qui y postule. */
 export const isJourneyJob = (o: { id: string; sample?: boolean }) => !o.sample && !SEEDED_JOBS.includes(o.id) && !SAMPLE_OFFERS.some(x => x.id === o.id);
+/** Leïla avant son embauche : candidate, elle ne voit que le site carrière public. */
+export const isLeilaCandidate = (s: State) => s.role === 'journeh' && (!s.onboarding || s.onboarding.candidateId !== 'cand-journeh');
+/** L'offre du parcours est publiée : Leïla peut y postuler. */
+export const journeyOfferOpen = (s: State) => publishedJobs(s).some(j => isJourneyJob(j));
 export const leilaApplied = (s: State) => !!s.candidates.find(c => c.id === 'cand-journeh')?.siteApplied;
 /** Détail d'une offre sur le site carrière, avec la candidature classique ou avec Orla. */
 function CareerOfferModal({ o, onClose }: { o: COffer; onClose: () => void }) {

@@ -3,7 +3,8 @@ import { KudoHost } from './pages/Recognition';
 import { OneOnOneHost, WorkforcePlanPage } from './veille5';
 import { RehearsalHost, RecurringPage, RightToWorkPage } from './veille6';
 import { OfferHost } from './pages/Skills';
-import { CareersSitePage, ShareHost } from './careers';
+import { CareersSitePage, ShareHost, isLeilaCandidate } from './careers';
+import { FullscreenButton } from './fullscreen';
 import { openJobs, matchJob } from './skills';
 import { playTo, ix } from './journey';
 import { useStore as useStoreT } from './store';
@@ -84,6 +85,8 @@ function navBase(role: Role, counts: Record<string, number>): { sec?: string; it
   const ADM: NavItem = { id: 'parametrage', label: 'Administration', ico: 'gear', bottom: true };
   // « Mon arrivée » n'existe que pour un nouvel arrivant, jusqu'à 6 mois après son arrivée.
   // Avant le premier jour, seulement l'espace d'arrivée : le reste d'Orla s'ouvre à l'arrivée, avec le compte Orféo.
+  // Avant son embauche, Leïla est candidate : seulement le site carrière public.
+  if (role === 'journeh' && counts.cand) return [{ items: [{ id: 'carriere', label: 'Site carrière Orféo', ico: 'brief' }] }];
   if (role === 'journeh' && counts.pre) return [{ items: [{ id: 'portail', label: 'Mon arrivée', ico: 'arrive', count: counts.journeh }] }];
   if (role === 'journeh') return [{ items: [H, ...(counts.newbie ? [{ id: 'portail', label: 'Mon arrivée', ico: 'arrive' as IconName, count: counts.journeh }] : []), { id: 'profil', label: 'Mon profil', ico: 'user' }, ABS, FOR, { id: 'orga', label: 'Organigramme', ico: 'org' }] }];
   if (role === 'collab') return [{ items: [{ ...H, count: counts.collab }, { id: 'profil', label: 'Mon profil', ico: 'user' }, ABS, FOR, { id: 'orga', label: 'Organigramme', ico: 'org' }] }];
@@ -218,6 +221,7 @@ export function App() {
     drh: pend('validation_drh'), ceo: pend('validation_ceo'),
     manager: s.onboarding?.checklist.filter(c => !c.done).length || 0,
     pre: isPre(s) ? 1 : 0,
+    cand: isLeilaCandidate(s) ? 1 : 0,
     newbie: s.onboarding && diffDays(s.today, s.onboarding.startDate) < 183 ? 1 : 0,
     collab: s.forms.filter(f => f.person === 'louis' && f.selfStatus !== 'termine').length,
     compOpen: cs.campaigns.length ? 1 : 0, compMine: ctodo.find(c => c.id === 'comp-r')?.n ?? 0, compVal: ctodo.find(c => c.id === 'comp-v')?.n ?? 0,
@@ -271,13 +275,14 @@ export function App() {
   }
   // Espace d'arrivée : toute autre page ramène à « Mon arrivée ».
   if (isPre(s) && !['portail', 'mails', 'parcours', 'produit'].includes(s.page)) page = <Portal />;
+  if (isLeilaCandidate(s) && !['carriere', 'mails', 'parcours', 'produit'].includes(s.page)) page = <CareersSitePage />;
   // Message de bienvenue public : sans navigation ni connexion.
   if (s.page === 'bienvenue') return <><PublicWelcome /><div className="toasts" aria-live="polite">{s.toasts.map(t => <div key={t.id} className="toast">{t.text}</div>)}</div></>;
 
   return (
     <div className={'app' + (aiOpen ? ' with-ai' : '')}>
       <nav className="nav" aria-label="Navigation principale">
-        <div className="brand"><span className="brand-mark">O</span><div><b>Orla</b><small>{isPre(s) ? (LANG === 'en' ? 'Arrival space · limited access' : 'Espace d’arrivée · accès limité') : 'Espace Orféo · 340 salariés'}</small></div></div>
+        <div className="brand"><span className="brand-mark">O</span><div><b>Orla</b><small>{isLeilaCandidate(s) ? (LANG === 'en' ? 'Careers site · candidate' : 'Site carrière · candidate') : isPre(s) ? (LANG === 'en' ? 'Arrival space · limited access' : 'Espace d’arrivée · accès limité') : 'Espace Orféo · 340 salariés'}</small></div></div>
         <div style={{ height: 6 }} />
         {flat.filter(it => !it.bottom).map(it => (
           <button key={it.id} className={'nav-item' + (isOn(it) ? ' active' : '')} onClick={() => act.go(it.id)}>
@@ -298,7 +303,7 @@ export function App() {
           <span className="m-brand"><span className="brand-mark" style={{ width: 26, height: 26 }}>O</span>Orla</span>
           <GlobalSearch onAsk={ask} onOpen={() => setAiOpen(true)} />
           {narrow && <DemoPersona compact />}
-          <span className="top-icons"><Bell /><SettingsMenu /></span>
+          <span className="top-icons">{!narrow && <FullscreenButton compact />}<Bell /><SettingsMenu /></span>
         </header>
         <ProxyBanner /><EnvBanner /><KudoHost /><OneOnOneHost /><RehearsalHost /><OfferHost /><ShareHost /><TestHooks />
         <main className="content">{(s.role === 'hrbp' || s.role === 'drh') && TALENT_PAGES.includes(s.page) && <TalentTabs />}{(s.role === 'hrbp' || s.role === 'drh') && COMP_PAGES.includes(s.page) && <div className="talent-tabs" role="tablist" aria-label="Compensation">{([['remu', 'Revue de salaire et bonus'], ['benchmark', 'Benchmark marché']] as const).map(([id, l]) => <button key={id} role="tab" aria-selected={s.page === id} className={s.page === id ? 'on' : ''} onClick={() => act.go(id)}>{l}</button>)}</div>}{page}</main><HelpHeaders />
@@ -317,6 +322,7 @@ export function App() {
           <div className="modal more-sheet"><div className="modal-b" style={{ gap: 2 }}>
             {flat.map(it => <button key={it.id} className={'nav-item' + (isOn(it) ? ' active' : '')} onClick={() => { act.go(it.id); setMore(false); }}><span className="ico"><Icon n={it.ico} /></span>{it.label}{!!it.count && <span className="count">{it.count}</span>}</button>)}
             <div className="nav-sec">Démo</div>
+            <FullscreenButton onDone={() => setMore(false)} />
             <button className="nav-item" onClick={() => { act.go('parcours'); setMore(false); }}><span className="ico">↝</span>Parcours de Leïla</button>
             <button className="nav-item" onClick={() => { act.go('produit'); setMore(false); }}><span className="ico">⚑</span>Vue éditeur : backlog produit</button>
             <button className="nav-item" onClick={() => { act.reset(); setMore(false); act.toast('Démo réinitialisée'); }}><span className="ico">↺</span>Réinitialiser la démo</button>
@@ -324,7 +330,7 @@ export function App() {
           </div></div>
         </div>
       )}
-      {s.role === 'journeh' && !s.tourDone && !s.tourSeen && !AUTOTEST && <FirstTour />}
+      {s.role === 'journeh' && !isLeilaCandidate(s) && !s.tourDone && !s.tourSeen && !AUTOTEST && <FirstTour />}
       <div className="toasts" aria-live="polite">{s.toasts.map(t => <div key={t.id} className="toast">{t.text}</div>)}</div>
     </div>
   );

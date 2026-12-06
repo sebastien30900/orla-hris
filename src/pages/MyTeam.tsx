@@ -11,7 +11,8 @@ import { ManagerTeam } from './Manager';
 import { ObjectivesBoard } from './Objectives';
 import { TeamGoals, CompanyGoals } from '../teamGoals';
 import { TeamForms } from './Forms';
-import { OrgChart, OrgLegend, journehMini } from '../OrgChart';
+import { OrgChart, OrgLegend, journehMini, orgPeople } from '../OrgChart';
+import { GuidedChat } from './Guided';
 
 const ME = 'marc';
 const years = (from: string, to: string) => diffDays(to, from) / 365.25;
@@ -74,8 +75,11 @@ function TeamHome() {
   const { s, act } = useStore();
   const [all, setAll] = useState(false);
   const [plan, setPlan] = useState(false);
+  const [newPos, setNewPos] = useState<string | null>(null);
   const [, bump] = useState(0);
   const people = reportsOf(ME, all);
+  // Le manager crée une position depuis son organigramme : rattachement connu, Orla pose le reste (6 déc. 2026).
+  const presetFor = (id: string) => { const m = orgPeople(s).find(p => p.id === id); return { mgr: id, mgrName: m?.name ?? '', mgrLoc: m?.location ?? 'Lyon', rec: 'lucie', lead: 'non' }; };
   const j = journehMini(s);
   const arriving = j && s.today < j.hireDate! ? j : null;
   const members = [...people, ...(j && !arriving ? [j] : [])];
@@ -117,8 +121,8 @@ function TeamHome() {
       </section>
 
       <section className="card">
-        <div className="card-h"><h3>Organigramme</h3><span className="faint">Touche une personne pour ouvrir sa fiche</span></div>
-        <OrgChart root={ME} all={all} onOpen={id => act.go('equipe', id)} onVacant={v => s.positions.some(p => p.id === v.id) ? act.go('recrutement') : act.toast('Demande de recrutement envoyée à Camille Laurent')} />
+        <div className="card-h"><h3>Organigramme</h3><button className="btn sm primary" data-testid="team-newpos" onClick={() => setNewPos(ME)}><span className="ai-chip">IA</span>Créer une position</button></div>
+        <OrgChart root={ME} all={all} onAdd={id => setNewPos(id)} onOpen={id => act.go('equipe', id)} onVacant={v => s.positions.some(p => p.id === v.id) ? act.go('recrutement') : act.toast('Demande de recrutement envoyée à Camille Laurent')} />
         <OrgLegend />
       </section>
 
@@ -157,6 +161,7 @@ function TeamHome() {
       </section>
 
       {plan && <Planning people={profiled} onClose={() => setPlan(false)} />}
+      {newPos && <GuidedChat flow="position" preset={presetFor(newPos)} onClose={() => setNewPos(null)} />}
     </>
   );
 }

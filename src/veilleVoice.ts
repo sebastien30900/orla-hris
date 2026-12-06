@@ -11,6 +11,7 @@ import { LANG } from './i18n';
 import { openOneOnOne, oneOnOnePrep, planRows } from './veille5';
 import { modeFor } from './todoMust';
 import { ROLE_PERSON } from './store';
+import { toggleFullscreen } from './fullscreen';
 import { allOffers, openShare, careersCfg, brandName } from './careers';
 import { parseRecurring, addRecurring, recAnswer, recOf, openRehearsal, rtwRows, lawPending } from './veille6';
 
@@ -187,7 +188,7 @@ function mustOnly(t: string, c: VCtx): VReply | null {
 }
 
 export function veilleVoice(t: string, c: VCtx): VReply | null {
-  return calibration(t, c) ?? stale(t, c) ?? pool(t, c) ?? payroll(t, c) ?? priorities(t, c) ?? oneOnOne(t, c) ?? workforce(t, c) ?? mcp(t, c) ?? recurring(t, c) ?? rehearsal(t, c) ?? rightToWork(t, c) ?? legal(t, c) ?? mustOnly(t, c) ?? careers(t, c);
+  return calibration(t, c) ?? stale(t, c) ?? pool(t, c) ?? payroll(t, c) ?? priorities(t, c) ?? oneOnOne(t, c) ?? workforce(t, c) ?? mcp(t, c) ?? recurring(t, c) ?? rehearsal(t, c) ?? rightToWork(t, c) ?? legal(t, c) ?? mustOnly(t, c) ?? fullscreen(t, c) ?? careers(t, c);
 }
 
 /** Espace carrière : ouvrir le site d'une marque, partager une offre (6 déc. 2026). */
@@ -208,4 +209,12 @@ function careers(t: string, c: VCtx): VReply | null {
   act.go('carriere', brand);
   const n = allOffers(s, { publicOnly: true, brand }).length;
   return { text: L(`Voici le site carrière ${brandName(s, brand)}, tel que le voit un candidat : ${n} offres, avec les filtres et la candidature.`, `Here is the ${brandName(s, brand)} careers site as a candidate sees it: ${n} jobs, with filters and applying.`) };
+}
+
+/** « Plein écran » : bascule la maquette en plein écran pour présenter. */
+function fullscreen(t: string, c: VCtx): VReply | null {
+  if (!/(plein ecran|full ?screen|mode presentation|presentation mode)/.test(t)) return null;
+  const quit = /(quitt|sort|exit|leave|ferme)/.test(t);
+  toggleFullscreen().then(r => { if (!r.ok && r.msg) c.act.toast(r.msg); });
+  return { text: quit ? L('Je quitte le plein écran.', 'Leaving full screen.') : L('Je passe en plein écran. Échap ou le même bouton en haut pour en sortir.', 'Switching to full screen. Press Escape or the same button at the top to leave.') };
 }

@@ -1,4 +1,5 @@
 import { ChatApplyModal } from '../veille6';
+import { isJourneyJob, leilaApplied } from '../careers';
 import { SEEDED_JOBS } from '../data';
 import { ThinPipeline } from '../proactive';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -308,7 +309,7 @@ function AdTab({ job, onPublish, readOnly }: { job: Job; onPublish: () => void; 
           {job.status === 'publiee' && s.config.chatApply?.on && <button className="btn" style={{ alignSelf: 'flex-start' }} onClick={() => setSite(true)} data-testid="ca-open"><span className="ai-chip">IA</span>Candidater avec Orla, vu par le candidat</button>}
           {job.status === 'publiee' && s.config.careers?.on !== false && <button className="btn ghost" style={{ alignSelf: 'flex-start' }} onClick={() => act.go('carriere')} data-testid="cr-open">Voir l’offre sur le site carrière</button>}
         </div>
-        {site && <ChatApplyModal job={job} onClose={() => setSite(false)} />}
+        {site && <ChatApplyModal job={job} leila={isJourneyJob(job) && !leilaApplied(s)} onClose={() => setSite(false)} />}
         <VisibilityCard job={job} readOnly={readOnly} />
         <div className="card"><h4 style={{ marginBottom: 6 }}>Positions couvertes</h4><PositionsList ids={job.positionIds} /></div>
       </div>

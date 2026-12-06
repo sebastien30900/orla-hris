@@ -30,6 +30,8 @@ const fs = require('fs');
     const say = async (q) => {
       if (!(await p.locator('#vela-input').count())) { await closeAll(); await p.locator('.fab:visible, .open-ai:visible, [aria-label="Parler à Orla"]:visible, [aria-label="Talk to Orla"]:visible').first().click().catch(() => {}); await p.waitForTimeout(900); }
       if (!(await p.locator('#vela-input').count())) await p.screenshot({ path: '/tmp/shots/sk-noinput.png' });
+      // Attendre le message d'accueil d'Orla avant de compter, sinon il est pris pour la réponse
+      for (let k = 0; k < 30 && !(await p.locator('.ai .msg.bot').count()); k++) await p.waitForTimeout(60);
       const n = await p.locator('.ai .msg.bot').count();
       await p.fill('#vela-input', q); await p.keyboard.press('Enter');
       for (let k = 0; k < 30 && (await p.locator('.ai .msg.bot').count()) === n; k++) await p.waitForTimeout(60);

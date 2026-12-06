@@ -1,4 +1,5 @@
 import { TodoMustSettings } from '../todoMust';
+import { ScalesSettings } from '../scales';
 import { CareersSettings } from '../careers';
 import { SimpleSettings, RecurringSettings, LegalWatchSettings, RightToWorkSettings, RehearsalSettings, WorkEvidenceSettings, ChatApplySettings } from '../veille6';
 // Centre d'administration : une entrée par module, une recherche transverse, des rubriques par module.
@@ -72,7 +73,7 @@ export const MODULES: Mod[] = [
     { id: 'plan', label: 'Plans d’actions', keys: 'onboarding offboarding action tâche événement formation formulaire document date pivot arrivée départ responsable informé' },
     { id: 'delais', label: 'Étapes automatiques', keys: 'délai bienvenue promesse informations it questionnaire' }, { id: 'checklists', label: 'Checklists par acteur', keys: 'checklist manager rh it hrbp buddy collaborateur matériel accès rapport d’étonnement' }, { id: 'survey', label: 'Questionnaire à 3 mois', keys: 'enquête nouveaux embauchés' }] },
   { id: 'formulaires', label: 'Formulaires et performance', ico: '▭', desc: 'Modèles de formulaires, périodes d’objectifs', secs: [
-    { id: 'modeles', label: 'Modèles de formulaires', keys: 'revue annuelle entretien de parcours professionnel essai feedback' }, { id: 'periodes', label: 'Périodes d’objectifs', keys: 'objectif période semestre smart' }, { id: 'liens', label: 'Objectifs d’entreprise', keys: 'objectif priorité entreprise relier okr alignement pays groupe' }, { id: 'cascade', label: 'Objectifs d’équipe et visibilité', keys: 'objectif équipe cascade public privé profil organigramme' }, { id: 'unaun', label: '1:1 et brouillon de revue', keys: '1:1 one to one point individuel réunion manager résumé notes actions brouillon revue preuves faits sources commentaire' }, { id: 'repetition', label: 'Répétition d’entretien', keys: 'répéter répétition entraîner entraînement entretien difficile coaching jeu de rôle refus promotion feedback' }] },
+    { id: 'modeles', label: 'Modèles de formulaires', keys: 'revue annuelle entretien de parcours professionnel essai feedback' }, { id: 'echelles', label: 'Échelles de notation', keys: 'échelle note notation étoiles valeurs niveau débutant intermédiaire expert atteint dépassé non applicable barre avancement progression' }, { id: 'periodes', label: 'Périodes d’objectifs', keys: 'objectif période semestre smart' }, { id: 'liens', label: 'Objectifs d’entreprise', keys: 'objectif priorité entreprise relier okr alignement pays groupe' }, { id: 'cascade', label: 'Objectifs d’équipe et visibilité', keys: 'objectif équipe cascade public privé profil organigramme' }, { id: 'unaun', label: '1:1 et brouillon de revue', keys: '1:1 one to one point individuel réunion manager résumé notes actions brouillon revue preuves faits sources commentaire' }, { id: 'repetition', label: 'Répétition d’entretien', keys: 'répéter répétition entraîner entraînement entretien difficile coaching jeu de rôle refus promotion feedback' }] },
   { id: 'talentreview', label: 'Talent review', ico: '▣', desc: 'Grille 9 ou 12 cases, axes, visibilité des successeurs par rôle, risque de départ', secs: [
     { id: 'grille', label: 'Grille et axes', keys: 'talent review 9 box nine box 12 cases grille performance potentiel axe matrice succession horizon' }, { id: 'visibilite', label: 'Visibilité et risque de départ', keys: 'successeur succession visibilité rôle profil privé risque de départ rétention manager' }] },
   { id: 'compensation', label: 'Compensation', ico: '€', desc: 'Revue de salaire et bonus (workflow, colonnes, budgets, guidelines par pays, bonus), grades et bandes, benchmark', secs: [
@@ -245,6 +246,7 @@ function Section({ mod, sec }: { mod: string; sec: string }) {
     case 'onboarding/checklists': return <ActorChecklists />;
     case 'onboarding/survey': return <Survey />;
     case 'formulaires/modeles': return <FormTemplates />;
+    case 'formulaires/echelles': return <ScalesSettings />;
     case 'formulaires/periodes': return <Periods />;
     case 'formulaires/liens': return <ObjLinkSettings />;
     case 'formulaires/cascade': return <ObjCascadeSettings />;

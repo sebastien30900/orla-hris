@@ -6,6 +6,7 @@ import { ROLE_PERSON } from './store';
 import { norm } from './util';
 import { t as tt, trText } from './i18n';
 import { orgPeople } from './OrgChart';
+import { scaleOf, scaleHelp, valueIn, labelOf } from './scales';
 import { FormInst, COMPETENCIES, OBJ_L, OBJ_D, CMP_L, CMP_D, PERF_L, PERF_D, W_OBJ, W_CMP, WB10_ALERT, FLOW, formLabel } from './forms';
 import { formObjectives, seedAns, scores, finalPatch, dec, deN, Ans, SOUHAIT, CPF, PRO_TYPES, PRO_DEMO } from './pages/FormDoc';
 
@@ -37,6 +38,14 @@ const wantsDraft = (t: string) => /(propose|redige|ecris.le|ecris pour moi|sugge
 const isQuestion = (raw: string, t: string) => !wantsDraft(t) && (/\?\s*$/.test(raw) || /^(c.est quoi|qu.est.ce|que veut dire|ca veut dire|explique|comment|pourquoi|quelle diff|quelle est la diff|je comprends pas|je ne comprends pas|c.est a dire|a quoi|aide|what|how|why|explain|i don.t understand)/.test(t));
 
 // ---------- Étapes de chaque formulaire ----------
+/** Comment on note, selon les échelles réglées par l'admin. */
+function rateIntro(s: State) {
+  const so = scaleOf(s, 'obj'), scm = scaleOf(s, 'cmp');
+  const o = so.kind === 'valeurs' ? `Pour chaque objectif, tu choisis : ${lc(scaleHelp(so, OBJ_L))}. On note le résultat, pas l’effort.` : 'Pour chaque objectif, une note de 1 à 5 : 1 non atteint, 3 atteint, 5 largement dépassé. 3 est une bonne note.';
+  const c = scm.kind === 'etoiles' ? ' Les compétences se notent en étoiles, de 1 à 5.' : scm.kind === 'valeurs' ? ` Pour les compétences : ${lc(scaleHelp(scm, CMP_L))}.` : '';
+  return `${o}${c}`;
+}
+
 function stepsOf(s: State, f: FormInst, mode: Mode, a: Ans): Step[] {
   const ppl = orgPeople(s);
   const p = ppl.find(x => x.id === f.person);
@@ -45,18 +54,20 @@ function stepsOf(s: State, f: FormInst, mode: Mode, a: Ans): Step[] {
   const out: Step[] = [];
   if (f.tpl === 'revue') {
     const who = mode;
+    const so = scaleOf(s, 'obj'), scm = scaleOf(s, 'cmp');
+    const said = (sc: typeof so, Lx: string[], v: number) => sc.kind === 'valeurs' ? lc(labelOf(sc, Lx, v)) : sc.kind === 'etoiles' ? `${v} étoile${v > 1 ? 's' : ''}` : String(v);
     objs.forEach((o, i) => {
       const self = a[`o:${o.id}:self`];
-      const hint = o.pct === undefined ? '' : o.pct >= 100 ? ` Avancement ${o.pct} % : l’objectif est atteint, donc 3 au moins.` : o.pct < 50 ? ` Avancement ${o.pct} % seulement.` : ` Avancement ${o.pct} %.`;
+      const hint = o.pct === undefined ? '' : o.pct >= 100 ? ` Avancement ${o.pct} % : l’objectif est atteint, donc ${so.kind === 'valeurs' ? '« atteint » au moins' : '3 au moins'}.` : o.pct < 50 ? ` Avancement ${o.pct} % seulement.` : ` Avancement ${o.pct} %.`;
       out.push({ key: `o:${o.id}:${who}`, kind: 'rate5', sec: 1, short: 'quelle note pour cet objectif ?',
-        q: `Objectif ${i + 1} sur ${objs.length} : « ${o.title} », poids ${Math.round(o.w * 100)} %.${hint}${mode === 'mgr' && typeof self === 'number' ? ` ${fn} s’est mis ${self}.` : ''} ${mode === 'self' ? 'Quelle note te donnes-tu ?' : 'Quelle note lui donnes-tu ?'}`,
-        help: `Pour un objectif, on note le résultat obtenu, pas l’effort : ${OBJ_L.slice(1).map((l, k) => `${k + 1} ${lc(l)}`).join(', ')}.` });
+        q: `Objectif ${i + 1} sur ${objs.length} : « ${o.title} », poids ${Math.round(o.w * 100)} %.${hint}${mode === 'mgr' && typeof self === 'number' ? ` ${fn} s’est mis ${said(so, OBJ_L, self)}.` : ''} ${so.kind === 'valeurs' ? `Atteint, dépassé, ou autre ?` : mode === 'self' ? 'Quelle note te donnes-tu ?' : 'Quelle note lui donnes-tu ?'}`,
+        help: so.kind === 'valeurs' ? `Pour un objectif, on note le résultat obtenu, pas l’effort. Les choix : ${lc(scaleHelp(so, OBJ_L))}.` : `Pour un objectif, on note le résultat obtenu, pas l’effort : ${OBJ_L.slice(1).map((l, k) => `${k + 1} ${lc(l)}`).join(', ')}.` });
     });
     COMPETENCIES.forEach((c, i) => {
       const self = a[`c:${c.id}:self`];
       out.push({ key: `c:${c.id}:${who}`, kind: 'rate5', sec: 2, short: 'quelle note pour cette compétence ?',
-        q: `Compétence ${i + 1} sur ${COMPETENCIES.length} : ${c.label}. ${c.desc}${mode === 'mgr' && typeof self === 'number' ? ` ${fn} s’est mis ${self}.` : ''} Ta note ?`,
-        help: `Pour une compétence, appuie-toi sur des situations observées dans l’année : ${CMP_L.slice(1).map((l, k) => `${k + 1} ${lc(l)}`).join(', ')}. 3 est le niveau attendu d’une personne autonome.` });
+        q: `Compétence ${i + 1} sur ${COMPETENCIES.length} : ${c.label}. ${c.desc}${mode === 'mgr' && typeof self === 'number' ? ` ${fn} s’est mis ${said(scm, CMP_L, self)}.` : ''} ${scm.kind === 'etoiles' ? 'Combien d’étoiles, de 1 à 5 ?' : 'Ta note ?'}`,
+        help: scm.kind === 'valeurs' ? `Pour une compétence, appuie-toi sur des situations observées dans l’année. Les choix : ${lc(scaleHelp(scm, CMP_L))}.` : `Pour une compétence, appuie-toi sur des situations observées dans l’année : ${CMP_L.slice(1).map((l, k) => `${k + 1} ${lc(l)}`).join(', ')}. 3 est le niveau attendu d’une personne autonome.` });
     });
     if (mode === 'self') {
       out.push({ key: 'selfComment', kind: 'text', sec: 3, short: 'dicte-moi ton bilan.', q: 'Dernière partie, ton bilan : tes réussites de l’année et ce que tu veux développer. Dicte-le-moi ; si tu préfères, dis « propose » et je rédige un premier jet à partir de tes notes.',
@@ -149,8 +160,8 @@ function intro(s: State, f: FormInst, mode: Mode, a: Ans, resumed: boolean) {
   const n = formObjectives(s, f.person, f.past).length;
   const again = resumed ? ' Je reprends là où on s’était arrêtés.' : '';
   const tail = ' Tu peux m’interrompre à tout moment pour poser une question, dire « passe », « retour » ou « stop ».';
-  if (f.tpl === 'revue' && mode === 'self') return `J’ouvre ton auto-évaluation de la revue annuelle 2026. On la remplit ensemble en trois parties : ${n > 1 ? `tes ${n} objectifs` : 'ton objectif'}, les ${COMPETENCIES.length} compétences Orféo, puis ton bilan. Pour chaque point, une note de 1 à 5 : 1 non atteint, 3 atteint, 5 largement dépassé. 3 est une bonne note.${again}${tail}`;
-  if (f.tpl === 'revue') return `J’ouvre la revue annuelle ${deN(p?.name ?? '')}. Je te pose les questions une par une et je préremplis le formulaire au fur et à mesure : ${n > 1 ? `ses ${n} objectifs` : 'son objectif'}, les ${COMPETENCIES.length} compétences, puis les notes de synthèse et ton commentaire.${f.selfStatus === 'termine' ? ` ${fn} a fait son auto-évaluation${f.selfPerf ? `, ${f.selfPerf} sur 5 au global` : ''}.` : ` ${fn} n’a pas encore fait son auto-évaluation.`} On note de 1 à 5 le résultat, pas l’effort : 3 veut dire atteint, et c’est une bonne note.${again}${tail}`;
+  if (f.tpl === 'revue' && mode === 'self') return `J’ouvre ton auto-évaluation de la revue annuelle 2026. On la remplit ensemble en trois parties : ${n > 1 ? `tes ${n} objectifs` : 'ton objectif'}, les ${COMPETENCIES.length} compétences Orféo, puis ton bilan. ${rateIntro(s)}${again}${tail}`;
+  if (f.tpl === 'revue') return `J’ouvre la revue annuelle ${deN(p?.name ?? '')}. Je te pose les questions une par une et je préremplis le formulaire au fur et à mesure : ${n > 1 ? `ses ${n} objectifs` : 'son objectif'}, les ${COMPETENCIES.length} compétences, puis les notes de synthèse et ton commentaire.${f.selfStatus === 'termine' ? ` ${fn} a fait son auto-évaluation${f.selfPerf ? `, ${f.selfPerf} sur 5 au global` : ''}.` : ` ${fn} n’a pas encore fait son auto-évaluation.`} ${rateIntro(s)}${again}${tail}`;
   if (f.tpl === 'bienetre') return `J’ouvre le questionnaire Bien-être 2026 : deux questions, et seuls les RH voient ta réponse.${again}`;
   if (mode === 'self') return `J’ouvre la préparation de ton entretien de parcours professionnel. Il ne sert pas à t’évaluer : on parle de tes compétences, de tes souhaits d’évolution et de formation. Cinq questions.${again}${tail}`;
   void a;
@@ -256,7 +267,9 @@ export function formVoice(text: string, c: FCtx, pend?: string): FReply | null {
 
   // Réponse à la question en cours
   if (st.kind === 'rate5') {
-    let ns = nums(t, 5); if (!ns.length) { const l = labelNum(t); if (l) ns = [l]; }
+    const scx = scaleOf(s, st.key.startsWith('o:') ? 'obj' : 'cmp');
+    const named = valueIn(scx, t);
+    let ns = named !== undefined ? [named] : nums(t, 5); if (!ns.length) { const l = labelNum(t); if (l) ns = [l]; }
     if (!ns.length) return { text: `Donne-moi une note de 1 à 5. ${st.help ?? ''}`.trim(), pending: pend };
     const patch: Ans = {}; const got: number[] = [];
     let k = i;
@@ -264,7 +277,7 @@ export function formVoice(text: string, c: FCtx, pend?: string): FReply | null {
     write(c, f, mode, patch);
     const aa = { ...a, ...patch };
     const L = st.key.startsWith('o:') ? OBJ_L : CMP_L;
-    const ack = got.length > 1 ? `Noté : ${got.slice(0, -1).join(', ')} et ${got[got.length - 1]}.` : `Noté : ${got[0]}, ${lc(L[got[0]])}.`;
+    const ack = scx.kind === 'valeurs' ? `Noté : ${got.map(n => lc(labelOf(scx, L, n))).join(', ')}.` : got.length > 1 ? `Noté : ${got.slice(0, -1).join(', ')} et ${got[got.length - 1]}.` : `Noté : ${got[0]}${scx.kind === 'etoiles' ? ` étoile${got[0] > 1 ? 's' : ''}` : ''}, ${lc(L[got[0]])}.`;
     return nextFrom(k, ack, aa);
   }
   if (st.kind === 'rate10') {

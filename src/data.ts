@@ -1,4 +1,5 @@
 import { DEFAULT_PURGE, PurgeCfg } from './privacy';
+import { DEFAULT_CAREERS, type CareersCfg } from './careersData';
 import { DEFAULT_ACCESS, AccessCfg } from './access';
 import { DEFAULT_MOVES, MoveCfg } from './moves';
 import { DEFAULT_RETRO, RetroCfg } from './retro';
@@ -339,6 +340,8 @@ export const DEFAULT_CONFIG = {
   mcp: { on: true, clients: { claude: true, chatgpt: true, copilot: false } as Record<string, boolean>, write: true },
   /** Veille du 6 déc. 2026 : simplifications (profil en onglets, chronologie unique du périmètre, choix rapide du type d'absence). */
   simple6: { profileTabs: 'mobile' as 'mobile' | 'partout' | 'jamais', scopeTimeline: true, absenceQuick: true },
+  /** Rubrique « Pour toi » de la liste À faire : tout afficher, laisser chacun choisir, ou seulement l'obligatoire (6 déc. 2026). */
+  todoMust: { roles: { manager: 'choix', collab: 'tout', hrbp: 'tout', drh: 'tout', rh: 'tout', recruteur: 'tout', ceo: 'tout' } as Record<string, 'tout' | 'choix' | 'obligatoire'>, soonDays: 90 },
   /** Questions récurrentes : Orla rejoue une question au rythme choisi. */
   recurring: { on: true, channels: { orla: true, mail: true, slack: false, teams: false } as Record<string, boolean>, max: 5 },
   /** Répétition d'un entretien difficile, Orla joue le collaborateur. */
@@ -351,6 +354,8 @@ export const DEFAULT_CONFIG = {
   legalWatch: { on: true, countries: { FR: true, UK: true } as Record<string, boolean>, themes: { absences: true, paie: true, contrats: true, temps: true } as Record<string, boolean> },
   /** Candidature en conversation sur le site carrière. */
   chatApply: { on: true, cvRequired: false },
+  /** Espace carrière : un site par marque, contenus, filtres, carte optionnelle, pages réservées aux collaborateurs (6 déc. 2026). */
+  careers: DEFAULT_CAREERS as CareersCfg,
   /** Relance des validations en attente depuis plus de N jours (option de l'administration). */
   staleApprovals: { on: true, days: 5 },
   /** Objectifs individuels reliés aux priorités de l'entreprise (option de l'administration). */

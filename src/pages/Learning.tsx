@@ -4,7 +4,7 @@ import { skillsOf, sameSkill, courseLevel, levelL, Level } from '../skills';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useStore } from '../store';
 import { Avatar, Modal, Field } from '../ui';
-import { fmtDate, norm, uid } from '../util';
+import { fmtDate, norm, uid, addDays } from '../util';
 import { t as tl } from '../i18n';
 import { orgPeople } from '../OrgChart';
 import { reportsOf, Mini, PROFILES } from '../team';
@@ -402,7 +402,7 @@ function CatalogAdmin({ edit }: { edit?: string }) {
           <thead><tr><th>Formation</th><th>Format</th><th>Statut</th><th>Sessions</th><th>Inscrits</th><th></th></tr></thead>
           <tbody>{s.learning.courses.map(c => (
             <tr key={c.id}>
-              <td className="lead"><span className="person-l"><Cover c={c} small /><span><b>{c.title}</b><small>{c.theme}{c.mandatory ? ' · obligatoire' : ''}</small></span></span></td>
+              <td className="lead"><span className="person-l"><Cover c={c} small /><span><b>{c.title}</b><small>{c.theme}{c.mandatory ? (c.due ? ` · obligatoire, avant le ${fmtDate(c.due, { short: true })}` : ' · obligatoire') : ''}</small></span></span></td>
               <td data-label="Format">{FORMAT_L[c.format]}{c.source === 'scorm' ? ', SCORM' : ''}</td>
               <td data-label="Statut"><span className={'pill ' + ST_L[c.status][1]}>{ST_L[c.status][0]}</span>{c.contributor && c.status === 'relecture' && <div className="faint">Contribution de {P(s, c.contributor)?.name.split(' ')[0]}</div>}</td>
               <td data-label="Sessions" className="num">{c.sessions?.length ?? 0}</td>
@@ -474,7 +474,8 @@ function CourseEditor({ id, onClose }: { id?: string; onClose: () => void }) {
         </section>
         <section><h4>3. Inscription</h4>
           <div className="seg wrap" role="group" aria-label="Circuit d’inscription">{(['aucune', 'manager', 'manager_rh'] as const).map(k => <button key={k} className={c.validation === k ? 'on' : ''} onClick={() => up({ validation: k })}>{VALID_TXT[k]}</button>)}</div>
-          <label className="check"><input type="checkbox" checked={!!c.mandatory} onChange={e => up({ mandatory: e.target.checked })} /><span>Formation obligatoire, assignée automatiquement à tous</span></label>
+          <label className="check"><input type="checkbox" checked={!!c.mandatory} onChange={e => up({ mandatory: e.target.checked, due: e.target.checked ? c.due ?? addDays(s.today, 60) : c.due })} /><span>Formation obligatoire, assignée automatiquement à tous</span></label>
+          {c.mandatory && <div className="row" style={{ gap: 8, flexWrap: 'wrap' }} data-testid="ce-due"><span>Échéance</span><input className="input" type="date" style={{ width: 'auto' }} value={c.due ?? ''} onChange={e => up({ due: e.target.value || undefined })} aria-label="Échéance" /><small className="faint">Visible dans « À faire » de chacun, relance 7 jours avant, retard signalé au manager.</small></div>}
           <p className="faint">Quand une session est complète, les inscriptions passent en liste d’attente et la première personne récupère la place libérée.</p>
         </section>
         <section><h4>4. Compétences et prérequis</h4>

@@ -587,7 +587,9 @@ function makeActions(set: (u: Updater) => void, get: () => State) {
     /** Visibilité choisie à la création de l'offre. Interne uniquement : pas de job board ni de cooptation de personnes extérieures. */
     setJobVisibility: (id: string, v: 'externe' | 'interne_dabord' | 'interne', days?: number) => set(s => ({ ...s, jobs: s.jobs.map(j => j.id === id ? { ...j, visibility: v, internalOnly: v === 'interne', internalDays: v === 'interne_dabord' ? days ?? j.internalDays ?? 15 : j.internalDays } : j) })),
     /** Candidature déposée en conversation avec Orla sur le site carrière (veille du 6 déc.) : le candidat a donné son accord en postulant. */
-    applyCandidate: (c: Candidate) => set(s => ({ ...s, candidates: [...s.candidates, c], notifs: [...s.notifs, { id: uid('n'), date: s.today, role: 'recruteur', text: `Nouvelle candidature de ${c.name}, déposée avec Orla sur le site carrière.`, page: 'recrutement' }] })),
+    applyCandidate: (c: Candidate, via: 'orla' | 'form' = 'orla') => set(s => ({ ...s, candidates: [...s.candidates, c], notifs: [...s.notifs, { id: uid('n'), date: s.today, role: 'recruteur', text: via === 'orla' ? `Nouvelle candidature de ${c.name}, déposée avec Orla sur le site carrière.` : `Nouvelle candidature de ${c.name} sur le site carrière, CV lu par Orla.`, page: 'recrutement' }] })),
+    /** Mail libre (partage d'une offre à une adresse saisie). */
+    addMail: (m: { to: string; toLabel: string; audience: 'autre'; kind: string; subject: string; body: string }) => set(s => ({ ...s, mails: [...s.mails, { id: uid('m'), date: s.today, ...m }] })),
     /** Candidat ajouté par un recruteur ou proposé par un collaborateur, avec la demande d'accord RGPD envoyée au candidat. */
     addCandidate: (c: Candidate, mail: { subject: string; body: string; cta: string }) => {
       set(s => {

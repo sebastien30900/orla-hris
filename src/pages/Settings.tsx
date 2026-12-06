@@ -1,3 +1,5 @@
+import { TodoMustSettings } from '../todoMust';
+import { CareersSettings } from '../careers';
 import { SimpleSettings, RecurringSettings, LegalWatchSettings, RightToWorkSettings, RehearsalSettings, WorkEvidenceSettings, ChatApplySettings } from '../veille6';
 // Centre d'administration : une entrée par module, une recherche transverse, des rubriques par module.
 import { AccessModes, SsoSettings, PreboardingSettings, IdSettings } from './SettingsAccess';
@@ -52,7 +54,7 @@ export const MODULES: Mod[] = [
   { id: 'flux', label: 'Flux de validation', ico: '⇢', desc: 'Circuits d’approbation par entité, groupes de validateurs réutilisables', secs: [
     { id: 'flows', label: 'Circuits', keys: 'validation approbation workflow position offre absence augmentation ceo drh seuil grade pays entité royaume-uni france' }, { id: 'groupes', label: 'Groupes de validateurs', keys: 'groupe comité validateur membre réutiliser recrutement direction' }, { id: 'relances', label: 'Relance des validations bloquées', keys: 'relance bloquée attente délai jours n+2 délégation' }] },
   { id: 'actions', label: 'Actions RH', ico: '✓', desc: 'Ce qui remonte dans « À traiter », alertes poussées par Orla, mails et invitations proposés', secs: [
-    { id: 'hra', label: 'Actions et modèles', keys: 'à traiter tâche hrbp mail réunion invitation modèle entretien de sortie période d’essai cdd' }, { id: 'orla', label: 'Suggestions d’Orla', keys: 'suggestion alerte proactive orla pousse proposer masquer manager signal point d’attention' }] },
+    { id: 'hra', label: 'Actions et modèles', keys: 'à traiter tâche hrbp mail réunion invitation modèle entretien de sortie période d’essai cdd' }, { id: 'pourtoi', label: 'Rubrique « Pour toi »', keys: 'pour toi à faire obligatoire facultatif masquer suggestion manager formation échéance deadline' }, { id: 'orla', label: 'Suggestions d’Orla', keys: 'suggestion alerte proactive orla pousse proposer masquer manager signal point d’attention' }] },
   { id: 'core', label: 'Core HR et organisation', ico: '▦', desc: 'Champs par pays, départements, motifs d’événements, promotion et évolution, dates rétroactives, purge des anciens salariés', secs: [
     { id: 'pays', label: 'Champs par pays', keys: 'champ personnalisé pays france royaume-uni sécurité sociale national insurance' }, { id: 'orga', label: 'Structure', keys: 'département organisation' }, { id: 'motifs', label: 'Motifs d’événements', keys: 'sous-motif hire mobilité départ' }, { id: 'retro', label: 'Dates d’effet rétroactives', keys: 'rétroactif rétroactivité date d’effet rappel de salaire paie bulletin trop-perçu validation' }, { id: 'mouvements', label: 'Promotion et évolution', keys: 'promotion évolution mobilité qualification événement grade augmentation seuil définition' }, { id: 'purge', label: 'Purge des anciens salariés', keys: 'purge conservation rgpd ancien salarié départ anonymiser anonymisation durée pays blocage contentieux données personnelles' }, { id: 'impact', label: 'Impacts et plan d’effectifs', keys: 'impact contrôle réorganisation taille équipe span plan effectifs workforce planning scénario budget masse salariale 2027' }, { id: 'sejour', label: 'Titres de séjour et droit au travail', keys: 'titre de séjour visa right to work droit au travail expiration renouvellement share code permis' }] },
   { id: 'absences', label: 'Absences', ico: '◷', desc: 'Types d’absence par pays, compteurs, circuits de validation', secs: [
@@ -65,7 +67,7 @@ export const MODULES: Mod[] = [
     { id: 'profil', label: 'Compétences et recommandations', keys: 'compétence skill niveau débutant avancé expert recommandation endorsement test formation' }, { id: 'revue', label: 'Points forts en revue', keys: 'points forts revue annuelle évaluation compétence manager' }, { id: 'mobilite', label: 'Mobilité interne', keys: 'mobilité interne offre poste candidature ancienneté mois manager politique marketplace' }] },
   { id: 'recrutement', label: 'Recrutement', ico: '◇', desc: 'Candidats et RGPD, anonymisation, cooptation, étapes, fiche d’entretien, modèles d’annonce et de lettre d’offre, job boards', secs: [
     { id: 'rgpd', label: 'Candidats et RGPD', keys: 'rgpd accord consentement candidat base vivier conservation suppression relance ajout linkedin cv' }, { id: 'cooptation', label: 'Cooptation', keys: 'cooptation recommandation prime parrainage referral collaborateur' }, { id: 'anonymiser', label: 'Anonymiser un dossier', keys: 'anonymiser anonymisation effacer supprimer droit à l’oubli rgpd candidat dossier données personnelles cv mail' },
-    { id: 'etapes', label: 'Étapes du pipeline', keys: 'étape présélection entretien offre embauche pipeline' }, { id: 'fiche', label: 'Fiche d’entretien', keys: 'compte rendu champ entretien' }, { id: 'annonce', label: 'Modèle d’annonce', keys: 'annonce template job ad avantages processus' }, { id: 'offre', label: 'Lettre d’offre', keys: 'lettre offre template mail' }, { id: 'boards', label: 'Job boards et multiposting', keys: 'linkedin indeed apec multiposting talentplug' }, { id: 'orla', label: 'Candidature avec Orla', keys: 'candidature site carrière postuler conversation cv candidat orla' }] },
+    { id: 'etapes', label: 'Étapes du pipeline', keys: 'étape présélection entretien offre embauche pipeline' }, { id: 'fiche', label: 'Fiche d’entretien', keys: 'compte rendu champ entretien' }, { id: 'annonce', label: 'Modèle d’annonce', keys: 'annonce template job ad avantages processus' }, { id: 'offre', label: 'Lettre d’offre', keys: 'lettre offre template mail' }, { id: 'boards', label: 'Job boards et multiposting', keys: 'linkedin indeed apec multiposting talentplug' }, { id: 'orla', label: 'Candidature avec Orla', keys: 'candidature site carrière postuler conversation cv candidat orla' }, { id: 'carriere', label: 'Espace carrière', keys: 'site carrière espace carrière marque intégrer embed iframe widget culture valeurs vidéo image contenu carte filtres famille pays région télétravail remote pages internes mobilité' }] },
   { id: 'onboarding', label: 'Onboarding et offboarding', ico: '➜', desc: 'Plans d’actions par rapport à la date d’arrivée ou de départ, checklists par acteur, questionnaire', secs: [
     { id: 'plan', label: 'Plans d’actions', keys: 'onboarding offboarding action tâche événement formation formulaire document date pivot arrivée départ responsable informé' },
     { id: 'delais', label: 'Étapes automatiques', keys: 'délai bienvenue promesse informations it questionnaire' }, { id: 'checklists', label: 'Checklists par acteur', keys: 'checklist manager rh it hrbp buddy collaborateur matériel accès rapport d’étonnement' }, { id: 'survey', label: 'Questionnaire à 3 mois', keys: 'enquête nouveaux embauchés' }] },
@@ -268,12 +270,14 @@ function Section({ mod, sec }: { mod: string; sec: string }) {
     case 'formulaires/unaun': return <OneOnOneSettings />;
     case 'core/impact': return <ImpactSettings />;
     case 'general/simple': return <SimpleSettings />;
+    case 'actions/pourtoi': return <TodoMustSettings />;
     case 'general/recurrentes': return <RecurringSettings />;
     case 'politiques/veille': return <LegalWatchSettings />;
     case 'core/sejour': return <RightToWorkSettings />;
     case 'formulaires/repetition': return <RehearsalSettings />;
     case 'integrations/preuves': return <WorkEvidenceSettings />;
     case 'recrutement/orla': return <ChatApplySettings />;
+    case 'recrutement/carriere': return <CareersSettings />;
     default: return null;
   }
 }

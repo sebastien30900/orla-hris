@@ -54,3 +54,4 @@
 .abs-quick .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .sk-dot { background: none; border: 0; padding: 6px 3px; display: inline-flex; cursor: pointer; }
 .sk-dot i { width: 10px !important; height: 10px !important; }
+.todo-must { margin: -4px 0 6px; }

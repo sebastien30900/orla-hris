@@ -112,7 +112,7 @@ const SAMPLE = `Nora Valette\nData analyst chez Kerlog Systèmes | SQL, Looker, 
     // 4. Collaborateur : cooptation depuis l'accueil, profil collé, lien, avis, accord, suivi
     await role('collab');
     ok(await p.locator('[data-testid="ref-home"]').count() === 1, `${tag} carte offres ouvertes sur l’accueil`);
-    await p.locator('[data-testid="ref-home"] button').click(); await p.waitForTimeout(300);
+    await p.locator('[data-testid="ref-all"]').click(); await p.waitForTimeout(300);
     ok(await p.locator('[data-testid="open-jobs"] .open-job').count() >= 2, `${tag} page Offres ouvertes`);
     ok(await p.locator('.open-job', { hasText: T('Réservée aux collaborateurs', 'Employees only') }).count() >= 1, `${tag} offre interne marquée réservée`);
     ok(await p.locator('.open-job', { hasText: T('Réservée aux collaborateurs', 'Employees only') }).locator('[data-testid="refer"]').count() === 0, `${tag} pas de cooptation sur l’offre interne`);

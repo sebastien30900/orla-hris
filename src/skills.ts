@@ -28,11 +28,11 @@ export type SkillCfg = {
   /** Revue des points forts dans la revue annuelle. */
   review: boolean; nStrengths: number; aiSuggest: boolean;
   /** Mobilité interne. */
-  mobility: boolean; minMonths: number; notifyMgr: 'candidature' | 'entretien'; meetFirst: boolean;
+  mobility: boolean; minMonths: number; /** Seuil de correspondance pour pousser une offre (60 % par défaut). */ minScore?: number; notifyMgr: 'candidature' | 'entretien'; meetFirst: boolean;
   /** Une formation avec test réussi renforce ou ajoute une compétence. */
   fromTraining: boolean;
 };
-export const DEFAULT_SKILL_CFG: SkillCfg = { endorse: true, colleagues: true, review: true, nStrengths: 3, aiSuggest: true, mobility: true, minMonths: 18, notifyMgr: 'entretien', meetFirst: true, fromTraining: true };
+export const DEFAULT_SKILL_CFG: SkillCfg = { endorse: true, colleagues: true, review: true, nStrengths: 3, aiSuggest: true, mobility: true, minMonths: 18, minScore: 60, notifyMgr: 'entretien', meetFirst: true, fromTraining: true };
 
 export type Talent = { cfg: SkillCfg; skills: Record<string, SkillE[]>; endorse: Endorse[]; asp: Record<string, Aspiration>; apps: MobApp[]; meetings: MobMeeting[]; dismissed: string[] };
 
@@ -220,7 +220,52 @@ export function openJobs(s: State): JobLike[] {
   return l;
 }
 
-export type Match = { job: JobLike; score: number; have: { name: string; level: Level; proof: Proof }[]; missing: string[]; asp: boolean; months: number; applied?: MobApp };
+export type Match = { job: JobLike; score: number; have: { name: string; level: Level; proof: Proof }[]; missing: string[]; asp: boolean; months: number; applied?: MobApp;
+  /** Part compétences (0 à 100) et proximité entre la fiche de poste actuelle et la description de l'offre (0 à 100). */
+  skillPct: number; desc: number; common: string[] };
+
+// ---------- Fiche de poste actuelle et description de l'offre ----------
+
+/** Fiches de poste de référence par intitulé, quand la position n'a pas de description saisie (données fictives). */
+const FICHES: [RegExp, string][] = [
+  [/acquisition|growth/i, 'Pilotage des campagnes d’acquisition, analyse des données de performance, requêtes SQL, tableaux de bord, tests A/B, vulgarisation des résultats auprès des équipes marketing et produit'],
+  [/product owner|product manager|head of product|product lead/i, 'Discovery produit avec les clients et les transporteurs, priorisation du backlog avec la tech, animation d’ateliers, lancement de fonctionnalités, suivi de l’adoption et des indicateurs, optimisation de tournées'],
+  [/data/i, 'Analyse de données produit, requêtes SQL, tableaux de bord, mesure de l’usage, vulgarisation des résultats auprès des équipes produit'],
+  [/ux|design/i, 'Recherche utilisateur, ateliers avec les clients, prototypes, tests d’usage, parcours des utilisateurs terrain'],
+  [/account|sales|business dev|commercial|vp sales/i, 'Prospection de chargeurs et de transporteurs, démonstrations, négociation, signature, pipeline commercial dans Salesforce'],
+  [/develop|engineer|tech|cto|front|back/i, 'Développement, revue de code, qualité, mise en production, architecture des services'],
+  [/marketing|brand/i, 'Campagnes, contenus, lancements, positionnement de la marque, génération de leads'],
+  [/rh|hr|recrut|talent|people/i, 'Recrutement, accompagnement des managers, droit social, conduite du changement, entretiens'],
+  [/customer|success|support/i, 'Accompagnement des clients, déploiement, adoption, renouvellement, résolution des incidents'],
+];
+const STOP = new Set('avec dans pour plus tous toutes leurs notre votre entre depuis apres avant equipe equipes poste offre chez sont tres aussi faire etre ainsi cette comme dont mais your with from that this team role and the'.split(' '));
+/** Racines des mots significatifs (5 lettres ou plus, sigles comme SQL compris), tronquées à 7 lettres. */
+const stems = (t: string) => new Set([
+  ...(t.match(/\b[A-Z]{2,5}\b/g) ?? []).map(w => w.toLowerCase()),
+  ...norm(t).replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(w => w.length >= 5 && !STOP.has(w)).map(w => w.slice(0, 7)),
+]);
+
+/** Fiche de poste de la position occupée : description saisie, sinon fiche de référence d'après l'intitulé. */
+export function ficheOf(s: State, who: string): string {
+  const pos = s.positions.find(p => p.holderId === who);
+  if (pos?.jobDesc) return pos.jobDesc;
+  const title = personOf(s, who)?.title ?? pos?.title ?? '';
+  return FICHES.find(([re]) => re.test(title))?.[1] ?? title;
+}
+/** Texte de l'offre : intitulé, mission, profil recherché et compétences demandées. */
+function jobText(s: State, job: JobLike) {
+  const full = s.jobs.find(j => j.id === job.id) ?? (job.id === MOB_JOB.id ? MOB_JOB : undefined);
+  return [job.title, full?.body?.mission, full?.body?.profil, ...(JOB_SKILLS[job.id] ?? [])].filter(Boolean).join(' ');
+}
+/** Proximité entre la fiche de poste actuelle et l'offre (mots significatifs en commun), de 0 à 100. */
+export function descMatch(s: State, who: string, job: JobLike): { pct: number; common: string[] } {
+  const a = stems(ficheOf(s, who)); const raw = jobText(s, job).split(/[^\p{L}0-9]+/u).filter(Boolean);
+  const b = stems(jobText(s, job));
+  const shared = [...a].filter(x => b.has(x));
+  const pct = a.size && b.size ? Math.min(100, Math.round((shared.length / Math.min(a.size, b.size)) * 160)) : 0;
+  const words = shared.map(x => { const w = raw.find(y => norm(y).startsWith(x)); return !w ? x : w.length <= 5 && w === w.toUpperCase() ? w : w.toLowerCase(); }).filter((w, i, l) => l.indexOf(w) === i);
+  return { pct, common: words.slice(0, 4) };
+}
 /** Correspondance d'une personne avec une offre : compétences (preuves comprises) et envies. */
 export function matchJob(s: State, who: string, job: JobLike): Match {
   const req = JOB_SKILLS[job.id] ?? [];
@@ -237,11 +282,14 @@ export function matchJob(s: State, who: string, job: JobLike): Match {
   const a = s.talent.asp[who];
   const asp = !!a && a.targets.some(t => norm(job.title).includes(norm(t)));
   const p = personOf(s, who);
-  const score = Math.round(Math.min(98, (req.length ? (pts / req.length) * 75 : 35) + (asp ? 20 : 0) + (p && p.location === job.location ? 3 : 0)));
-  return { job, score, have, missing, asp, months: monthsInRole(s, who), applied: s.talent.apps.find(x => x.who === who && x.job === job.id) };
+  const skillPct = req.length ? Math.round((pts / req.length) * 100) : 45;
+  const d = descMatch(s, who, job);
+  // Compétences 60 %, fiche de poste contre description de l'offre 25 %, envies 12 %, même ville 3 %.
+  const score = Math.round(Math.min(98, skillPct * 0.6 + d.pct * 0.25 + (asp ? 12 : 0) + (p && p.location === job.location ? 3 : 0)));
+  return { job, score, have, missing, asp, months: monthsInRole(s, who), applied: s.talent.apps.find(x => x.who === who && x.job === job.id), skillPct, desc: d.pct, common: d.common };
 }
 
-/** Offres poussées à une personne : mobilité activée, ancienneté dans le poste suffisante, correspondance d'au moins 55 %. */
+/** Offres poussées à une personne : mobilité activée, ancienneté dans le poste suffisante, correspondance au moins égale au seuil (60 % par défaut). */
 export function offersFor(s: State, who: string): Match[] {
   const c = s.talent.cfg;
   if (!c.mobility) return [];
@@ -249,9 +297,11 @@ export function offersFor(s: State, who: string): Match[] {
   if (who === 'journeh' && (!s.onboarding?.employeeId || s.journey.done.resigned)) return [];
   const months = monthsInRole(s, who);
   if (months < c.minMonths) return [];
-  return openJobs(s).filter(j => !j.title.toLowerCase().startsWith(p.title.toLowerCase())).map(j => matchJob(s, who, j)).filter(m => m.score >= 55).sort((a, b) => b.score - a.score);
+  return openJobs(s).filter(j => !j.title.toLowerCase().startsWith(p.title.toLowerCase())).map(j => matchJob(s, who, j)).filter(m => m.score >= (c.minScore ?? 60)).sort((a, b) => b.score - a.score);
 }
 export const meId = (s: State) => ROLE_PERSON[s.role];
+/** L'offre est-elle poussée à cette personne (et donc expliquée par « Pourquoi Orla te la propose ») ? */
+export const isPushed = (s: State, who: string, jobId: string) => offersFor(s, who).some(m => m.job.id === jobId);
 
 /** Trois créneaux de 30 minutes avec le manager, les prochains jours ouvrés. */
 export function slotsFor(s: State): { iso: string; label: string }[] {
